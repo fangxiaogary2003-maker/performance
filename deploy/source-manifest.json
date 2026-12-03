@@ -1,14 +1,15 @@
 {
-  "application_version": "0.10.3",
+  "application_version": "0.11.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 277,
+  "tests_passed": 297,
   "frontend_sha256": {
     "selfhost/public/app.css": "5f2a397e92cb2b6d1fce46b62b227f5fd51fd764b058b9f34c0c04214cddedce",
-    "selfhost/public/app.js": "d92a70db35b04e77b2acaec743cf513f077e5ec15e1f81356f952326a0e63dd3",
+    "selfhost/public/app.js": "e4b0e83b6f0363b694164932be095a295a0233c4a14761cb03b7b0aba3193d28",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-11-25-monthly-third-day-1",
-  "change_scope": "monthly_invitation_and_digest_begin_on_third_calendar_day",
-  "backup_source_commit": "cebb6f8af3ba7f183d399017fd6e096a8791875a",
-  "backup_branch": "backup/before-monthly-third-day-20261125"
+  "ui_revision": "2026-12-03-hrbp-reassessment-scopes",
+  "change_scope": "hrbp_full_reassessment_and_server_enforced_department_hrbp_employee_read_scopes",
+  "backup_source_commit": "564c929",
+  "backup_branch": "backup/production-before-hrbp-reassessment-20261203",
+  "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

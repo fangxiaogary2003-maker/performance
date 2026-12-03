@@ -3,7 +3,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {hrbpOkrSource} from '../lib/hrbp-okr-source.mjs';
 export function HrbpOkrEntry(props:any){const {data,a}=props;return <HrbpOkrForm key={[data.pilot?.id||'company',a.id,data.user.id].join(':')} {...props}/>;}
 function HrbpOkrForm({data,a,onAction,busy}:any){
- const entry=a.hrbpOkrEvaluation,source=hrbpOkrSource({pilotWorkspace:data.pilot},a),[base,SBase]=useState(source),[score,S]=useState<any>(entry?.score??''),[comment,C]=useState(entry?.comment||''),[dirty,D]=useState(false),[saving,B]=useState(false),pending=useRef(false),canEdit=a.status==='active'&&a.hrbpId===data.user.id,month=data.cycles.find((c:any)=>c.id===a.cycleId)?.month||'',context=(data.pilot?'独立测试':'正式考核')+' · '+a.employeeName+' · '+month+'工作';
+ const entry=a.hrbpOkrEvaluation,source=hrbpOkrSource({pilotWorkspace:data.pilot},a),[base,SBase]=useState(source),[score,S]=useState<any>(entry?.score??''),[comment,C]=useState(entry?.comment||''),[dirty,D]=useState(false),[saving,B]=useState(false),pending=useRef(false),canEdit=a.status==='active'&&a.hrbpId===data.user.id&&(!a.reassessmentHistory?.length||a.monthlySubmission?.status==='submitted'),month=data.cycles.find((c:any)=>c.id===a.cycleId)?.month||'',context=(data.pilot?'独立测试':'正式考核')+' · '+a.employeeName+' · '+month+'工作';
  function reset(){S(entry?.score??'');C(entry?.comment||'');SBase(source);D(false);}
  useEffect(()=>{if(!dirty)reset();},[source,dirty]);
  useEffect(()=>{(window as any).__performanceOkrDirty=dirty;const warn=(e:BeforeUnloadEvent)=>{if(dirty){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>{(window as any).__performanceOkrDirty=false;window.removeEventListener('beforeunload',warn);};},[dirty]);
