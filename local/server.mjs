@@ -6,6 +6,7 @@ import {resolve,dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Readable} from 'node:stream';
 import {adapters} from './adapter.mjs';
+import {workbenchSso,WorkbenchSsoError} from './workbench-sso.mjs';
 import {feishuClient} from './feishu-client.mjs';
 import {applicationMessaging} from './application-messaging.mjs';
 import {collaborationClient} from './collaboration-client.mjs';
@@ -24,6 +25,7 @@ const {origin,basePath,base}=publicConfig(process.env.APP_BASE_URL||`http://127.
 if(!demo&&(!base.startsWith('https://')||!process.env.FEISHU_APP_ID||!process.env.FEISHU_APP_SECRET))throw Error('Production requires HTTPS APP_BASE_URL, FEISHU_APP_ID and FEISHU_APP_SECRET. Use DEMO_MODE=true for a loopback-only demo.');
 if(demo&&!['127.0.0.1','::1','localhost'].includes(host))throw Error('Demo server must bind to loopback.');
 const env=await adapters(process.env.DATA_DIR||join(root,'data'));
+const sso=workbenchSso({sql:env.sql,enabled:!demo&&process.env.WORKBENCH_SSO_ENABLED==='true',secret:process.env.WORKBENCH_SSO_SECRET,expectedTenantKey:process.env.WORKBENCH_SSO_TENANT_KEY,appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,base,sanitizeReturn:value=>safeReturnTo(value,origin,basePath)});
 await readStore(env.DB,demo?'demo':'company',demo);
 for(const row of env.sql.prepare('SELECT id,payload,revision FROM workspaces').all()){
  const state=JSON.parse(row.payload);if(row.id!==(demo?'demo':'company')&&state.pilotWorkspace?.active!==true)continue;
@@ -47,12 +49,29 @@ const server=http.createServer(async(req,res)=>{
  if(publicUrl.pathname===basePath&&basePath){redirect(res,basePath+'/'+publicUrl.search);return;}
  const url=new URL(path+publicUrl.search,origin);
  if(url.pathname==='/health'){send(res,200,'ok');return;}
- if(url.pathname==='/auth/login'&&!demo){
+ if(['/auth/login','/auth/workbench'].includes(url.pathname)&&!demo){
  const peer=req.socket.remoteAddress||'';const key=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(peer)?String(req.headers['x-real-ip']||peer):peer;
  for(const [k,v]of rate)if(Date.now()-v.at>60000)rate.delete(k);
  const old=rate.get(key)||{at:Date.now(),n:0};old.n++;rate.set(key,old);if(old.n>60){send(res,429,'登录请求过多，请稍后重试');return;}
+ if(url.pathname==='/auth/workbench'){
+  if(!sso.enabled){send(res,404,'统一登录尚未启用');return;}
+  const flow=sso.begin(url.searchParams.get('return_to'));if(cs.perf_session)env.sql.prepare('DELETE FROM sessions WHERE id=?').run(hash(cs.perf_session));
+  redirect(res,flow.authorizeUrl,[cookie('perf_session','',0),cookie('perf_workbench_state',flow.state,flow.maxAge)]);return;
+ }
  const state=rand();env.sql.prepare('DELETE FROM oauth_states WHERE expires<?').run(Date.now());env.sql.prepare('INSERT INTO oauth_states(id,expires,return_to) VALUES(?,?,?)').run(hash(state),Date.now()+600000,safeReturnTo(url.searchParams.get('return_to'),origin,basePath));
  const auth=new URL('https://accounts.feishu.cn/open-apis/authen/v1/authorize');auth.search=new URLSearchParams({client_id:process.env.FEISHU_APP_ID,response_type:'code',redirect_uri:base+'/auth/callback',scope:process.env.FEISHU_SCOPE||'contact:user.base:readonly',state}).toString();redirect(res,auth.href,cookie('oauth_state',state,600));return;}
+ if(url.pathname==='/auth/workbench/callback'&&!demo){
+  res.setHeader('Set-Cookie',cookie('perf_workbench_state','',0));
+  if(!sso.enabled){send(res,404,'统一登录尚未启用');return;}
+  try{
+   const verified=await sso.complete({state:url.searchParams.get('state'),cookieState:cs.perf_workbench_state,code:url.searchParams.get('code')});
+   const {state:s}=await readStore(env.DB,'company',false),matches=s.people.filter(p=>p.active&&p.feishuOpenId===verified.openId);
+   if(matches.length!==1){send(res,403,'飞书身份已确认，但绩效账号尚未开通或绑定异常，请联系系统管理员。');return;}
+   const session=rand();env.sql.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());env.sql.prepare('INSERT INTO sessions(id,user_id,expires) VALUES(?,?,?)').run(hash(session),matches[0].id,Date.now()+8*3600000);
+   redirect(res,verified.returnTo,[cookie('perf_session',session,8*3600),cookie('perf_workbench_state','',0)]);
+  }catch(error){send(res,error instanceof WorkbenchSsoError?error.status:502,'统一登录未完成，请从工作台重新进入；也可访问 '+basePath+'/auth/login?provider=feishu 使用原飞书登录。');}
+  return;
+ }
  if(url.pathname==='/auth/callback'&&!demo){
  const collaborationState=url.searchParams.get('state');
  if(env.COLLABORATION.isCallback(collaborationState)){
