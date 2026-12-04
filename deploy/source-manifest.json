@@ -1,15 +1,15 @@
 {
-  "application_version": "0.11.0",
+  "application_version": "0.11.1",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
   "tests_passed": 297,
   "frontend_sha256": {
-    "selfhost/public/app.css": "5f2a397e92cb2b6d1fce46b62b227f5fd51fd764b058b9f34c0c04214cddedce",
-    "selfhost/public/app.js": "e4b0e83b6f0363b694164932be095a295a0233c4a14761cb03b7b0aba3193d28",
+    "selfhost/public/app.css": "4377d6d4fcbe5aa2437287e1477c500b2ccab0a903cc0193e9ea60860eb716f8",
+    "selfhost/public/app.js": "ee318e9e4ce63ce68858daafc8867c7d78839a0e9ad31c451018ffa777d9ff43",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-03-hrbp-reassessment-scopes",
-  "change_scope": "hrbp_full_reassessment_and_server_enforced_department_hrbp_employee_read_scopes",
-  "backup_source_commit": "564c929",
-  "backup_branch": "backup/production-before-hrbp-reassessment-20261203",
+  "ui_revision": "2026-12-04-team-department-picker",
+  "change_scope": "authorized_monthly_team_department_groups_and_search_interface_only",
+  "backup_source_commit": "c677c272cc30abc587d05732b70a3637a7979794",
+  "backup_branch": "backup/before-team-department-picker-20261204",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
