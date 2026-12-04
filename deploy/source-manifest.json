@@ -1,15 +1,15 @@
 {
-  "application_version": "0.11.1",
+  "application_version": "0.11.2",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 297,
+  "tests_passed": 320,
   "frontend_sha256": {
-    "selfhost/public/app.css": "4377d6d4fcbe5aa2437287e1477c500b2ccab0a903cc0193e9ea60860eb716f8",
-    "selfhost/public/app.js": "ee318e9e4ce63ce68858daafc8867c7d78839a0e9ad31c451018ffa777d9ff43",
+    "selfhost/public/app.css": "e26ad07ca03232752310b11425c4db72c75b22ab28dcb879a1da7989769b2557",
+    "selfhost/public/app.js": "01637fdf2d9eecdade4784c4f2ec42286ef0ba5e228ff0faf16973ce96eb60e6",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-04-team-department-picker",
-  "change_scope": "authorized_monthly_team_department_groups_and_search_interface_only",
-  "backup_source_commit": "c677c272cc30abc587d05732b70a3637a7979794",
-  "backup_branch": "backup/before-team-department-picker-20261204",
+  "ui_revision": "2026-12-04-conditional-self-reasons-ge9",
+  "change_scope": "quality_self_reasons_required_ge9_or_lt7_5_hide_middle_fields",
+  "backup_source_commit": "3b93b089897148cd301c8c6ac56f8106e4407cc4",
+  "backup_branch": "backup/before-conditional-self-reasons-20261204",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
