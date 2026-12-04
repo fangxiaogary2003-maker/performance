@@ -1,3 +1,4 @@
+import {ACCOUNT_DISABLED_MESSAGE,ACCOUNT_BINDING_CONFLICT_MESSAGE,feishuPersonBinding} from '../lib/person-identity.mjs';
 import http from 'node:http';
 import {ensureCurrentPeriods} from '../lib/assessment-period.mjs';
 import {randomBytes,createHash} from 'node:crypto';
@@ -65,9 +66,9 @@ const server=http.createServer(async(req,res)=>{
   if(!sso.enabled){send(res,404,'统一登录尚未启用');return;}
   try{
    const verified=await sso.complete({state:url.searchParams.get('state'),cookieState:cs.perf_workbench_state,code:url.searchParams.get('code')});
-   const {state:s}=await readStore(env.DB,'company',false),matches=s.people.filter(p=>p.active&&p.feishuOpenId===verified.openId);
-   if(matches.length!==1){send(res,403,'飞书身份已确认，但绩效账号尚未开通或绑定异常，请联系系统管理员。');return;}
-   const session=rand();env.sql.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());env.sql.prepare('INSERT INTO sessions(id,user_id,expires) VALUES(?,?,?)').run(hash(session),matches[0].id,Date.now()+8*3600000);
+   const {state:s}=await readStore(env.DB,'company',false),binding=feishuPersonBinding(s,verified.openId);
+   if(binding.status!=='active'){send(res,403,binding.status==='disabled'?ACCOUNT_DISABLED_MESSAGE:binding.status==='conflict'?ACCOUNT_BINDING_CONFLICT_MESSAGE:'飞书身份已确认，但绩效账号尚未开通，请联系系统管理员。');return;}
+   const session=rand();env.sql.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());env.sql.prepare('INSERT INTO sessions(id,user_id,expires) VALUES(?,?,?)').run(hash(session),binding.person.id,Date.now()+8*3600000);
    redirect(res,verified.returnTo,[cookie('perf_session',session,8*3600),cookie('perf_workbench_state','',0)]);
   }catch(error){send(res,error instanceof WorkbenchSsoError?error.status:502,'统一登录未完成，请从工作台重新进入；也可访问 '+basePath+'/auth/login?provider=feishu 使用原飞书登录。');}
   return;
@@ -84,7 +85,7 @@ const server=http.createServer(async(req,res)=>{
  const stored=env.sql.prepare('DELETE FROM oauth_states WHERE id=? AND expires>? RETURNING id,return_to').get(hash(state),Date.now());if(!stored){send(res,400,'登录请求已失效');return;}
  const tokenResponse=await fetch('https://open.feishu.cn/open-apis/authen/v2/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({grant_type:'authorization_code',client_id:process.env.FEISHU_APP_ID,client_secret:process.env.FEISHU_APP_SECRET,code,redirect_uri:base+'/auth/callback'}),signal:AbortSignal.timeout(15000)});const token=await tokenResponse.json();if(!tokenResponse.ok||!token.access_token){send(res,502,'飞书授权失败，请检查应用配置及授权范围');return;}
  const profileResponse=await fetch('https://open.feishu.cn/open-apis/authen/v1/user_info',{headers:{Authorization:'Bearer '+token.access_token},signal:AbortSignal.timeout(15000)});const profile=await profileResponse.json();if(!profileResponse.ok||profile.code!==0||!profile.data?.open_id){send(res,502,'无法获取飞书身份');return;}
- const {state:s}=await readStore(env.DB,'company',false);const u=s.people.find(p=>p.active&&p.feishuOpenId===profile.data.open_id);if(!u){
+ const {state:s}=await readStore(env.DB,'company',false);const binding=feishuPersonBinding(s,profile.data.open_id);if(['disabled','conflict'].includes(binding.status)){res.setHeader('Set-Cookie',cookie('oauth_state','',0));send(res,403,binding.status==='disabled'?ACCOUNT_DISABLED_MESSAGE:ACCOUNT_BINDING_CONFLICT_MESSAGE);return;}const u=binding.person;if(!u){
  const existing=env.sql.prepare('SELECT id FROM login_requests WHERE open_id=?').get(profile.data.open_id);const id=existing?.id||rand().slice(0,16);
  env.sql.prepare('INSERT INTO login_requests(id,open_id,name,created_at) VALUES(?,?,?,?) ON CONFLICT(open_id) DO UPDATE SET name=excluded.name').run(id,profile.data.open_id,profile.data.name||'飞书用户',new Date().toISOString());
  res.setHeader('Set-Cookie',cookie('oauth_state','',0));send(res,403,`飞书身份认证成功。\n账号尚未开通，请将此开通编号告诉系统管理员：${id}\n管理员绑定人员及角色后，可重新登录。`);return;}
