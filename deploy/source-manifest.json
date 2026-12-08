@@ -1,15 +1,15 @@
 {
-  "application_version": "0.12.1",
+  "application_version": "0.12.2",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
   "tests_passed": 383,
   "frontend_sha256": {
-    "selfhost/public/app.css": "535d13ad4312965227d06db8b54d0af45924f831e0989ecbf23002ef58d3e36c",
-    "selfhost/public/app.js": "dcb7577a6c0a308311de98f07a690176095dbdb86cb23a431a1c2ef12ebf0653",
+    "selfhost/public/app.css": "85ffef8635f78f17cb81922517c6c248d660f361eabb2ba84aaee73371be3e8f",
+    "selfhost/public/app.js": "292b003099fb7236c467d71159fd79284ae0d8c71c6ded0578b3665cefe0350b",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-08-preserve-input-on-conflict",
-  "change_scope": "scoped_personal_submission_concurrency_and_preserved_failed_inputs",
-  "backup_source_commit": "2ed50dfc9530501086964887ce54d43513cd73a0",
-  "backup_branch": "backup/before-submission-concurrency-fix-20261208",
+  "ui_revision": "2026-12-08-hrbp-department-groups",
+  "change_scope": "frontend_authorized_hrbp_assignment_department_grouping_and_filters",
+  "backup_source_commit": "e1d46eac2a818bd0cd2c4a6047e16b4c2cdf2ed2",
+  "backup_branch": "backup/before-hrbp-department-ui-20261208",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
