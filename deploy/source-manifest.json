@@ -1,10 +1,10 @@
 {
   "application_version": "0.12.1",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 382,
+  "tests_passed": 383,
   "frontend_sha256": {
     "selfhost/public/app.css": "535d13ad4312965227d06db8b54d0af45924f831e0989ecbf23002ef58d3e36c",
-    "selfhost/public/app.js": "24d1c4fef541b91f6decfda5170acccecb75084aca1e3116972a0b50c0370db4",
+    "selfhost/public/app.js": "dcb7577a6c0a308311de98f07a690176095dbdb86cb23a431a1c2ef12ebf0653",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
   "ui_revision": "2026-12-08-preserve-input-on-conflict",

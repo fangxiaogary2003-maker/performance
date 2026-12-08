@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
-import {emptyState,demoState,mutate,api,readStore,writeStore} from '../lib/performance.mjs';
+import {emptyState,demoState,mutate,api,readStore,writeStore,view} from '../lib/performance.mjs';
 import {adapters} from '../local/adapter.mjs';
 import {enableHrbpOkr} from '../lib/assessment-scope.mjs';
 import {enableQualitySelfReview} from '../lib/quality-self-review.mjs';
@@ -191,5 +191,16 @@ test('并发校验令牌不进入审计，主管旧私有草稿不会随最终�
   const saved=await x.read(),audit=JSON.stringify(saved.state.audit);assert(!audit.includes(privateText));assert(!audit.includes('editSource'));assert(!audit.includes('evaluationSource'));
   assert(saved.state.audit.some(e=>e.action==='submitMonthlyForm'&&e.details?.form?.comment==='最终确认提交的评分意见'));
   assert(saved.state.audit.some(e=>e.action==='scoreMonthlyCollaboration'&&e.details?.comment==='本地并发协作评价'));
+ }finally{x.close();}
+});
+
+ test('更换评分负责人后不读取前任私有草稿，服务端记录令牌与新负责人可见表单一致',async()=>{
+ const f=fixture();submitted(f);const a=assessment(f.s,f.id);a.monthlyFormDrafts={manager:{actorId:'former-manager',kind:'manager',source:monthlyFormSource(f.s,a,'manager'),form:{comment:'前任未公开的私有草稿'},updatedAt:'2026-12-08T01:00:00Z'}};
+ const x=await setup(f);try{
+  const row=await x.read(),person=row.state.people.find(p=>p.id==='zhou'),visible=view(row.state,person,false),projected=visible.assessments.find(a=>a.id===f.id),editSource=monthlyFormEditSource(visible,projected,'manager');
+  assert.equal(editSource,monthlyFormEditSource(row.state,assessment(row.state,f.id),'manager'));assert(!editSource.includes('前任未公开'));
+  await x.edit(s=>{s.people.find(p=>p.id==='he').name='其他人的无关修改';});
+  const body=qualityBody(row.state,f.id,'manager');body.editSource=editSource;ok(await x.post('zhou','submitMonthlyForm',body,row.revision));
+  assert.equal(assessment((await x.read()).state,f.id).qualityEvaluations.manager.actorId,'zhou');
  }finally{x.close();}
 });

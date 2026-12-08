@@ -51,7 +51,7 @@ node local/build.mjs
 node --test tests/*.test.mjs
 ```
 
-当前已通过 **382 项程序测试**。修改前端后执行构建，并将 `selfhost/public/app.js`、`app.css`、`index.html` 与对应源码一起提交。
+当前已通过 **383 项程序测试**。修改前端后执行构建，并将 `selfhost/public/app.js`、`app.css`、`index.html` 与对应源码一起提交。
 
 ## 自托管部署
 
