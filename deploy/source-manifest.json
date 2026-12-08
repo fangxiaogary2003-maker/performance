@@ -1,15 +1,15 @@
 {
-  "application_version": "0.11.3",
+  "application_version": "0.12.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 337,
+  "tests_passed": 369,
   "frontend_sha256": {
-    "selfhost/public/app.css": "e26ad07ca03232752310b11425c4db72c75b22ab28dcb879a1da7989769b2557",
-    "selfhost/public/app.js": "6ff03a5aa46d9f00c335f90006fafb3c67eec9be3e7ca3f985ba97f7cebb96c2",
+    "selfhost/public/app.css": "535d13ad4312965227d06db8b54d0af45924f831e0989ecbf23002ef58d3e36c",
+    "selfhost/public/app.js": "6057c1cc2b22561703add15f0b95dadb6201b5f63807aa7e636305b7a6d81ef6",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-04-explicit-account-status-and-reviewer-selection",
-  "change_scope": "disabled_identity_diagnostics_duplicate_binding_guard_selected_reviewer_visibility",
-  "backup_source_commit": "036fcb9d073eab0c31bbccc2772837983c9ac405",
-  "backup_branch": "backup/before-inactive-account-diagnostics-20261204",
+  "ui_revision": "2026-12-08-monthly-module-participation",
+  "change_scope": "administrator_per_employee_per_month_module_controls_preserved_accounts_independent_results",
+  "backup_source_commit": "0f819de04c1a9e79aa3a96b171a5a2565ff42d61",
+  "backup_branch": "backup/before-monthly-module-controls-20261208",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

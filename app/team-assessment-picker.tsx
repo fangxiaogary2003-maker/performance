@@ -1,10 +1,11 @@
 'use client';
 import React,{useState} from 'react';
 import {Search,X,ChevronRight,Users} from 'lucide-react';
+import {moduleEnabled,allModulesDisabled} from '../lib/module-policy.mjs';
 
 type Props={assessments:any[];selectedId:string;onSelect:(id:string)=>void;busy:boolean};
 const department=(a:any)=>(a.departmentPath||a.hrbpAssignmentSnapshot?.departmentPath||a.department||'未设置部门').trim();
-const status=(a:any)=>a.status==='archived'?'已归档':a.status==='published'?'已发布':a.monthlySubmission?.status==='returned'?'退回补充':a.monthlySubmission?.status==='submitted'?'已提交':'待员工填写';
+const status=(a:any)=>a.status==='archived'?'已归档':a.status==='published'?'已发布':allModulesDisabled(a)?'本月免考':!moduleEnabled(a,'quality')?'保留项目评分中':a.monthlySubmission?.status==='returned'?'退回补充':a.monthlySubmission?.status==='submitted'?'已提交':'待员工填写';
 const compare=(a:string,b:string)=>a.localeCompare(b,'zh-CN',{numeric:true});
 
 // Filter only the already-authorized monthly collection. Filtering never switches a form.
