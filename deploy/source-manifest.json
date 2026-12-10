@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.7",
+  "application_version": "0.16.8",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
   "tests_passed": 415,
   "frontend_sha256": {
     "selfhost/public/app.css": "ac349e588c1f42757c0514961fb73cb0cc1bfcc9895f054be2f3abf281d38a91",
-    "selfhost/public/app.js": "a59caa12ff334d1aa41fedd95528a01cf957e94b1ec885bfdf7aebb935ddd43f",
+    "selfhost/public/app.js": "453b012530f9ce7b1cfd559f4a9c5ad36a83337c7805f4b8175412ccc07dada3",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-workbench-departments",
-  "change_scope": "workbench_lists_grouped_by_department",
-  "backup_source_commit": "e04be4c782ac1b0c2375f56c66a7dc40edc8facf",
-  "backup_branch": "backup/before-workbench-dept-20261210",
+  "ui_revision": "2026-12-10-assign-nav",
+  "change_scope": "cross_department_assignment_sidebar_entry",
+  "backup_source_commit": "d64e17ce90d6cbcee87c9d32458affa2e80945eb",
+  "backup_branch": "backup/before-assign-nav-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
