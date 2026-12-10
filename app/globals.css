@@ -877,3 +877,16 @@ details.hint>div .setting-row{padding:12px 0}
 .row-return{margin-left:6px}
 .return-dialog{width:600px}
 .score-return .primary{margin-top:4px}
+/* v0.16.25 HRBP OKR bulk import */
+.okr-import{width:860px}
+.okr-import .drawer-top h3 span{font-size:12px;color:#6b8580;font-weight:400;margin-left:6px}
+.okr-import-steps{margin:0 0 12px;padding-left:20px;display:grid;gap:10px;font-size:13px;color:#3d5853;line-height:1.7}
+.okr-import-steps button{margin-left:8px;padding:5px 10px;font-size:12px}
+.okr-import-input{display:grid;gap:8px;margin-top:8px}
+.okr-file{display:inline-flex;align-items:center;gap:6px;border:1px dashed #b9d3cb;border-radius:7px;padding:8px 12px;cursor:pointer;color:#1d6b5c;width:fit-content}
+.okr-file input{display:none}
+.okr-import-input textarea{min-height:80px;font-size:12px}
+.okr-import-input>button{width:fit-content;margin:0}
+.okr-import-preview p{font-size:13px}.okr-import-preview b.ok{color:#198777}.okr-import-preview b.warn{color:#b7791f}
+.okr-import-preview .table-scroll{max-height:320px}
+.okr-import-preview tr.is-bad td{background:#fffaf2}

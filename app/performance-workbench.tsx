@@ -3,6 +3,7 @@ import React,{useState} from 'react';
 import {ClipboardCheck,Users,GitBranch,FileText,ArrowRight,PenLine,Eye,CheckCircle2,Send,ChevronDown,ChevronRight,X} from 'lucide-react';
 import {departmentLabel} from './department-groups';
 import {publishSummary} from './result-publishing';
+import {OkrImportButton} from './okr-import';
 import {workbench} from '../lib/workbench.mjs';
 // Badge colours reuse the existing status palette.
 const tone:any={done:'accepted',pending:'submitted',unassigned:'returned',waiting:'planned',closed:'planned',na:'planned'};
@@ -24,7 +25,7 @@ function WorkTable({rows,isPending,head,cells,empty,people}:any){
   return <React.Fragment key={name}><tr className={'dept-row'+(expanded?' is-open':'')} onClick={()=>O({...open,[name]:!expanded})}><td colSpan={head.length}><div className="dept-row-inner">{expanded?<ChevronDown size={15}/>:<ChevronRight size={15}/>}<b>{name}</b><span className="dept-count">{list.length} 人</span><span className="dept-summary">{pending.length?'待处理 '+pending.length+' 人':'已完成或暂不需处理'}</span></div></td></tr>
    {expanded&&ordered.map((r:any)=><tr key={r.a.id}>{cells(r).map((c:any,i:number)=><td key={i}>{c}</td>)}</tr>)}</React.Fragment>;})}</tbody></table></div>;
 }
-export function PerformanceWorkbench({data,cycleId,access,onTeam,onGo,onMonthlyReview}:any){
+export function PerformanceWorkbench({data,cycleId,access,onTeam,onGo,onMonthlyReview,onAction,busy}:any){
  const u=data.user,w=workbench(data,u,cycleId),can=(p:string)=>access.pages.includes(p);
  const action=(a:any,pending:boolean,label:string)=>can('team')?<button className={pending?'primary':''} onClick={()=>onTeam(a.id)}>{pending?<PenLine size={13}/>:<Eye size={13}/>}{pending?label:'查看'}</button>:null;
  const [pop,Pop]=useState<any>(null);
@@ -52,7 +53,7 @@ export function PerformanceWorkbench({data,cycleId,access,onTeam,onGo,onMonthlyR
   {hasSub&&<section className="panel" id="wb-subordinates"><div className="panel-heading"><h3>下属岗位评分 <span>{w.subordinates.length} 人 · 你负责综合素质中的上级评分</span></h3></div>
    <WorkTable people={data.people||[]} rows={w.subordinates} isPending={(r:any)=>r.a.status==='active'&&r.quality.state==='pending'} empty="本期没有需要你评分的直属下属。" head={['员工','工作任务评分（HRBP录入）','综合素质评分（上级）','跨部门评分','操作']} cells={(r:any)=>[who(r.a),<Badge v={r.task}/>,<Badge v={r.quality}/>,<Badge v={r.collaboration}/>,action(r.a,r.a.status==='active'&&r.quality.state==='pending','去评分')]}/></section>}
   {w.isHrbp&&<>
-   {hasTask&&<section className="panel" id="wb-task-entry"><div className="panel-heading"><h3>归属人员工作任务得分录入 <span>{w.taskEntryRows.length} 人 · 0—100分</span></h3></div>
+   {hasTask&&<section className="panel" id="wb-task-entry"><div className="panel-heading"><h3>归属人员工作任务得分录入 <span>{w.taskEntryRows.length} 人 · 0—100分</span></h3>{onAction&&<OkrImportButton data={data} cycleId={cycleId} onAction={onAction} busy={busy}/>}</div>
     <WorkTable people={data.people||[]} rows={w.taskEntryRows} isPending={(r:any)=>r.a.status==='active'&&r.task.state==='pending'} empty="本期没有需要你录入工作任务得分的人员。" head={['员工','工作任务得分','操作']} cells={(r:any)=>[who(r.a),<Badge v={r.task}/>,action(r.a,r.a.status==='active'&&r.task.state==='pending','录入得分')]}/></section>}
    {hasAssign&&<section className="panel" id="wb-assign"><div className="panel-heading"><h3>跨部门评分人指定 <span>{w.assignRows.length-w.assignPending.length} / {w.assignRows.length} 人已指定</span></h3>{can('assign')&&<button className={w.assignPending.length?'primary':''} onClick={()=>onGo('assign')}><GitBranch size={14}/>{w.assignPending.length?'去指定评分人':'查看分派'}</button>}</div>
     <div className="setting-bottom">{w.assignPending.length?<><p>以下 {w.assignPending.length} 人还未指定两位异部门评分人：</p>{byDept(w.assignPending,data.people||[]).map(({name,list})=><div className="workbench-dept" key={name}><h4>{name} <small>{list.length} 人</small></h4><div className="workbench-chips">{list.map((r:any)=><span key={r.a.id}>{r.a.employeeName}</span>)}</div></div>)}</>:<p>{w.assignRows.length?'本期归属人员的跨部门评分人均已指定。':'本期没有需要指定跨部门评分人的人员。'}</p>}</div></section>}

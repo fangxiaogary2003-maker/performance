@@ -1,6 +1,8 @@
-绩效工作台 v0.16.24 — 飞书自建应用月度绩效系统
+绩效工作台 v0.16.25 — 飞书自建应用月度绩效系统
 交付日期：2026-12-10
 入口：https://129.204.171.195/performance/
+
+v0.16.25 HRBP 批量导入OKR得分（见 deploy/HRBP-OKR-IMPORT.txt）。
 
 v0.16.24 进度表员工行内增加“退回”按钮（见 deploy/SCORE-REVIEW-RETURN.txt）。
 
