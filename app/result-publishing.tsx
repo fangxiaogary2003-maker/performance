@@ -26,20 +26,22 @@ export function MailAuthorization({mail}:any){
 
 export function ResultPublishing({data,headers,onRefresh,notify}:any){
  const cycles=data.publishing?.cycles||[];
- const [cycleId,C]=useState(cycles[0]?.cycleId||''),[picked,P]=useState<Record<string,boolean>>({}),[sendMail,M]=useState(true),[busy,B]=useState(false),[last,L]=useState<any>(null),[filter,F]=useState('all');
- const cycle=cycles.find((c:any)=>c.cycleId===cycleId)||cycles[0];
+ const [cycleId,C]=useState(cycles[0]?.cycleId||''),[picked,P]=useState<Record<string,boolean>>({}),[sendMail,M]=useState(true),[busy,B]=useState(false),[last,L]=useState<any>(null),[filter,F]=useState('all'),admin=data.user.roles.includes('admin'),anyDirect=cycles.some((c:any)=>c.rows.some((r:any)=>r.direct)),[scope,Sc]=useState(admin&&!anyDirect?'all':'direct');
+ const raw=cycles.find((c:any)=>c.cycleId===cycleId)||cycles[0];
+ const cycle=raw&&(admin&&scope==='direct'?{...raw,rows:raw.rows.filter((r:any)=>r.direct)}:raw);
  const sum=publishSummary(cycle),mail=data.resultMail||{mode:'off'};
  const rows=useMemo(()=>(cycle?.rows||[]).filter((r:any)=>filter==='all'||(filter==='ready'?r.ready:filter==='blocked'?r.status==='active'&&!r.ready:r.status!=='active')),[cycle,filter]);
  const chosen=(cycle?.rows||[]).filter((r:any)=>picked[r.id]&&r.ready);
  const noEmail=chosen.filter((r:any)=>!r.email).length;
- if(!cycle)return <section className="panel"><div className="setting-bottom"><p>当前没有你可以发布的考核结果。</p></div></section>;
+ if(!raw)return <section className="panel"><div className="setting-bottom"><p>当前没有你可以发布的考核结果。</p></div></section>;
  async function call(path:string,ids:string[]){
   B(true);try{const r=await fetch(appPath('/api/'+path),{method:'POST',headers:headers(),body:JSON.stringify({ids,sendMail,revision:data.revision})}),x=await r.json();if(!r.ok)throw Error(x.error);
    L(x);P({});await onRefresh();const ok=x.outcome.filter((o:any)=>o.ok).length,sent=x.mail.filter((m:any)=>m.status==='sent').length;
    notify(path==='publishResults'?`已发布 ${ok} 人结果${sendMail?`，邮件已发送 ${sent} 人`:''}`:`邮件已发送 ${sent} 人`);}
   catch(e:any){notify(e.message||'操作失败');}finally{B(false);}
  }
- function publish(){
+ function publish(only?:any){
+  const chosen=only?[only]:(cycle?.rows||[]).filter((r:any)=>picked[r.id]&&r.ready),noEmail=chosen.filter((r:any)=>!r.email).length;
   if(!chosen.length)return;
   const mailLine=!sendMail?'本次不发送邮件。':mail.mode==='feishu'&&!mail.authorized?'你尚未授权飞书邮箱，结果会发布，但邮件不会发出（之后可授权后补发）。':`将以你的飞书邮箱发送结果邮件给 ${chosen.length-noEmail} 人${noEmail?`；${noEmail} 人没有邮箱，不发送`:''}。`;
   if(!window.confirm(`确认发布 ${cycle.month} 考核结果？\n\n发布 ${chosen.length} 人：${chosen.slice(0,10).map((r:any)=>r.name).join('、')}${chosen.length>10?' 等':''}\n${mailLine}\n\n发布后员工可在“我的绩效”查看结果并收到飞书通知；发布后不能撤回。`))return;
@@ -51,7 +53,8 @@ export function ResultPublishing({data,headers,onRefresh,notify}:any){
   <section className="panel">
    <div className="panel-heading"><h3>发布考核结果 <span>{cycle.month} 工作月份</span></h3>
     {cycles.length>1&&<select value={cycle.cycleId} onChange={e=>{C(e.target.value);P({});L(null);}}>{cycles.map((c:any)=><option key={c.cycleId} value={c.cycleId}>{c.month}</option>)}</select>}</div>
-   <p className="workbench-note">只列出你可以发布的人员（你的直属下属{data.user.roles.includes('admin')?'；管理员可发布全部':''}）。评分全部完成后才可发布；发布时系统按已确认的评分规则计算总分与等级并冻结。</p>
+   {admin&&<div className="publish-scope"><button className={scope==='direct'?'is-active':''} onClick={()=>{Sc('direct');P({});}}>我的直属下属</button><button className={scope==='all'?'is-active':''} onClick={()=>{Sc('all');P({});}}>全部人员（管理员）</button></div>}
+   <p className="workbench-note">{admin?(scope==='direct'?'当前只显示你的直属下属。':'管理员可发布全部人员，用于上级无法发布等情况。'):'只列出你的直属下属。'}评分全部完成后才可发布；发布时系统按已确认的评分规则计算总分与等级并冻结。</p>
    <div className="publish-stats">
     <button className={filter==='all'?'is-active':''} onClick={()=>F('all')}><b>{sum.total}</b>全部</button>
     <button className={filter==='ready'?'is-active':''} onClick={()=>F('ready')}><b className="ok">{sum.ready}</b>评分已齐，可发布</button>
@@ -61,8 +64,8 @@ export function ResultPublishing({data,headers,onRefresh,notify}:any){
    <MailAuthorization mail={mail}/>
    <div className="table-scroll"><table className="people-table publish-table"><thead><tr>
     <th><input type="checkbox" aria-label="全选可发布人员" disabled={!readyIds.length} checked={allPicked} onChange={e=>P(e.target.checked?Object.fromEntries(readyIds.map((id:string)=>[id,true])):{})}/></th>
-    {['员工','部门','发布状态','总分','等级','工作任务','综合素质','跨部门','员工邮箱','结果邮件'].map(x=><th key={x}>{x}</th>)}</tr></thead>
-    <tbody>{rows.map((r:any)=><tr key={r.id} className={r.ready?'is-ready':''}>
+    {['员工','部门','发布状态','总分','等级','工作任务','综合素质','跨部门','员工邮箱','结果邮件','操作'].map(x=><th key={x}>{x}</th>)}</tr></thead>
+    <tbody>{!rows.length&&<tr><td colSpan={12}><small>{admin&&scope==='direct'?'你在本月没有直属下属的考核单；可切换到“全部人员”。':'没有符合条件的人员。'}</small></td></tr>}{rows.map((r:any)=><tr key={r.id} className={r.ready?'is-ready':''}>
      <td><input type="checkbox" aria-label={'选择 '+r.name} disabled={!r.ready||busy} checked={!!picked[r.id]} onChange={e=>P({...picked,[r.id]:e.target.checked})}/></td>
      <td><b>{r.name}</b></td><td><small>{departmentLabel(r)}</small></td>
      <td>{r.status!=='active'?<><span className="badge accepted"><i/>已发布</span><small>{time(r.publishedAt)}{r.publishedByName?' · '+r.publishedByName:''}{r.viewedAt?' · 员工已查看':''}</small></>
@@ -72,12 +75,13 @@ export function ResultPublishing({data,headers,onRefresh,notify}:any){
      <td>{fmt(r.scores?.work)}</td><td>{fmt(r.scores?.quality)}</td><td>{fmt(r.scores?.collaboration)}</td>
      <td>{r.email?<small>{r.email}</small>:<small className="warn-text">未登记</small>}</td>
      <td>{r.mail?<><span className={'badge '+(mailTone[r.mail.status]||'planned')}><i/>{MAIL_STATUS[r.mail.status]||r.mail.status}</span><small>{time(r.mail.at)}{r.mail.error?' · '+r.mail.error:''}</small></>:r.status!=='active'?<small>未发送</small>:<small>发布时发送</small>}</td>
+     <td>{r.ready?<button className="primary" disabled={busy} onClick={()=>publish(r)}><Send size={13}/>发布</button>:r.status!=='active'&&r.email&&r.mail?.status!=='sent'?<button disabled={busy} onClick={()=>call('sendResultMail',[r.id])}><RefreshCw size={13}/>补发邮件</button>:null}</td>
     </tr>)}</tbody></table></div>
    <div className="publish-actions">
     <label className="publish-mail-toggle"><input type="checkbox" checked={sendMail} onChange={e=>M(e.target.checked)}/>同时发送结果邮件到员工飞书邮箱（含总分、等级、各项得分及评语）</label>
     <div>
      {resend.length>0&&<button disabled={busy} onClick={()=>call('sendResultMail',resend.map((r:any)=>r.id))}><RefreshCw size={14}/>补发结果邮件（{resend.length} 人）</button>}
-     <button className="primary" disabled={busy||!chosen.length} onClick={publish}><Send size={14}/>{chosen.length?`发布已选 ${chosen.length} 人结果${sendMail?'并发送邮件':''}`:'请勾选可发布的人员'}</button>
+     <button className="primary" disabled={busy||!chosen.length} onClick={()=>publish()}><Send size={14}/>{chosen.length?`发布已选 ${chosen.length} 人结果${sendMail?'并发送邮件':''}`:'请勾选可发布的人员'}</button>
     </div>
    </div>
    {last&&<div className="publish-result">

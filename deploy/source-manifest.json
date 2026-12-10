@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.1",
+  "application_version": "0.16.2",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
   "tests_passed": 413,
   "frontend_sha256": {
-    "selfhost/public/app.css": "28aaf7c6a5987056785d470fca0da6eb2eafcdc2f2efa996d11c06f928af9b7b",
-    "selfhost/public/app.js": "c8a9fba402337307c9bfb259673e4863b192acb651be31690ffe528e9b2b9f8b",
+    "selfhost/public/app.css": "ce0edfa999f02b5f2b0062ba5edf4300811b502e5779f758c60284ff4fd65207",
+    "selfhost/public/app.js": "f05d9052fbc7c37c1f66d5cf877a1b0c853dd5dd889e57a25e56faf6643eb004",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-publish-direct-only",
-  "change_scope": "result_publishing_limited_to_direct_manager_and_admin",
-  "backup_source_commit": "14b114113af17ae1981e1358c2c04845dffb54ed",
-  "backup_branch": "backup/before-publish-direct-only-20261210",
+  "ui_revision": "2026-12-10-publish-nav",
+  "change_scope": "publish_nav_entry_admin_direct_scope_and_single_publish",
+  "backup_source_commit": "7240ef27491c878b89ea6e3dea65fdf6418d3594",
+  "backup_branch": "backup/before-publish-nav-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
