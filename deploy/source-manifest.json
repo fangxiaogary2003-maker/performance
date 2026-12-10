@@ -1,15 +1,15 @@
 {
-  "application_version": "0.15.1",
+  "application_version": "0.15.2",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
   "tests_passed": 408,
   "frontend_sha256": {
-    "selfhost/public/app.css": "9e0b1e763bde4f20e2ab2310044ac7b950f93138655ec4695ba5f95e49f46a09",
-    "selfhost/public/app.js": "d5de4e66388a1239d94de0674e0a034f216026f6412287dfae32c2e13aa2c3af",
+    "selfhost/public/app.css": "2aa6962b819fb43b9b49c9f3da9ee542e12ab5e900360894f91f4921e762b9a5",
+    "selfhost/public/app.js": "ba8d586d0229974c9128372765ab2cc941a9cfc218770e2a7b12ad3224782240",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-dept-grouping",
-  "change_scope": "department_grouped_roster_people_and_report_hide_hrbp_assign_nav",
-  "backup_source_commit": "ae81756eac45059c5f9236bc7ed3122efd64b275",
-  "backup_branch": "backup/before-dept-grouping-20261210",
+  "ui_revision": "2026-12-10-hide-archives",
+  "change_scope": "hide_monthly_archive_nav_and_move_downloads_to_results",
+  "backup_source_commit": "fff8422a174845cb3b4c9190e3aab690f711841d",
+  "backup_branch": "backup/before-hide-archives-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

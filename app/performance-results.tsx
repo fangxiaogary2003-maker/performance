@@ -1,5 +1,6 @@
 'use client';
 import React,{useMemo,useState} from 'react';
+import {Download} from 'lucide-react';
 import {ResponsiveContainer,LineChart,Line,BarChart,Bar,XAxis,YAxis,CartesianGrid,Tooltip,Legend} from 'recharts';
 // Performance results query: own results for employees; every subordinate and every cycle for managers,
 // HRBPs, result viewers and admins. Charts: by person (all items over time), by month (everyone in that month),
@@ -21,7 +22,8 @@ function ItemTrend({rows}:{rows:any[]}){
   {shown.map(([k,label],i)=><Line key={k} type="monotone" dataKey={k} name={label} stroke={COLORS[i]} strokeWidth={k==='total'?3:2} dot={{r:3}} connectNulls animationDuration={700}/>)}
  </LineChart></ResponsiveContainer>;
 }
-export function PerformanceResults({data,compact}:any){
+export function PerformanceResults({data,compact,onExport}:any){
+ const archiveOf=(r:any)=>onExport&&r.status==='archived'?(data.archives||[]).find((a:any)=>a.employeeId===r.employeeId&&a.month===r.month&&!a.testOnly):null;
  const rows:any[]=data.results||[],u=data.user;
  const people=useMemo(()=>{const map=new Map<string,any>();for(const r of rows)map.set(r.employeeId,{id:r.employeeId,name:r.name,department:r.department});return [...map.values()].sort((a,b)=>compare(a.department,b.department)||compare(a.name,b.name));},[rows]);
  const months=useMemo(()=>[...new Set(rows.map(r=>r.month))].sort(),[rows]);
@@ -37,7 +39,7 @@ export function PerformanceResults({data,compact}:any){
  // Personal view: employees, or anyone whose visible results are only their own.
  if(!others||compact){const own=rows.filter(r=>r.employeeId===u.id);return <section className="panel results-panel"><div className="panel-heading"><h3>绩效结果查询 <span>{own.length} 个月</span></h3></div>
   <p className="results-note">展示你在职期间全部已发布的月度绩效结果，各项均为百分制。</p>
-  {own.length?<><ItemTrend rows={own}/><ResultTable rows={[...own].reverse()} showPerson={false}/></>:<Empty text="你还没有已发布的绩效结果。"/>}</section>;}
+  {own.length?<><ItemTrend rows={own}/><ResultTable rows={[...own].reverse()} showPerson={false} archiveOf={archiveOf} onExport={onExport}/></>:<Empty text="你还没有已发布的绩效结果。"/>}</section>;}
  const personRows=filtered.filter(r=>r.employeeId===person);
  const monthRows=rows.filter(r=>inDept(r)&&r.month===selectedMonth).sort((a,b)=>compare(a.department,b.department)||compare(a.name,b.name));
  const itemPeople=deptPeople.filter(p=>filtered.some(r=>r.employeeId===p.id&&r.scores[item]!==null));
@@ -59,13 +61,14 @@ export function PerformanceResults({data,compact}:any){
    {mode==='month'&&(monthRows.length?<div className="results-scroll"><div style={{minWidth:Math.max(560,monthRows.length*70)}}><ResponsiveContainer width="100%" height={320}><BarChart data={monthRows.map(r=>({name:r.name,...r.scores}))} margin={{top:10,right:20,left:0,bottom:0}}><CartesianGrid strokeDasharray="3 3" stroke="#e6ece8"/><XAxis dataKey="name" tick={{fontSize:11}} interval={0}/><YAxis domain={[0,100]} tick={{fontSize:11}} width={36}/><Tooltip formatter={(v:any)=>fmt(v)}/><Legend wrapperStyle={{fontSize:12}}/>{ITEMS.filter(([k])=>monthRows.some(r=>r.scores[k]!==null)).map(([k,l],i)=><Bar key={k} dataKey={k} name={l} fill={COLORS[ITEMS.findIndex(x=>x[0]===k)]} radius={[3,3,0,0]} animationDuration={700}/>)}</BarChart></ResponsiveContainer></div></div>:<Empty text="该月没有已发布的结果。"/>)}
    {mode==='item'&&(linePeople.length?<><ResponsiveContainer width="100%" height={320}><LineChart data={itemData} margin={{top:10,right:20,left:0,bottom:0}}><CartesianGrid strokeDasharray="3 3" stroke="#e6ece8"/><XAxis dataKey="month" tick={{fontSize:11}}/><YAxis domain={[0,100]} tick={{fontSize:11}} width={36}/><Tooltip formatter={(v:any)=>fmt(v)}/><Legend wrapperStyle={{fontSize:12}}/>{linePeople.map((p,i)=><Line key={p.id} type="monotone" dataKey={p.id} name={p.name} stroke={COLORS[i%COLORS.length]} strokeWidth={2} dot={{r:3}} connectNulls animationDuration={700}/>)}</LineChart></ResponsiveContainer>{itemPeople.length>MAX_LINES&&<p className="results-note">共 {itemPeople.length} 人，图中显示前 {MAX_LINES} 人；请按部门筛选缩小范围，下方表格列出全部人员。</p>}</>:<Empty text={`所选范围内没有“${ITEM_LABEL[item]}”的分数。`}/>)}
   </div>
-  <ResultTable rows={tableRows} showPerson={mode!=='person'}/>
+  <ResultTable rows={tableRows} showPerson={mode!=='person'} archiveOf={archiveOf} onExport={onExport}/>
  </section>;
 }
-function ResultTable({rows,showPerson}:{rows:any[],showPerson:boolean}){
+function ResultTable({rows,showPerson,archiveOf,onExport}:any){
+ const downloads=!!onExport&&rows.some((r:any)=>archiveOf(r));
  if(!rows.length)return null;
- return <div className="table-scroll"><table className="people-table results-table"><thead><tr>{[...(showPerson?['姓名','部门']:[]),'月份','状态','总分','等级',...ITEMS.slice(1).map(([,l])=>l)].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(r=><tr key={r.id}>
+ return <div className="table-scroll"><table className="people-table results-table"><thead><tr>{[...(showPerson?['姓名','部门']:[]),'月份','状态','总分','等级',...ITEMS.slice(1).map(([,l])=>l),...(downloads?['归档下载']:[])].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(r=><tr key={r.id}>
   {showPerson&&<><td><b>{r.name}</b></td><td>{r.department||'—'}</td></>}<td>{monthLabel(r.month)}</td><td><span className="badge accepted"><i/>{STATUS[r.status]||r.status}</span></td>
-  <td><b>{fmt(r.scores.total)}</b></td><td>{r.grade||'—'}</td>{ITEMS.slice(1).map(([k])=><td key={k}>{fmt(r.scores[k])}</td>)}
+  <td><b>{fmt(r.scores.total)}</b></td><td>{r.grade||'—'}</td>{ITEMS.slice(1).map(([k])=><td key={k}>{fmt(r.scores[k])}</td>)}{downloads&&<td>{(()=>{const ar=archiveOf(r);return ar?<span className="result-downloads"><button className="link-button" onClick={()=>onExport(ar.id,'xlsx')}><Download size={12}/>Excel</button><button className="link-button" onClick={()=>onExport(ar.id,'pdf')}><Download size={12}/>PDF</button></span>:'—';})()}</td>}
  </tr>)}</tbody></table></div>;
 }

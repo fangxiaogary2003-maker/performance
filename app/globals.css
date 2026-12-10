@@ -772,3 +772,4 @@ body summary{font-size:14px;color:var(--ui-ink);line-height:1.8}
 .dept-person td:first-child{padding-left:34px}
 .dept-person-name{font-weight:600}
 .report-table.dept-groups td small{display:block;font-size:11px;color:#7a8c80}
+.result-downloads{display:inline-flex;gap:6px}.result-downloads .link-button{margin-top:0}
