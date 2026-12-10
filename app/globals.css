@@ -863,3 +863,14 @@ details.hint>div{margin-top:6px;font-size:12px;line-height:1.8;color:#6b7f7a;bac
 details.hint>div .setting-row{padding:12px 0}
 .workbench-empty{margin:4px 0 18px;padding:18px 20px;background:#fff;border:1px dashed #d6e3df;border-radius:10px;color:#6b8580;font-size:13px}
 .panel>details.hint{margin:6px 22px 10px}
+/* v0.16.23 progress table: names open the form; HRBP returns one scorer */
+.progress-person{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;background:none;padding:0;text-align:left;color:#1d6b5c}
+.progress-person b{text-decoration:underline;text-decoration-color:#b9d8cf;text-underline-offset:3px}
+.progress-person:hover{background:none}.progress-person:hover b{color:#13574a;text-decoration-color:currentColor}
+.return-targets{display:grid;gap:8px;margin:10px 0}
+.return-targets label{display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;border:1px solid #dfe8e5;border-radius:8px;padding:9px 12px;cursor:pointer;background:#fff}
+.return-targets label.is-active{border-color:#198777;background:#f1f8f6}
+.return-targets label input{grid-row:span 2}.return-targets label small{color:#6b8580}.return-targets label span{grid-column:2/4;font-size:12px;color:#7b918c}
+.return-history{margin-top:12px;border-top:1px solid #e6eeeb;padding-top:8px;font-size:12px;color:#55706a}
+.return-history p{margin:4px 0}.return-history span{color:#8aa09a;margin-right:6px}
+.progress-steps{display:flex;flex-direction:column;gap:2px}.progress-steps span{font-size:12px}

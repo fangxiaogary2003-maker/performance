@@ -6,7 +6,7 @@ import {FORM_TEMPLATE,formPreview,newAssessment} from '../lib/form-engine.mjs';
 import {monthlyFormSource,monthlyFormValues} from '../lib/monthly-form.mjs';
 import {hrbpOkrSource} from '../lib/hrbp-okr-source.mjs';
 import {canReadFull,canReadArchive,inDepartmentScope} from '../lib/data-access.mjs';
-import {eventCurrent} from '../lib/app-events.mjs';
+import {eventCurrent,appMessageCard} from '../lib/app-events.mjs';
 import {workspaceAccess} from '../lib/workspace-access.mjs';
 import {adapters} from '../local/adapter.mjs';
 const vals=(items,value)=>Object.fromEntries(items.map(i=>[i.key,value]));
@@ -76,4 +76,32 @@ test('独立试跑与正式单使用相同退回和重新评分流程，试跑�
 });
 test('暂停的工作事项附件对跨部门评分人始终关闭，不因当前考核仍进行中而开放',async()=>{
  const f=fixture();scores(f);f.s.tasks.push({id:'hidden',assessmentId:f.id,attachments:[{id:'hidden-file',name:'历史资料'}],versions:[]});const env=await adapters(resolve('work/hidden-file-'+crypto.randomUUID()));try{const row=await readStore(env.DB,'company',false);await writeStore(env.DB,'company',row.revision,f.s);await env.BUCKET.put('company/hidden-file',new TextEncoder().encode('历史内容'));const get=id=>api(new Request('https://test.local/api/file/hidden-file'),env,{key:'company',userId:id,demo:false});assert.equal((await get('e2')).status,403);assert.equal((await get('h')).status,200);assert.equal((await get('e')).status,200);}finally{env.sql.close();}
+});
+
+test('HRBP审核评分后可退回指定评分人：只清空该人评分并通知其重评，其他评分保留',()=>{
+ const f=fixture();scores(f);const sub=f.a.monthlySubmission.id,hrbpScore=structuredClone(f.a.qualityEvaluations.hrbp),okr=structuredClone(f.a.hrbpOkrEvaluation);
+ const targets=view(f.s,f.h,false).assessments.find(a=>a.id===f.id).access.returnTargets.map(t=>t.target);
+ assert.deepEqual(targets,['employee','manager','collab:e2','collab:r2']);
+ // Only this form's HRBP (or an admin) may return; the reason is required; a stale submission is refused.
+ assert.throws(()=>mutate(f.s,f.h2,'returnToScorer',{id:f.id,target:'manager',reason:'越权',submissionId:sub}),e=>e.status===403);
+ assert.throws(()=>mutate(f.s,f.h,'returnToScorer',{id:f.id,target:'manager',reason:' ',submissionId:sub}),/原因/);
+ assert.throws(()=>mutate(f.s,f.h,'returnToScorer',{id:f.id,target:'manager',reason:'偏高',submissionId:'old'}),e=>e.status===409);
+ mutate(f.s,f.h,'returnToScorer',{id:f.id,target:'manager',reason:'六项全部9分，缺少事例支撑',submissionId:sub});
+ assert.equal(f.a.qualityEvaluations.manager,undefined);assert.deepEqual(f.a.qualityEvaluations.hrbp,hrbpScore);assert.deepEqual(f.a.hrbpOkrEvaluation,okr);
+ assert.equal(Object.keys(f.a.monthlyCollaborationEvaluations).length,2);assert.equal(f.a.monthlySubmission.status,'submitted');
+ assert.equal(f.a.qualityEvaluationHistory.at(-1).returnedTo,'manager');assert.equal(f.a.scoreReturns.at(-1).recipientId,'m');
+ let ev=f.s.notificationEvents.find(e=>e.kind==='score_returned'&&e.recipientId==='m');assert(ev&&eventCurrent(f.s,ev));
+ let card=JSON.stringify(appMessageCard(f.s,ev,'https://example.test/performance'));assert.match(card,/评分退回重评/);assert.match(card,/六项全部9分/);assert.match(card,/page=team/);assert.match(card,new RegExp('assessmentId='+f.id));
+ assert.throws(()=>mutate(f.s,f.h,'returnToScorer',{id:f.id,target:'manager',reason:'再次',submissionId:sub}),e=>e.status===409);
+ // The manager scores again; the card is no longer current.
+ quality(f,'manager');assert(f.a.qualityEvaluations.manager);assert(!eventCurrent(f.s,ev));
+ // One cross-department reviewer: the other reviewer's score stays.
+ mutate(f.s,f.h,'returnToScorer',{id:f.id,target:'collab:e2',reason:'协作评分与事实不符',submissionId:sub});
+ assert.equal(f.a.monthlyCollaborationEvaluations.e2,undefined);assert(f.a.monthlyCollaborationEvaluations.r2);assert.equal(f.a.collaborationEvaluationHistory.at(-1).reviewerId,'e2');
+ ev=f.s.notificationEvents.find(e=>e.kind==='score_returned'&&e.recipientId==='e2');assert(eventCurrent(f.s,ev));card=JSON.stringify(appMessageCard(f.s,ev,'https://example.test/performance'));assert.match(card,/跨部门评分/);assert.match(card,/page=review/);assert.match(card,/collaborationAssessmentId=/);
+ mutate(f.s,f.e2,'scoreMonthlyCollaboration',{id:f.id,values:vals(FORM_TEMPLATE.collaboration,7),comment:'重新评价',assignmentVersion:f.a.collaborationAssignmentVersion,submissionId:sub});assert(!eventCurrent(f.s,ev));
+ // Returning to the employee keeps the existing full-return behaviour.
+ mutate(f.s,f.h,'returnToScorer',{id:f.id,target:'employee',reason:'请补充事例',submissionId:sub});assert.equal(f.a.monthlySubmission.status,'returned');assert.deepEqual(f.a.qualityEvaluations,{});
+ // Published forms cannot be returned.
+ const g=fixture();scores(g);mutate(g.s,g.admin,'publish',{id:g.id});assert.throws(()=>mutate(g.s,g.h,'returnToScorer',{id:g.id,target:'manager',reason:'x',submissionId:g.a.monthlySubmission.id}),e=>e.status===409);
 });
