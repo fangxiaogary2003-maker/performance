@@ -7,6 +7,7 @@ import {resolve,dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Readable} from 'node:stream';
 import {adapters} from './adapter.mjs';
+import {resultMailService} from './result-mail.mjs';
 import {workbenchSso,WorkbenchSsoError} from './workbench-sso.mjs';
 import {feishuClient} from './feishu-client.mjs';
 import {applicationMessaging} from './application-messaging.mjs';
@@ -26,6 +27,7 @@ const {origin,basePath,base}=publicConfig(process.env.APP_BASE_URL||`http://127.
 if(!demo&&(!base.startsWith('https://')||!process.env.FEISHU_APP_ID||!process.env.FEISHU_APP_SECRET))throw Error('Production requires HTTPS APP_BASE_URL, FEISHU_APP_ID and FEISHU_APP_SECRET. Use DEMO_MODE=true for a loopback-only demo.');
 if(demo&&!['127.0.0.1','::1','localhost'].includes(host))throw Error('Demo server must bind to loopback.');
 const env=await adapters(process.env.DATA_DIR||join(root,'data'));
+if(!demo)env.RESULT_MAIL=resultMailService({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,base});
 const sso=workbenchSso({sql:env.sql,enabled:!demo&&process.env.WORKBENCH_SSO_ENABLED==='true',secret:process.env.WORKBENCH_SSO_SECRET,expectedTenantKey:process.env.WORKBENCH_SSO_TENANT_KEY,appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,base,sanitizeReturn:value=>safeReturnTo(value,origin,basePath)});
 await readStore(env.DB,demo?'demo':'company',demo);
 for(const row of env.sql.prepare('SELECT id,payload,revision FROM workspaces').all()){
@@ -81,6 +83,14 @@ const server=http.createServer(async(req,res)=>{
   try{const {state:company}=await readStore(env.DB,'company',false),context=env.COLLABORATION.callbackContext(collaborationState);if(!context)throw new AppError('协作授权请求已失效，请重新发起',400);let s=company,svc=env.COLLABORATION;if(context?.workspaceId!=='company'){const row=env.sql.prepare('SELECT payload FROM workspaces WHERE id=?').get(context?.workspaceId);if(!row)throw new AppError('试跑已结束，请返回绩效系统',409);s=JSON.parse(row.payload);authorizePilot(company,s,activeSession.user_id,context.workspaceId);svc=env.COLLABORATION.forWorkspace(company,s,context.workspaceId);}const u=actorFor(s,activeSession.user_id),target=await svc.complete(s,u,{state:collaborationState,code:url.searchParams.get('code'),cookieState:cs.collaboration_oauth});redirect(res,target,cookie('collaboration_oauth','',0));}
   catch(error){res.setHeader('Set-Cookie',cookie('collaboration_oauth','',0));send(res,error instanceof AppError?error.status:502,error instanceof AppError?error.message:'协作授权未完成，请返回绩效表重试');}return;
  }
+ if(env.RESULT_MAIL?.isCallback(url.searchParams.get('state'))){
+  const activeSession=cs.perf_session&&env.sql.prepare('SELECT user_id FROM sessions WHERE id=? AND expires>?').get(hash(cs.perf_session),Date.now());
+  if(!activeSession){send(res,401,'登录已过期，请重新登录绩效系统后再授权飞书邮箱');return;}
+  try{const {state:company}=await readStore(env.DB,'company',false);const person=company.people.find(p=>p.id===activeSession.user_id);
+   const back=await env.RESULT_MAIL.complete(url.searchParams.get('state'),url.searchParams.get('code'),activeSession.user_id,person);redirect(res,back);}
+  catch(error){send(res,error instanceof AppError?error.status:502,(error instanceof AppError?error.message:'飞书邮箱授权未完成')+'。请返回绩效系统重试。');}
+  return;
+ }
  const state=url.searchParams.get('state'),code=url.searchParams.get('code');if(!state||state!==cs.oauth_state||!code){send(res,400,'登录校验失败，请重新登录');return;}
  const stored=env.sql.prepare('DELETE FROM oauth_states WHERE id=? AND expires>? RETURNING id,return_to').get(hash(state),Date.now());if(!stored){send(res,400,'登录请求已失效');return;}
  const tokenResponse=await fetch('https://open.feishu.cn/open-apis/authen/v2/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({grant_type:'authorization_code',client_id:process.env.FEISHU_APP_ID,client_secret:process.env.FEISHU_APP_SECRET,code,redirect_uri:base+'/auth/callback'}),signal:AbortSignal.timeout(15000)});const token=await tokenResponse.json();if(!tokenResponse.ok||!token.access_token){send(res,502,'飞书授权失败，请检查应用配置及授权范围');return;}
@@ -92,6 +102,12 @@ const server=http.createServer(async(req,res)=>{
  const session=rand();env.sql.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());env.sql.prepare('INSERT INTO sessions(id,user_id,expires) VALUES(?,?,?)').run(hash(session),u.id,Date.now()+8*3600000);redirect(res,safeReturnTo(stored.return_to,origin,basePath),[cookie('perf_session',session,8*3600),cookie('oauth_state','',0)]);return;}
  if(url.pathname==='/auth/logout'){if(cs.perf_session)env.sql.prepare('DELETE FROM sessions WHERE id=?').run(hash(cs.perf_session));redirect(res,basePath+'/',cookie('perf_session','',0));return;}
  const session=!demo&&cs.perf_session?env.sql.prepare('SELECT user_id FROM sessions WHERE id=? AND expires>?').get(hash(cs.perf_session),Date.now()):null;
+ if(url.pathname==='/auth/mail'){
+  if(demo||!env.RESULT_MAIL){send(res,409,'演示环境不发送真实邮件');return;}
+  const back=safeReturnTo(url.searchParams.get('return_to'),origin,basePath);
+  if(!session){redirect(res,basePath+'/auth/login?return_to='+encodeURIComponent(back));return;}
+  redirect(res,env.RESULT_MAIL.begin(session.user_id,back));return;
+ }
  if(url.pathname.startsWith('/api/')){
  const parts=[];let length=0;for await(const part of req){length+=part.length;if(length>11*1024*1024){send(res,413,'请求超过大小限制');return;}parts.push(part);}
  const requestHeaders=new Headers();for(const [k,v]of Object.entries(req.headers))if(v!=null&&!['host','oai-authenticated-user-id','oai-authenticated-user-email'].includes(k))requestHeaders.set(k,Array.isArray(v)?v.join(','):v);

@@ -1,15 +1,15 @@
 {
-  "application_version": "0.15.3",
+  "application_version": "0.16.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 408,
+  "tests_passed": 413,
   "frontend_sha256": {
-    "selfhost/public/app.css": "2aa6962b819fb43b9b49c9f3da9ee542e12ab5e900360894f91f4921e762b9a5",
-    "selfhost/public/app.js": "2a97c3843bd71bc6caf8eff3d61cade44c9106f6afb7e00fc05378ce859b6bd2",
+    "selfhost/public/app.css": "28aaf7c6a5987056785d470fca0da6eb2eafcdc2f2efa996d11c06f928af9b7b",
+    "selfhost/public/app.js": "82d03955e9f27a1fe3ed9c6da360d5febe322157b86ef0df0a29fdb40ba9d870",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-hrbp-org-only",
-  "change_scope": "hrbp_assigned_only_in_org_structure",
-  "backup_source_commit": "137384bd34e86fd831a396d50dbb1675554445a9",
-  "backup_branch": "backup/before-hrbp-org-only-20261210",
+  "ui_revision": "2026-12-10-result-publishing",
+  "change_scope": "workbench_result_publishing_by_manager_hrbp_with_feishu_mail_and_employee_notice",
+  "backup_source_commit": "526738a8a93f0bb21783b6da83369817e0c96ab5",
+  "backup_branch": "backup/before-result-publishing-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

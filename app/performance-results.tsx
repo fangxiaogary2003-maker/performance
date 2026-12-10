@@ -22,7 +22,14 @@ function ItemTrend({rows}:{rows:any[]}){
   {shown.map(([k,label],i)=><Line key={k} type="monotone" dataKey={k} name={label} stroke={COLORS[i]} strokeWidth={k==='total'?3:2} dot={{r:3}} connectNulls animationDuration={700}/>)}
  </LineChart></ResponsiveContainer>;
 }
-export function PerformanceResults({data,compact,onExport}:any){
+// Newly published results for the signed-in employee, until they confirm having seen them.
+function ResultNotice({data,onAck}:any){
+ const unread=(data.results||[]).filter((r:any)=>r.unread&&r.employeeId===data.user.id);
+ if(!unread.length)return null;
+ return <div className="result-notice">{unread.map((r:any)=><div key={r.id}><b>你的 {r.month} 绩效考核结果已发布</b><span>总分 {typeof r.scores?.total==='number'?Math.round(r.scores.total*10)/10:'—'}{r.grade?' · 等级 '+r.grade:''}，各项得分见下方结果表。</span>{onAck&&<button onClick={()=>onAck(r.id)}>我已查看</button>}</div>)}</div>;
+}
+export function PerformanceResults(props:any){return <><ResultNotice data={props.data} onAck={props.onAck}/><ResultsBody {...props}/></>;}
+function ResultsBody({data,compact,onExport}:any){
  const archiveOf=(r:any)=>onExport&&r.status==='archived'?(data.archives||[]).find((a:any)=>a.employeeId===r.employeeId&&a.month===r.month&&!a.testOnly):null;
  const rows:any[]=data.results||[],u=data.user;
  const people=useMemo(()=>{const map=new Map<string,any>();for(const r of rows)map.set(r.employeeId,{id:r.employeeId,name:r.name,department:r.department});return [...map.values()].sort((a,b)=>compare(a.department,b.department)||compare(a.name,b.name));},[rows]);

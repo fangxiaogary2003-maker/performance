@@ -1,0 +1,59 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {canPublishResult,publishingView,resultMailContent} from '../lib/result-publishing.mjs';
+import {resultMailService,MAIL_SCOPE} from '../local/result-mail.mjs';
+import {workspaceAccess} from '../lib/workspace-access.mjs';
+
+const s0=()=>({cycles:[{id:'c1',month:'2026-11'}],people:[
+ {id:'m',name:'主管',roles:['manager'],active:true},{id:'h',name:'HRBP',roles:['hrbp'],active:true},{id:'x',name:'其他主管',roles:['manager'],active:true},
+ {id:'e',name:'员工<一>',roles:[],active:true,email:'e@example.com'},{id:'admin',name:'管理员',roles:['admin'],active:true}],
+ assessments:[{id:'a1',cycleId:'c1',employeeId:'e',employeeName:'员工<一>',managerId:'m',hrbpId:'h',status:'active',department:'研发'}],tasks:[],archives:[],rules:[]});
+const person=(s,id)=>s.people.find(p=>p.id===id);
+
+test('发布权限：管理员、直属上级、HRBP可发布；其他人和员工本人不可；试跑仅管理员',()=>{
+ const s=s0(),a=s.assessments[0];
+ for(const id of ['admin','m','h'])assert(canPublishResult(s,person(s,id),a));
+ for(const id of ['x','e'])assert(!canPublishResult(s,person(s,id),a));
+ a.managerId='e';assert(!canPublishResult(s,person(s,'e'),a),'本人即使是上级也不能发布自己的结果');
+ s.pilotWorkspace={active:true};assert(!canPublishResult(s,person(s,'h'),a));assert(canPublishResult(s,person(s,'admin'),a));
+});
+
+test('发布明细：显示可发布、未齐原因、预计分数和邮箱；有发布职责的人出现“发布”入口',()=>{
+ const s=s0();s.assessments.push({id:'a2',cycleId:'c1',employeeId:'x',employeeName:'其他主管',managerId:'m',hrbpId:'h',status:'active'});
+ const v=publishingView(s,person(s,'m'),{blockers:(s,a)=>a.id==='a1'?[]:['综合素质上级评分未完成'],preview:()=>({finalScore:86.5,grade:'A'})});
+ const rows=v.cycles[0].rows,r1=rows.find(r=>r.id==='a1'),r2=rows.find(r=>r.id==='a2');
+ assert.equal(r1.ready,true);assert.equal(r1.total,86.5);assert.equal(r1.grade,'A');assert.equal(r1.email,'e@example.com');
+ assert.equal(r2.ready,false);assert.deepEqual(r2.blockers,['综合素质上级评分未完成']);assert.equal(r2.total,null);
+ assert.equal(publishingView(s,person(s,'e'),{blockers:()=>[],preview:()=>null}),null);
+ assert(workspaceAccess(s,person(s,'m')).pages.includes('publish'));assert(!workspaceAccess(s,person(s,'e')).pages.includes('publish'));
+});
+
+test('结果邮件：包含总分、等级、各项得分、评语和系统链接，并转义HTML',()=>{
+ const s=s0(),a=s.assessments[0];Object.assign(a,{status:'published',grade:'B',calculationSnapshot:{hrbpOkr:82,quality:78,collaboration:8,finalScore:80,grade:'B'},finalScore:80,qualityEvaluations:{manager:{comment:'表现稳定<好>'}}});
+ const m=resultMailContent(s,a,{base:'https://perf.example.com/performance',publisher:'主管'});
+ assert.match(m.subject,/2026-11 绩效考核结果/);assert.match(m.text,/等级：B/);assert.match(m.text,/直属上级评语：表现稳定<好>/);
+ assert.match(m.html,/员工&lt;一&gt;/);assert(!m.html.includes('<好>'));assert.match(m.html,/page=mine&amp;month=2026-11/);
+});
+
+test('飞书邮箱：授权核对本人身份后以本人邮箱发送；令牌只在内存中，过期需重新授权',async()=>{
+ let now=1_000_000;const calls=[];
+ const transport=async(url,o)=>{calls.push({url,o});const body=u=>({ok:true,status:200,json:async()=>u});
+  if(url.includes('/oauth/token'))return body({access_token:'uat',expires_in:7200,scope:MAIL_SCOPE});
+  if(url.includes('/user_info'))return body({code:0,data:{open_id:'ou_m'}});
+  if(url.includes('/messages/send'))return body({code:0,data:{message_id:'msg1'}});throw Error(url);};
+ const svc=resultMailService({appId:'cli',appSecret:'sec',base:'https://perf.example.com/performance',transport,clock:()=>now});
+ assert.equal(svc.status('m').authorized,false);
+ const href=new URL(svc.begin('m','/performance/?page=publish'));assert.equal(href.searchParams.get('scope'),MAIL_SCOPE);
+ const state=href.searchParams.get('state');assert(svc.isCallback(state));
+ await assert.rejects(svc.complete(state,'code','other',{feishuOpenId:'ou_m'}),/失效/);
+ const state2=new URL(svc.begin('m','/performance/')).searchParams.get('state');
+ await assert.rejects(svc.complete(state2,'code','m',{feishuOpenId:'ou_other'}),/不一致/);
+ const state3=new URL(svc.begin('m','/performance/?page=publish')).searchParams.get('state');
+ assert.equal(await svc.complete(state3,'code','m',{feishuOpenId:'ou_m'}),'/performance/?page=publish');
+ assert.equal(svc.status('m').authorized,true);
+ assert.equal(await svc.send('m',{to:'e@example.com',name:'员工',subject:'s',html:'<p>x</p>',text:'x',dedupeKey:'k'}),'msg1');
+ const sent=calls.at(-1);assert.match(sent.url,/user_mailboxes\/me\/messages\/send$/);assert.equal(sent.o.headers.Authorization,'Bearer uat');
+ assert.deepEqual(JSON.parse(sent.o.body).to,[{mail_address:'e@example.com',name:'员工'}]);
+ now+=3*3600*1000;assert.equal(svc.status('m').authorized,false);
+ await assert.rejects(svc.send('m',{to:'e@example.com'}),/过期/);
+});

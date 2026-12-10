@@ -1,6 +1,7 @@
 'use client';
 import React from 'react';
-import {ClipboardCheck,Users,GitBranch,FileText,ArrowRight,PenLine,Eye,CheckCircle2} from 'lucide-react';
+import {ClipboardCheck,Users,GitBranch,FileText,ArrowRight,PenLine,Eye,CheckCircle2,Send} from 'lucide-react';
+import {publishSummary} from './result-publishing';
 import {workbench} from '../lib/workbench.mjs';
 import {ALL_RESULTS_ROLE} from '../lib/data-access.mjs';
 // Badge colours reuse the existing status palette.
@@ -24,6 +25,11 @@ export function PerformanceWorkbench({data,cycleId,access,onTeam,onGo,onMonthlyR
  const own=w.own,ownDone=['submitted','result','none','paused','exempt'].includes(w.ownTodo.stage);
  return <div className="workbench">
   <div className="stats workbench-stats">{tiles.map(([label,count,unit,Icon])=><div key={label}><span className="stat-label">{label}<Icon size={17}/></span><b>{count}<small>{unit}</small></b><p>{count?'需要处理':'当前没有待办'}</p></div>)}<div><span className="stat-label">我的绩效自评<FileText size={17}/></span><b className="workbench-self">{!own?'本期无考核单':ownDone?'已完成':'待处理'}</b><p>{w.ownTodo.title}</p></div></div>
+  {can('publish')&&(()=>{const cs=data.publishing?.cycles||[],c=cs.find((x:any)=>x.cycleId===cycleId)||cs[0];if(!c)return null;const p=publishSummary(c);
+   return <section className="panel publish-card"><div className="panel-heading"><h3>发布考核结果 <span>{c.month} · {p.total} 人</span></h3>
+    <button className={p.ready?'primary':''} onClick={()=>onGo('publish')}><Send size={14}/>{p.ready?'发布考核结果（'+p.ready+' 人可发布）':p.mailPending?'查看发布与邮件（'+p.mailPending+' 人邮件未发）':'查看发布明细'}</button></div>
+    <div className="publish-card-body"><span><b className="ok">{p.ready}</b>评分已齐，可发布</span><span><b className="warn">{p.blocked}</b>评分未齐</span><span><b>{p.published}</b>已发布</span><span><b>{p.mailed}</b>结果邮件已发送</span></div>
+    <p className="workbench-note">发布后员工在“我的绩效”收到结果和飞书通知，并可同时把结果（总分、等级、各项得分及评语）以你的飞书邮箱发送到员工邮箱。</p></section>;})()}
   {w.isManager&&<section className="panel"><div className="panel-heading"><h3>下属岗位评分 <span>{w.subordinates.length} 人</span></h3></div><p className="workbench-note">岗位评分包括工作任务评分（当前由HRBP直接录入分数）、综合素质评分和跨部门评分。你负责综合素质中的上级评分。</p>
    <WorkTable rows={w.subordinates} isPending={(r:any)=>r.a.status==='active'&&r.quality.state==='pending'} empty="本期没有需要你评分的直属下属。" head={['员工','工作任务评分（HRBP录入）','综合素质评分（上级）','跨部门评分','操作']} cells={(r:any)=>[who(r.a),<Badge v={r.task}/>,<Badge v={r.quality}/>,<Badge v={r.collaboration}/>,action(r.a,r.a.status==='active'&&r.quality.state==='pending','去评分')]}/></section>}
   {w.isHrbp&&<>
