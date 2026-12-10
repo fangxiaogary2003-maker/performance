@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.10",
+  "application_version": "0.16.11",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
   "tests_passed": 415,
   "frontend_sha256": {
-    "selfhost/public/app.css": "e5318256b7ed3023ff4a1f5c2cf1d418c5f17bb3840e77c0729c8a7cf3a3f43a",
-    "selfhost/public/app.js": "d06196288d81e013d50a9ced9564bd5372c501924b4d3e2f9dc0ded48d007162",
+    "selfhost/public/app.css": "422321896a99ba09e393a396c14929750596ac799e5e01426de9c104d70835ee",
+    "selfhost/public/app.js": "7a5ea5760fbad3372f2b480951f783a8ee7c914f3c3bae979cb441dd06da88c3",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-assign-scope",
-  "change_scope": "assignment_page_hrbp_scope_and_nav_nowrap",
-  "backup_source_commit": "a6dc2067631b569febff9f6749aa42f2938c7116",
-  "backup_branch": "backup/before-assign-scope-20261210",
+  "ui_revision": "2026-12-10-tile-popup",
+  "change_scope": "workbench_tiles_open_tasks",
+  "backup_source_commit": "5d72bb4e803820cc0e294e25bffce3127ef8171f",
+  "backup_branch": "backup/before-tile-popup-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

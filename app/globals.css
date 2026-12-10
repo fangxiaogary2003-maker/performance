@@ -804,3 +804,6 @@ body summary{font-size:14px;color:var(--ui-ink);line-height:1.8}
 
 .sidebar nav button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .sidebar nav button .nav-dot{flex:none}
+
+.workbench-tile{cursor:pointer;transition:box-shadow .15s,border-color .15s}.workbench-tile:hover{border-color:#9fcbb8;box-shadow:0 4px 14px #1f6f5014}.workbench-tile:focus-visible{outline:2px solid #1f6f50;outline-offset:2px}
+.workbench-pop .drawer-top h3 span{font-size:12px;font-weight:400;color:#6b7f72;margin-left:6px}.workbench-pop .modal-content{padding:4px 0 12px}
