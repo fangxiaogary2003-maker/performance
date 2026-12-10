@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.25",
+  "application_version": "0.16.26",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 430,
+  "tests_passed": 431,
   "frontend_sha256": {
-    "selfhost/public/app.css": "72777922a5569eaad817564b10030fbe3edd515d1f1879a64d1e8e543228f590",
-    "selfhost/public/app.js": "2e84422d021dd7bf413f02aa99b27ab728e41912fce98802514d109968eb4dae",
+    "selfhost/public/app.css": "cf7e481d1a4bbca1b016ebe8df3193517aa93d474584fa97174dbaed53589947",
+    "selfhost/public/app.js": "a8966701cdca6d6dbf4e2993b045a72bc1e490032b68682702445b5af49001a0",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-okr-import",
-  "change_scope": "hrbp_okr_bulk_import",
-  "backup_source_commit": "80bdf145a5a8b00137e12459c732657a077705e1",
-  "backup_branch": "backup/before-okr-import-20261210",
+  "ui_revision": "2026-12-10-progress-dept-tree",
+  "change_scope": "progress_list_department_tree",
+  "backup_source_commit": "9a8ed229c5ecf6baab68897a25bdaf7900d97932",
+  "backup_branch": "backup/before-progress-dept-tree-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

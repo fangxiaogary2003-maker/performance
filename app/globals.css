@@ -890,3 +890,10 @@ details.hint>div .setting-row{padding:12px 0}
 .okr-import-preview p{font-size:13px}.okr-import-preview b.ok{color:#198777}.okr-import-preview b.warn{color:#b7791f}
 .okr-import-preview .table-scroll{max-height:320px}
 .okr-import-preview tr.is-bad td{background:#fffaf2}
+/* v0.16.26 progress list: 一级部门 → 二级部门 → 员工 */
+.progress-tree tr.dept-l1 td{background:#eef6f2}
+.progress-tree tr.dept-l1 .dept-row-inner b{font-size:14px}
+.progress-tree tr.dept-l2 td{background:#f8fbfa}
+.progress-tree tr.dept-l2 .dept-row-inner{padding-left:22px}
+.progress-tree tr.dept-l2 .dept-row-inner b{font-weight:600;color:#36504a}
+.progress-tree tr.dept-person td:first-child{padding-left:44px}
