@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.14",
+  "application_version": "0.16.15",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
   "tests_passed": 422,
   "frontend_sha256": {
     "selfhost/public/app.css": "f46463a52f5a109f15a2359a1ab5cd8207136a9fa58293a21bbb3e23e2987d0e",
-    "selfhost/public/app.js": "7d2b85134c93dd862156b63fe48dafe348a9513a1defe0ede3f897c6692f7142",
+    "selfhost/public/app.js": "3f8ec28d1fd3aa8d333427e0103d3b9499cd84283cad36de8120e1e5eff63219",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-current-cycle-only",
-  "change_scope": "hide_future_cycles_in_pickers",
-  "backup_source_commit": "9ef4427b67a80c09637fe4a22fca3e35010f6bed",
-  "backup_branch": "backup/before-current-cycle-only-20261210",
+  "ui_revision": "2026-12-10-tile-pages",
+  "change_scope": "workbench_tiles_open_pages",
+  "backup_source_commit": "f47d752ad3fe89fd3a3e635cb82daa061e7e7062",
+  "backup_branch": "backup/before-tile-pages-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
