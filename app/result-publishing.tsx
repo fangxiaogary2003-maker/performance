@@ -27,10 +27,11 @@ export function MailAuthorization({mail,onTest,testing}:any){
 
 export function ResultPublishing({data,headers,onRefresh,notify,cycleId}:any){
  const cycles=data.publishing?.cycles||[];
- const [picked,P]=useState<Record<string,boolean>>({}),[sendMail,M]=useState(true),[busy,B]=useState(false),[last,L]=useState<any>(null),[filter,F]=useState('all'),admin=data.user.roles.includes('admin'),anyDirect=cycles.some((c:any)=>c.rows.some((r:any)=>r.direct)),[scope,Sc]=useState(admin&&!anyDirect?'all':'direct');
+ const [picked,P]=useState<Record<string,boolean>>({}),[sendMail,M]=useState(true),[busy,B]=useState(false),[last,L]=useState<any>(null),[filter,F]=useState('all'),admin=data.user.roles.includes('admin'),anyDirect=cycles.some((c:any)=>c.rows.some((r:any)=>r.direct)),anyHrbp=cycles.some((c:any)=>c.rows.some((r:any)=>r.hrbp)),both=!admin&&anyDirect&&anyHrbp,[scope,Sc]=useState(admin?(anyDirect?'direct':'all'):'all');
  // Follows the month chosen in the page header (same as the workbench), so the month and its bound scheme always match.
  const raw=cycleId?cycles.find((c:any)=>c.cycleId===cycleId):cycles[0],monthName=data.cycles?.find((c:any)=>c.id===cycleId)?.month||'';
- const cycle=raw&&(admin&&scope==='direct'?{...raw,rows:raw.rows.filter((r:any)=>r.direct)}:raw);
+ // Admins choose 直属下属 / 全部; a manager who is also an HRBP chooses 全部 / 直属下属 / HRBP负责人员.
+ const cycle=raw&&(scope==='direct'?{...raw,rows:raw.rows.filter((r:any)=>r.direct)}:scope==='hrbp'?{...raw,rows:raw.rows.filter((r:any)=>r.hrbp)}:raw);
  const sum=publishSummary(cycle),mail=data.resultMail||{mode:'off'};
  const rows=useMemo(()=>(cycle?.rows||[]).filter((r:any)=>filter==='all'||(filter==='ready'?r.ready:filter==='blocked'?r.status==='active'&&!r.ready:r.status!=='active')),[cycle,filter]);
  const chosen=(cycle?.rows||[]).filter((r:any)=>picked[r.id]&&r.ready);
@@ -61,7 +62,8 @@ export function ResultPublishing({data,headers,onRefresh,notify,cycleId}:any){
    <div className="panel-heading"><h3>发布考核结果 <span>{cycle.month} 工作月份（右上角切换）</span></h3>
 </div>
    {admin&&<div className="publish-scope"><button className={scope==='direct'?'is-active':''} onClick={()=>{Sc('direct');P({});}}>我的直属下属</button><button className={scope==='all'?'is-active':''} onClick={()=>{Sc('all');P({});}}>全部人员（管理员）</button></div>}
-   <p className="workbench-note">{admin?(scope==='direct'?'当前只显示你的直属下属。':'管理员可发布全部人员，用于上级无法发布等情况。'):'只列出你的直属下属。'}评分全部完成后才可发布；发布时系统按已确认的评分规则计算总分与等级并冻结。</p>
+   {both&&<div className="publish-scope">{[['all','全部'],['direct','我的直属下属'],['hrbp','我负责的人员（HRBP）']].map(([k,l])=><button key={k} className={scope===k?'is-active':''} onClick={()=>{Sc(k);P({});}}>{l}</button>)}</div>}
+   <p className="workbench-note">{admin?(scope==='direct'?'当前只显示你的直属下属。':'管理员可发布全部人员，用于上级无法发布等情况。'):anyHrbp&&anyDirect?'列出你的直属下属和你作为 HRBP 负责的人员。':anyHrbp?'列出你作为 HRBP 负责的人员。':'只列出你的直属下属。'}评分全部完成后才可发布；发布时系统按已确认的评分规则计算总分与等级并冻结。</p>
    <div className="publish-stats">
     <button className={filter==='all'?'is-active':''} onClick={()=>F('all')}><b>{sum.total}</b>全部</button>
     <button className={filter==='ready'?'is-active':''} onClick={()=>F('ready')}><b className="ok">{sum.ready}</b>评分已齐，可发布</button>

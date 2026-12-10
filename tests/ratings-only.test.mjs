@@ -112,3 +112,11 @@ test('一键催办接口：预览不发送；确认后经飞书个人卡片发�
   const s=(await readStore(env.DB,'company',false)).state;assert(s.audit.some(a=>a.action==='一键催办跨部门评分'));
  }finally{service.close?.();}
 });
+
+test('负责该员工的HRBP（非管理员）可以发布评分已齐的结果；不负责的HRBP不能发布',()=>{
+ const f=fixture();submit(f);score(f,'manager',8);score(f,'hrbp',6);cross(f);
+ const hrbp=f.s.people.find(p=>p.id===f.a.hrbpId);assert(hrbp,'fixture has an HRBP');
+ const asHrbp={...hrbp,roles:['hrbp']},other={id:'other-hrbp',name:'其他HRBP',roles:['hrbp'],active:true};
+ assert.throws(()=>mutate(f.s,other,'publish',{id:f.id}),/负责的 HRBP/);
+ mutate(f.s,asHrbp,'publish',{id:f.id});assert.equal(f.a.status,'published');assert.equal(f.a.publishedBy,hrbp.id);
+});

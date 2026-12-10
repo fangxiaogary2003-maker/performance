@@ -1,6 +1,8 @@
-绩效工作台 v0.16.21 — 飞书自建应用月度绩效系统
+绩效工作台 v0.16.22 — 飞书自建应用月度绩效系统
 交付日期：2026-12-10
 入口：https://129.204.171.195/performance/
+
+v0.16.22 HRBP 可发布其负责人员的考核结果（见 deploy/RESULT-PUBLISHING.txt）。
 
 v0.16.21 全系统页面精简（见 deploy/SIMPLER-PAGES.txt）。
 

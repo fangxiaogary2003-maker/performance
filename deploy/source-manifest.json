@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.21",
+  "application_version": "0.16.22",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 425,
+  "tests_passed": 426,
   "frontend_sha256": {
     "selfhost/public/app.css": "9059eab5357c612402432bc885c4257717253816de6d64098e491f6a32135af7",
-    "selfhost/public/app.js": "64a332b489737096d25c7a2952182672ca6b52d22a9432532abd7e7bf25ed581",
+    "selfhost/public/app.js": "abb13cf94b873ecf11b77515f532b6c26d15c669e614806e1f84bf6e3fab2cca",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-simpler-pages",
-  "change_scope": "simpler_pages",
-  "backup_source_commit": "2250725f76ec4967bd20ed94de4e17e8491b9cbe",
-  "backup_branch": "backup/before-simpler-pages-20261210",
+  "ui_revision": "2026-12-10-hrbp-publish",
+  "change_scope": "hrbp_result_publishing",
+  "backup_source_commit": "7d6c3767be5c0d8f69d73015829b9e0512aa67fb",
+  "backup_branch": "backup/before-hrbp-publish-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
