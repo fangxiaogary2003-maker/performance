@@ -2,7 +2,8 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {hrbpOkrSource,hrbpOkrEditSource} from '../lib/hrbp-okr-source.mjs';
 import {moduleEnabled} from '../lib/module-policy.mjs';
-export function HrbpOkrEntry(props:any){const {data,a}=props;if(!moduleEnabled(a,'okr'))return null;return <HrbpOkrForm key={[data.pilot?.id||'company',a.id,data.user.id].join(':')} {...props}/>;}
+import {ExternalOkrEntry} from './external-okr-entry';
+export function HrbpOkrEntry(props:any){const {data,a}=props;if(!moduleEnabled(a,'okr'))return null;const key=[data.pilot?.id||'company',a.id,data.user.id].join(':');return a.externalOkr?<ExternalOkrEntry key={key} {...props}/>:<HrbpOkrForm key={key} {...props}/>;}
 function HrbpOkrForm({data,a,onAction,busy}:any){
  const entry=a.hrbpOkrEvaluation,source=hrbpOkrSource({pilotWorkspace:data.pilot},a),editSource=hrbpOkrEditSource({pilotWorkspace:data.pilot},a),[base,SBase]=useState(source),[editBase,SEditBase]=useState(editSource),[score,S]=useState<any>(entry?.score??''),[comment,C]=useState(entry?.comment||''),[dirty,D]=useState(false),[saving,B]=useState(false),pending=useRef(false),canEdit=moduleEnabled(a,'okr')&&a.status==='active'&&a.hrbpId===data.user.id&&(!a.reassessmentHistory?.length||a.monthlySubmission?.status==='submitted'||!moduleEnabled(a,'quality')),month=data.cycles.find((c:any)=>c.id===a.cycleId)?.month||'',context=(data.pilot?'独立测试':'正式考核')+' · '+a.employeeName+' · '+month+'工作';
  function reset(){S(entry?.score??'');C(entry?.comment||'');SBase(source);SEditBase(editSource);D(false);}

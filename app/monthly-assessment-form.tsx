@@ -30,12 +30,12 @@ function FormSummary({data,a}:Any){
  const scoreRows=independent?availableModules(a).map((key:string)=>({key,label:MODULE_LABELS[key],value:p?.moduleScores?.[key],enabled:moduleEnabled(a,key)})):[{key:'work',label:'工作事项',value:p?.work,enabled:true},{key:'quality',label:'核心素质',value:p?.quality,enabled:true}];
  // The reviewing HRBP/admin sees all scores up front, next to the return-to-scorer box.
  return <details className="sheet-summary" open={(a.access?.returnTargets||[]).length>0||undefined}><summary>评分进度与结果</summary>
-  {independent?<p>{allModulesDisabled(a)?'本月全部考评项目已关闭，无需员工填报或评分。':'本月保留的考评项目分别展示百分制分数，不合成总分或总体等级。'}</p>:isHrbpOkr(a)&&<p>OKR由HRBP录入。工作事项＝OKR×70%＋跨部门×30%；总分＝工作事项×70%＋综合素质×30%。保留原有模块门槛。</p>}
+  {independent?<p>{allModulesDisabled(a)?'本月全部考评项目已关闭，无需员工填报或评分。':'本月保留的考评项目分别展示百分制分数，不合成总分或总体等级。'}</p>:isHrbpOkr(a)&&<p>{a.externalOkr?'OKR由多维表格同步，管理员确认后生效。':'OKR由HRBP录入。'}工作事项＝OKR×70%＋跨部门×30%；总分＝工作事项×70%＋综合素质×30%。保留原有模块门槛。</p>}
   {!independent&&a.finalScore!=null&&<p className="published-result">最终结果：{a.finalScore} 分 · {a.grade}</p>}
   {(canSeeScores||hasModuleExemptions(a))&&<div className="score-summary">{scoreRows.map(({key,label,value,enabled}:Any)=><div key={key} className={!enabled?'module-score-disabled':''}><small>{label}{enabled?'（百分制）':''}</small><b>{!enabled?'本月关闭':canSeeScores?show(value):'待结果发布'}</b></div>)}</div>}
   {canSeeScores&&<>
    {moduleEnabled(a,'quality')&&<table className="sheet-table sheet-score-records"><thead><tr><th>核心素质</th><th>员工自评（参考）</th><th>主管评分</th><th>HRBP评分</th></tr></thead><tbody>{FORM_TEMPLATE.quality.map((i:Any)=><tr key={i.key}><th scope="row">{i.name}</th><td>{show(a.qualitySelfEvaluation?.values?.[i.key])}</td><td>{show(a.qualityEvaluations?.manager?.values?.[i.key])}</td><td>{show(a.qualityEvaluations?.hrbp?.values?.[i.key])}</td></tr>)}</tbody></table>}
-   {isHrbpOkr(a)&&moduleEnabled(a,'okr')&&<p>HRBP录入OKR：{show(p?.hrbpOkr??a.hrbpOkrEvaluation?.score)} / 100。{!independent&&<>最终测算：{show(p?.finalScore)}{p?.grade?' · '+p.grade:''}。{p?.gradeReason}</>}</p>}
+   {isHrbpOkr(a)&&moduleEnabled(a,'okr')&&<p>{a.externalOkr?'多维表格同步OKR':'HRBP录入OKR'}：{show(a.externalOkr?p?.hrbpOkr:p?.hrbpOkr??a.hrbpOkrEvaluation?.score)} / 100。{a.externalOkr&&a.externalOkr.state!=='confirmed'&&'待管理员确认。'}{!independent&&<>最终测算：{show(p?.finalScore)}{p?.grade?' · '+p.grade:''}。{p?.gradeReason}</>}</p>}
    {p?.blockers?.length>0&&<ul className="missing-list">{p.blockers.map((x:string)=><li key={x}>{x}</li>)}</ul>}
    {moduleEnabled(a,'collaboration')&&a.collaborationReviewerIds?.length>0&&<div className="sheet-cross-results"><h4>月度跨部门评分</h4>{[...new Set<string>(a.collaborationReviewerIds)].map(id=>{const e=a.monthlyCollaborationEvaluations?.[id];return <p key={id}><b>{data.people.find((p:Any)=>p.id===id)?.name}</b>：{e?FORM_TEMPLATE.collaboration.map((i:Any)=>i.name+' '+e.values[i.key]).join('；'):'待评分'}</p>;})}</div>}
   </>}

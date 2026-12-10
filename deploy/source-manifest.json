@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.26",
+  "application_version": "0.17.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 431,
+  "tests_passed": 468,
   "frontend_sha256": {
-    "selfhost/public/app.css": "cf7e481d1a4bbca1b016ebe8df3193517aa93d474584fa97174dbaed53589947",
-    "selfhost/public/app.js": "a8966701cdca6d6dbf4e2993b045a72bc1e490032b68682702445b5af49001a0",
+    "selfhost/public/app.css": "a29e37b7dd9c5b04a8fc9aab7f9e4ac3315a0dce8234fcd81b4f6f6d40ef8f97",
+    "selfhost/public/app.js": "80e1d11e7e16af9396d79609154ea3a8002dffea7d2bc70b1dc9667cdd848225",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-progress-dept-tree",
-  "change_scope": "progress_list_department_tree",
-  "backup_source_commit": "9a8ed229c5ecf6baab68897a25bdaf7900d97932",
-  "backup_branch": "backup/before-progress-dept-tree-20261210",
+  "ui_revision": "2026-12-10-customer-okr-sync",
+  "change_scope": "customer_service_daily_readonly_base_sync_until_admin_confirmation",
+  "backup_source_commit": "b4a9033dc9b3be60218331d8a8f0733e5df787d6",
+  "backup_branch": "backup/before-customer-okr-sync-live-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
