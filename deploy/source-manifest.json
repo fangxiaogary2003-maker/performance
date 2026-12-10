@@ -1,15 +1,15 @@
 {
-  "application_version": "0.12.2",
+  "application_version": "0.13.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 383,
+  "tests_passed": 391,
   "frontend_sha256": {
-    "selfhost/public/app.css": "85ffef8635f78f17cb81922517c6c248d660f361eabb2ba84aaee73371be3e8f",
-    "selfhost/public/app.js": "292b003099fb7236c467d71159fd79284ae0d8c71c6ded0578b3665cefe0350b",
+    "selfhost/public/app.css": "ab141b3638e1b79b4a561804561a8d1d9189388d201243f825637a7b9ec38332",
+    "selfhost/public/app.js": "c81d9d73f76a1cfdc298cc420017e3f5f618fc9d50d3b6a15ec358415c94dc5c",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-08-hrbp-department-groups",
-  "change_scope": "frontend_authorized_hrbp_assignment_department_grouping_and_filters",
-  "backup_source_commit": "e1d46eac2a818bd0cd2c4a6047e16b4c2cdf2ed2",
-  "backup_branch": "backup/before-hrbp-department-ui-20261208",
+  "ui_revision": "2026-12-10-workbench-roster",
+  "change_scope": "performance_workbench_cycle_roster_and_result_visibility_roles",
+  "backup_source_commit": "93a3fceecd53004d51482db30a51f3c5d85075f9",
+  "backup_branch": "backup/before-workbench-roster-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

@@ -673,3 +673,29 @@ body summary{font-size:14px;color:var(--ui-ink);line-height:1.8}
 .assignment-department-row th>span{font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .assignment-department-row th>small{display:inline-block;margin-left:12px;font-size:12px;font-weight:400;color:var(--ui-muted);white-space:nowrap}
 @media(max-width:760px){.assignment-filters{grid-template-columns:minmax(0,1fr);gap:12px}.assignment-filter-field select,.assignment-filter-field .search-box input{font-size:16px!important}.assignment-filter-summary button{min-height:44px}.monthly-assignment-panel .panel-heading{align-items:flex-start;flex-wrap:wrap}}
+
+/* v0.13.0 绩效考核工作台与按周期名单 */
+.workbench{display:flex;flex-direction:column;gap:18px}
+.workbench .stats{margin-bottom:0}
+.workbench-stats b.workbench-self{font-size:22px;letter-spacing:0}
+.workbench-note{margin:0;padding:0 22px 12px;font-size:11px;line-height:1.8;color:#91a89f}
+.workbench-table td{vertical-align:middle}
+.workbench-table td button{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.workbench-more{padding:6px 22px 18px}
+.workbench-more summary{cursor:pointer;font-size:11px;color:#7f9a8b;padding:8px 0}
+.workbench-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.workbench-chips span{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#527960;background:#f3f7f4;border:1px solid #e2ece5;border-radius:6px;padding:5px 9px}
+.workbench-chips small{font-size:9px;color:#9db3a5}
+.roster-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:0 22px 14px}
+.roster-tools select{font-size:11px;padding:6px 8px;border:1px solid #e2e9eb;border-radius:6px;background:#fff;color:#527960}
+.roster-count{flex:1;min-width:220px;font-size:11px;color:#91a89f}
+.roster-count b{font-weight:500;color:#325756;font-size:14px;margin:0 4px 0 10px}
+.roster-count b:first-child{margin-left:0}
+.roster-search{display:inline-flex;align-items:center;gap:6px;border:1px solid #e2e9eb;border-radius:6px;padding:4px 8px;background:#fff;color:#9badae}
+.roster-search input{border:0;outline:0;font-size:11px;width:120px;background:transparent}
+.roster-reason{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.roster-reason input{font-size:11px;padding:6px 8px;border:1px solid #d7e3dc;border-radius:6px;min-width:160px}
+.roster-panel td button{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+@media(max-width:760px){.roster-tools select,.roster-search input,.roster-reason input{font-size:16px}.roster-search input{width:100%}.roster-search{flex:1}}
+.workbench-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.people-table.workbench-table{min-width:560px}
