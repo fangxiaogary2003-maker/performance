@@ -152,7 +152,7 @@ test('全部关闭可由管理员发布归档免考，结果为空而不是零�
  assert.deepEqual(p.moduleScores,{quality:null,collaboration:null,okr:null});
  assert.deepEqual(p.disabledModules,['quality','collaboration','okr']);assert.match(p.gradeReason,/免考/);
  assert.equal(formPreview(f.s,f.a,null).ready,false);
- assert.throws(()=>mutate(f.s,{id:'outsider',name:'无关人员',roles:[]},'publish',{id:f.a.id}),/直属上级或HRBP/);
+ assert.throws(()=>mutate(f.s,{id:'outsider',name:'无关人员',roles:[]},'publish',{id:f.a.id}),/直属上级/);
  mutate(f.s,f.h,'publish',{id:f.a.id});mutate(f.s,f.h,'archive',{id:f.a.id});
  const ar=f.s.archives.find(a=>a.employeeId===f.e.id);
  assert.equal(ar.score,null);assert.deepEqual(ar.moduleScores,p.moduleScores);

@@ -10,12 +10,12 @@ const s0=()=>({cycles:[{id:'c1',month:'2026-11'}],people:[
  assessments:[{id:'a1',cycleId:'c1',employeeId:'e',employeeName:'员工<一>',managerId:'m',hrbpId:'h',status:'active',department:'研发'}],tasks:[],archives:[],rules:[]});
 const person=(s,id)=>s.people.find(p=>p.id===id);
 
-test('发布权限：管理员、直属上级、HRBP可发布；其他人和员工本人不可；试跑仅管理员',()=>{
+test('发布权限：仅管理员和直属上级可发布；HRBP、其他人和员工本人不可；试跑仅管理员',()=>{
  const s=s0(),a=s.assessments[0];
- for(const id of ['admin','m','h'])assert(canPublishResult(s,person(s,id),a));
- for(const id of ['x','e'])assert(!canPublishResult(s,person(s,id),a));
+ for(const id of ['admin','m'])assert(canPublishResult(s,person(s,id),a));
+ for(const id of ['h','x','e'])assert(!canPublishResult(s,person(s,id),a));
  a.managerId='e';assert(!canPublishResult(s,person(s,'e'),a),'本人即使是上级也不能发布自己的结果');
- s.pilotWorkspace={active:true};assert(!canPublishResult(s,person(s,'h'),a));assert(canPublishResult(s,person(s,'admin'),a));
+ a.managerId='m';s.pilotWorkspace={active:true};assert(!canPublishResult(s,person(s,'m'),a));assert(canPublishResult(s,person(s,'admin'),a));
 });
 
 test('发布明细：显示可发布、未齐原因、预计分数和邮箱；有发布职责的人出现“发布”入口',()=>{

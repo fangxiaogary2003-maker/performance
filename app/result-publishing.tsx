@@ -51,7 +51,7 @@ export function ResultPublishing({data,headers,onRefresh,notify}:any){
   <section className="panel">
    <div className="panel-heading"><h3>发布考核结果 <span>{cycle.month} 工作月份</span></h3>
     {cycles.length>1&&<select value={cycle.cycleId} onChange={e=>{C(e.target.value);P({});L(null);}}>{cycles.map((c:any)=><option key={c.cycleId} value={c.cycleId}>{c.month}</option>)}</select>}</div>
-   <p className="workbench-note">只列出你可以发布的人员（你的直属下属、你作为HRBP负责的人员{data.user.roles.includes('admin')?'，管理员可发布全部':''}）。评分全部完成后才可发布；发布时系统按已确认的评分规则计算总分与等级并冻结。</p>
+   <p className="workbench-note">只列出你可以发布的人员（你的直属下属{data.user.roles.includes('admin')?'；管理员可发布全部':''}）。评分全部完成后才可发布；发布时系统按已确认的评分规则计算总分与等级并冻结。</p>
    <div className="publish-stats">
     <button className={filter==='all'?'is-active':''} onClick={()=>F('all')}><b>{sum.total}</b>全部</button>
     <button className={filter==='ready'?'is-active':''} onClick={()=>F('ready')}><b className="ok">{sum.ready}</b>评分已齐，可发布</button>
