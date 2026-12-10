@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.4",
+  "application_version": "0.16.5",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 414,
+  "tests_passed": 415,
   "frontend_sha256": {
     "selfhost/public/app.css": "78fb13e5176816d4db79ee57b55c3a139239798eed81a5b99c52b661c6035065",
-    "selfhost/public/app.js": "bda975a5ea117114f0321c30a581f8cc4b9b7ba8901ed741f536df3480a826be",
+    "selfhost/public/app.js": "bf23cf6caa8e8bfc0134d46ad539c664c9d59748e08fa9edf80390a06df599d4",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-test-mail",
-  "change_scope": "result_mail_self_test",
-  "backup_source_commit": "eb452276864d5c976510bee80ec5c806535b0fd7",
-  "backup_branch": "backup/before-test-mail-20261210",
+  "ui_revision": "2026-12-10-remove-calendar-confirm",
+  "change_scope": "remove_calendar_confirmation_gate",
+  "backup_source_commit": "d9127179d123329e95ebfba7043e4ea138c85ff8",
+  "backup_branch": "backup/before-remove-calendar-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
