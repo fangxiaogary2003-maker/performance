@@ -801,3 +801,6 @@ body summary{font-size:14px;color:var(--ui-ink);line-height:1.8}
 .workbench-dept{padding:4px 18px 8px}.workbench-dept h4{margin:8px 0 6px;font-size:13px;color:#1f6f50}.workbench-dept h4 small{font-weight:400;color:#6b7f72;margin-left:4px}
 .workbench-dept .employee-task{margin-left:0;margin-right:0}
 .workbench-table.dept-groups td small{display:block;font-size:11px;color:#7a8c80}
+
+.sidebar nav button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sidebar nav button .nav-dot{flex:none}

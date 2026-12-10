@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.9",
+  "application_version": "0.16.10",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
   "tests_passed": 415,
   "frontend_sha256": {
-    "selfhost/public/app.css": "ddcfbd148a289218bd005ee37392682a36854e1161cafe65136ae98f423244d2",
-    "selfhost/public/app.js": "127cf458a6c161e4ee341a3f567e52ddf7c9c032fc16bd08b4a07711b564c1d9",
+    "selfhost/public/app.css": "e5318256b7ed3023ff4a1f5c2cf1d418c5f17bb3840e77c0729c8a7cf3a3f43a",
+    "selfhost/public/app.js": "d06196288d81e013d50a9ced9564bd5372c501924b4d3e2f9dc0ded48d007162",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-back-button",
-  "change_scope": "page_back_button",
-  "backup_source_commit": "5fb6a634104a5c60d43b36f4a135211557da99b5",
-  "backup_branch": "backup/before-back-button-20261210",
+  "ui_revision": "2026-12-10-assign-scope",
+  "change_scope": "assignment_page_hrbp_scope_and_nav_nowrap",
+  "backup_source_commit": "a6dc2067631b569febff9f6749aa42f2938c7116",
+  "backup_branch": "backup/before-assign-scope-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
