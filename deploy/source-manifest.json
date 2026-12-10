@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.18",
+  "application_version": "0.16.19",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
   "tests_passed": 425,
   "frontend_sha256": {
-    "selfhost/public/app.css": "f293a47e91ab010e46552ff3ac889c73d99ea8758b3fbae655eb741c63d4a6fa",
-    "selfhost/public/app.js": "f786d230190c32463f7c6f709136779e4b891a6462a02fd507f13dc58f2bc837",
+    "selfhost/public/app.css": "b12fc86cb9e27fa374048244b1c54691722a56d694cfc94188962eb0d5df495e",
+    "selfhost/public/app.js": "f67a0f70cf59e3ca72feeab6c4fe1b4ece2a81846d8b73a5a3080c5a5801130b",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-entry-month",
-  "change_scope": "clamp_entry_month_to_current_cycle",
-  "backup_source_commit": "ff742e59ed46421411a71e8539b9be7833dfc6e2",
-  "backup_branch": "backup/before-entry-month-20261210",
+  "ui_revision": "2026-12-10-version-reload",
+  "change_scope": "reload_outdated_pages",
+  "backup_source_commit": "c28dfeb8f42fbde1c23a4374a7d15d679076c703",
+  "backup_branch": "backup/before-version-reload-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

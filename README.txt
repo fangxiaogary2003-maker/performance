@@ -1,6 +1,8 @@
-绩效工作台 v0.16.18 — 飞书自建应用月度绩效系统
+绩效工作台 v0.16.19 — 飞书自建应用月度绩效系统
 交付日期：2026-12-10
 入口：https://129.204.171.195/performance/
+
+v0.16.19 已打开的旧页面在系统更新后自动刷新或提示刷新（见 deploy/PERFORMANCE-REPORT-SCOPE.txt）。
 
 v0.16.18 从链接进入时不再打开未到考评时间的月份（见 deploy/PERFORMANCE-REPORT-SCOPE.txt）。
 

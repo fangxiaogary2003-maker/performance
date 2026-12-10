@@ -835,3 +835,5 @@ body summary{font-size:14px;color:var(--ui-ink);line-height:1.8}
 .publish-mail-alt{display:block;margin-top:4px;color:#6b7f72;font-size:12px}.publish-mail-alt a,.publish-mail-bar span>a{color:inherit;text-decoration:underline}
 
 .cycle-report-panel .dept-row td{background:#f3f8f5;cursor:pointer}.cycle-report-panel .dept-row small{margin-left:10px;color:#6b7f72;font-weight:400}.row-nudge{display:inline-flex;gap:4px;align-items:center;font-size:12px;padding:4px 10px;white-space:nowrap}
+
+.update-banner{display:flex;gap:8px;align-items:center;justify-content:center;padding:8px 14px;background:#fff6df;border-bottom:1px solid #f0d58c;color:#6b4e00;font-size:13px}.update-banner button{font-size:12px;padding:4px 10px}
