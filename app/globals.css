@@ -699,3 +699,15 @@ body summary{font-size:14px;color:var(--ui-ink);line-height:1.8}
 @media(max-width:760px){.roster-tools select,.roster-search input,.roster-reason input{font-size:16px}.roster-search input{width:100%}.roster-search{flex:1}}
 .workbench-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .people-table.workbench-table{min-width:560px}
+.relation-tag{font-style:normal;font-size:10px;color:#9a6a12;background:#fdf3df;border-radius:4px;padding:1px 4px;margin-left:4px}
+.link-button{display:inline-flex;align-items:center;gap:3px;margin-top:4px;padding:2px 6px;font-size:11px;border:1px solid #d7e3dc;border-radius:5px;background:#fff;color:#1f6f50;cursor:pointer}
+.link-button:disabled{opacity:.5;cursor:default}
+.relation-row td{background:#f6faf8}
+.relation-editor{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:4px 0}
+.relation-editor label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#58705f}
+.relation-editor select,.relation-editor input{font-size:12px;padding:6px 8px;border:1px solid #d7e3dc;border-radius:6px;min-width:180px;background:#fff}
+.relation-editor .relation-reason{flex:1;min-width:220px}
+.relation-editor .relation-reason input{width:100%}
+.relation-editor p{flex-basis:100%;margin:0;font-size:11px;color:#6b7f72}
+.relation-actions{display:flex;gap:6px}
+@media(max-width:760px){.relation-editor select,.relation-editor input{font-size:16px;min-width:0;width:100%}.relation-editor label{flex-basis:100%}}
