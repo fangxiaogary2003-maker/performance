@@ -48,7 +48,7 @@ test('人员同步先预览再应用，成功后记录同步时间并保留HRBP�
   assert.equal((await status()).lastSync,null);
   let r=await f.post('app-messaging/preview-directory',{},'admin');assert.equal(r.status,200);const {preview}=await r.json();assert.deepEqual(preview.changes,{added:1,matched:2,missingManager:1});assert.equal((await status()).lastSync,null);
   assert.equal((await readStore(f.env.DB,'company',false)).state.people.length,4);
-  r=await f.post('app-messaging/apply-directory',{previewId:preview.id},'admin');assert.equal(r.status,200);const result=await r.json();assert.deepEqual(result.counts,{added:1,updated:2,total:3,missingManager:1});
+  r=await f.post('app-messaging/apply-directory',{previewId:preview.id},'admin');assert.equal(r.status,200);const result=await r.json();assert.deepEqual(result.counts,{added:1,updated:2,total:3,withEmail:0,missingManager:1});
   const after=(await readStore(f.env.DB,'company',false)).state;assert.equal(JSON.stringify(after.assessments),before);assert.equal(after.people.find(p=>p.feishuOpenId==='ou_new').hrbpId,'admin');assert.equal(after.people.find(p=>p.id==='employee').hrbpId,'admin');assert(after.people.find(p=>p.id==='admin').roles.includes('admin'));assert.equal((await status()).lastSync.counts.total,3);
   r=await f.post('app-messaging/apply-directory',{previewId:preview.id},'admin');assert.equal(r.status,200);assert.equal((await r.json()).counts.added,0);assert.equal((await readStore(f.env.DB,'company',false)).state.people.length,5);
  }finally{f.close();}

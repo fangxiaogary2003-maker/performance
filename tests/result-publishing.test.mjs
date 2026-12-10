@@ -57,3 +57,12 @@ test('飞书邮箱：授权核对本人身份后以本人邮箱发送；令牌�
  now+=3*3600*1000;assert.equal(svc.status('m').authorized,false);
  await assert.rejects(svc.send('m',{to:'e@example.com'}),/过期/);
 });
+
+test('飞书同步写入员工邮箱：企业邮箱优先，飞书未返回时保留已登记的邮箱，并统计获取到的邮箱人数',async()=>{
+ const {normalizedDirectory,mergeDirectory}=await import('../lib/feishu-directory.mjs');
+ const raw={departments:[],users:[{open_id:'ou_a',name:'甲',department_ids:[],enterprise_email:'a@corp.com',email:'a@mail.com',status:{}},{open_id:'ou_b',name:'乙',department_ids:[],status:{}}]};
+ const contacts=normalizedDirectory(raw);assert.equal(contacts[0].email,'a@corp.com');assert.equal(contacts[1].email,'');
+ const s={people:[{id:'b',name:'乙',roles:['admin'],active:true,feishuOpenId:'ou_b',email:'b@manual.com'}],assessments:[],cycles:[],hrbpRules:[]};
+ const counts=mergeDirectory(s,contacts);assert.equal(counts.withEmail,1);
+ assert.equal(s.people.find(p=>p.feishuOpenId==='ou_a').email,'a@corp.com');assert.equal(s.people.find(p=>p.id==='b').email,'b@manual.com');
+});

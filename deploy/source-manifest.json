@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.2",
+  "application_version": "0.16.3",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 413,
+  "tests_passed": 414,
   "frontend_sha256": {
     "selfhost/public/app.css": "ce0edfa999f02b5f2b0062ba5edf4300811b502e5779f758c60284ff4fd65207",
-    "selfhost/public/app.js": "f05d9052fbc7c37c1f66d5cf877a1b0c853dd5dd889e57a25e56faf6643eb004",
+    "selfhost/public/app.js": "0c53d7fd183d9886e02e29c6bf2faea1a84afd2aff9216e516ffb728b2946c41",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-publish-nav",
-  "change_scope": "publish_nav_entry_admin_direct_scope_and_single_publish",
-  "backup_source_commit": "7240ef27491c878b89ea6e3dea65fdf6418d3594",
-  "backup_branch": "backup/before-publish-nav-20261210",
+  "ui_revision": "2026-12-10-directory-email",
+  "change_scope": "directory_sync_email_visibility_and_token_refresh",
+  "backup_source_commit": "9644138baf5b208058507678361ebb669e4be372",
+  "backup_branch": "backup/before-directory-email-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
