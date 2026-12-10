@@ -27,7 +27,7 @@ const {origin,basePath,base}=publicConfig(process.env.APP_BASE_URL||`http://127.
 if(!demo&&(!base.startsWith('https://')||!process.env.FEISHU_APP_ID||!process.env.FEISHU_APP_SECRET))throw Error('Production requires HTTPS APP_BASE_URL, FEISHU_APP_ID and FEISHU_APP_SECRET. Use DEMO_MODE=true for a loopback-only demo.');
 if(demo&&!['127.0.0.1','::1','localhost'].includes(host))throw Error('Demo server must bind to loopback.');
 const env=await adapters(process.env.DATA_DIR||join(root,'data'));
-if(!demo)env.RESULT_MAIL=resultMailService({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,base});
+if(!demo)env.RESULT_MAIL=resultMailService({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,base,sql:env.sql});
 const sso=workbenchSso({sql:env.sql,enabled:!demo&&process.env.WORKBENCH_SSO_ENABLED==='true',secret:process.env.WORKBENCH_SSO_SECRET,expectedTenantKey:process.env.WORKBENCH_SSO_TENANT_KEY,appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,base,sanitizeReturn:value=>safeReturnTo(value,origin,basePath)});
 await readStore(env.DB,demo?'demo':'company',demo);
 for(const row of env.sql.prepare('SELECT id,payload,revision FROM workspaces').all()){
@@ -106,7 +106,7 @@ const server=http.createServer(async(req,res)=>{
   if(demo||!env.RESULT_MAIL){send(res,409,'演示环境不发送真实邮件');return;}
   const back=safeReturnTo(url.searchParams.get('return_to'),origin,basePath);
   if(!session){redirect(res,basePath+'/auth/login?return_to='+encodeURIComponent(back));return;}
-  redirect(res,env.RESULT_MAIL.begin(session.user_id,back));return;
+  redirect(res,env.RESULT_MAIL.begin(session.user_id,back,{longTerm:url.searchParams.get('mode')!=='short'}));return;
  }
  if(url.pathname.startsWith('/api/')){
  const parts=[];let length=0;for await(const part of req){length+=part.length;if(length>11*1024*1024){send(res,413,'请求超过大小限制');return;}parts.push(part);}

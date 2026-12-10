@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.15",
+  "application_version": "0.16.16",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 422,
+  "tests_passed": 423,
   "frontend_sha256": {
-    "selfhost/public/app.css": "f46463a52f5a109f15a2359a1ab5cd8207136a9fa58293a21bbb3e23e2987d0e",
-    "selfhost/public/app.js": "3f8ec28d1fd3aa8d333427e0103d3b9499cd84283cad36de8120e1e5eff63219",
+    "selfhost/public/app.css": "546f0c226aa712477834791a9c4dbfcad7acc5839768b46d66a73c1eb1798d64",
+    "selfhost/public/app.js": "f2e4ea60bcd23e3127613a1dfd0ce428d1938c39eb8a93fcd052bbbceb248d53",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-tile-pages",
-  "change_scope": "workbench_tiles_open_pages",
-  "backup_source_commit": "f47d752ad3fe89fd3a3e635cb82daa061e7e7062",
-  "backup_branch": "backup/before-tile-pages-20261210",
+  "ui_revision": "2026-12-10-mail-longterm",
+  "change_scope": "persistent_result_mail_authorization",
+  "backup_source_commit": "15991152914add0037bc4bb1132a31e3af7f6535",
+  "backup_branch": "backup/before-mail-longterm-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

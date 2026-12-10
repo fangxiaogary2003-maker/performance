@@ -20,8 +20,9 @@ export function MailAuthorization({mail,onTest,testing}:any){
  const back=typeof location!=='undefined'?location.pathname+'?page=publish':'';
  if(mail?.mode==='demo')return <div className="publish-mail-bar is-demo"><Mail size={16}/><span>演示环境：发布后只记录邮件状态，不发送真实邮件。</span></div>;
  if(mail?.mode!=='feishu')return <div className="publish-mail-bar is-off"><AlertCircle size={16}/><span>当前部署未接入飞书邮箱，发布后员工可在系统中查看结果，但不会收到邮件。</span></div>;
- if(mail.authorized)return <div className="publish-mail-bar is-ok"><ShieldCheck size={16}/><span>飞书邮箱已授权（有效至 {time(mail.expiresAt)}）。发布后将以<b>你本人的飞书邮箱</b>把结果发送给员工。</span>{onTest&&<button disabled={testing} onClick={onTest}><Mail size={14}/>{testing?'正在发送…':'给自己发测试邮件'}</button>}</div>;
- return <div className="publish-mail-bar is-warn"><AlertCircle size={16}/><span>发送结果邮件前，需要先授权以你的飞书邮箱发信（授权约 2 小时有效，不保存密码）。</span><a className="primary" href={appPath('/auth/mail?return_to='+encodeURIComponent(back))}><Mail size={14}/>授权飞书邮箱</a></div>;
+ const authHref=(mode:string)=>appPath('/auth/mail?return_to='+encodeURIComponent(back)+(mode?'&mode='+mode:''));
+ if(mail.authorized)return <div className="publish-mail-bar is-ok"><ShieldCheck size={16}/><span>{mail.persistent?<>飞书邮箱已长期授权{mail.expiresAt?'（至 '+time(mail.expiresAt)+'，每次发信自动续期）':''}，服务重启不受影响。</>:<>飞书邮箱已授权（有效至 {time(mail.expiresAt)}，服务重启后需重新授权；<a href={authHref('')}>改为长期授权</a>）。</>}发布后将以<b>你本人的飞书邮箱</b>把结果发送给员工。</span>{onTest&&<button disabled={testing} onClick={onTest}><Mail size={14}/>{testing?'正在发送…':'给自己发测试邮件'}</button>}</div>;
+ return <div className="publish-mail-bar is-warn"><AlertCircle size={16}/><span>发送结果邮件前，需要先授权以你的飞书邮箱发信。长期授权在服务重启后仍然有效，凭证加密保存、只用于发信，不保存密码。<small className="publish-mail-alt">如飞书提示权限错误（应用未开通“离线访问 offline_access”），可先<a href={authHref('short')}>仅授权本次（约 2 小时）</a>。</small></span><a className="primary" href={authHref('')}><Mail size={14}/>授权飞书邮箱（长期）</a></div>;
 }
 
 export function ResultPublishing({data,headers,onRefresh,notify,cycleId}:any){

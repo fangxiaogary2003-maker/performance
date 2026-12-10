@@ -831,3 +831,5 @@ body summary{font-size:14px;color:var(--ui-ink);line-height:1.8}
 .report-reset{display:flex;gap:4px;align-items:center;font-size:12px;padding:6px 10px}
 .report-detail{max-height:480px;overflow:auto}
 @media print{.report-detail{max-height:none;overflow:visible}}
+
+.publish-mail-alt{display:block;margin-top:4px;color:#6b7f72;font-size:12px}.publish-mail-alt a,.publish-mail-bar span>a{color:inherit;text-decoration:underline}

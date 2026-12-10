@@ -43,7 +43,7 @@ test('飞书邮箱：授权核对本人身份后以本人邮箱发送；令牌�
   if(url.includes('/messages/send'))return body({code:0,data:{message_id:'msg1'}});throw Error(url);};
  const svc=resultMailService({appId:'cli',appSecret:'sec',base:'https://perf.example.com/performance',transport,clock:()=>now});
  assert.equal(svc.status('m').authorized,false);
- const href=new URL(svc.begin('m','/performance/?page=publish'));assert.equal(href.searchParams.get('scope'),MAIL_SCOPE);
+ assert.equal(new URL(svc.begin('m','/x')).searchParams.get('scope'),MAIL_SCOPE+' offline_access');const href=new URL(svc.begin('m','/performance/?page=publish',{longTerm:false}));assert.equal(href.searchParams.get('scope'),MAIL_SCOPE);
  const state=href.searchParams.get('state');assert(svc.isCallback(state));
  await assert.rejects(svc.complete(state,'code','other',{feishuOpenId:'ou_m'}),/失效/);
  const state2=new URL(svc.begin('m','/performance/')).searchParams.get('state');
@@ -72,4 +72,31 @@ test('发布不再需要确认工作日历：未确认日历的月份评分齐�
  const s={cycles:[{id:'c1',month:'2026-11',calendarConfirmed:false,ruleId:null}],rules:[],tasks:[]};
  const blockers=publishBlockers(s,{id:'a1',cycleId:'c1'});assert(!blockers.some(x=>x.includes('日历')));assert.deepEqual(blockers,['本月尚未绑定绩效方案，请在“方案管理”中为该月选择已批准方案']);
  const fs=await import('node:fs');assert(!fs.readFileSync(new URL('../lib/cycle-progress.mjs',import.meta.url),'utf8').includes('工作日历尚未确认'));
+});
+
+test('飞书邮箱长期授权：长期凭证加密保存，服务重启后自动续期发信；续期失败或换绑飞书账号需重新授权',async()=>{
+ const {DatabaseSync}=await import('node:sqlite');const sql=new DatabaseSync(':memory:');let now=1_000_000,n=0,refreshOk=true;const calls=[];
+ const transport=async(url,o)=>{calls.push({url,o});const body=(u,status=200)=>({ok:status<400,status,json:async()=>u});const b=o.body?JSON.parse(o.body):{};
+  if(url.includes('/oauth/token')&&b.grant_type==='authorization_code')return body({access_token:'uat0',expires_in:7200,refresh_token:'rt0',refresh_token_expires_in:30*86400,scope:MAIL_SCOPE+' offline_access'});
+  if(url.includes('/oauth/token')&&b.grant_type==='refresh_token'){if(!refreshOk)return body({code:20064,error:'invalid_grant'},400);n++;return body({access_token:'uat'+n,expires_in:7200,refresh_token:'rt'+n,refresh_token_expires_in:30*86400});}
+  if(url.includes('/user_info'))return body({code:0,data:{open_id:'ou_m'}});
+  if(url.includes('/messages/send'))return body({code:0,data:{message_id:'msg-'+o.headers.Authorization.slice(7)}});throw Error(url);};
+ const make=()=>resultMailService({appId:'cli',appSecret:'sec',base:'https://perf.example.com/performance',transport,clock:()=>now,sql});
+ let svc=make();const state=new URL(svc.begin('m','/p')).searchParams.get('state');await svc.complete(state,'code','m',{feishuOpenId:'ou_m'});
+ const row=sql.prepare('SELECT * FROM result_mail_grants WHERE user_id=?').get('m');assert(row);assert(!row.grant_cipher.includes('rt0'),'refresh token must be encrypted');assert(!JSON.stringify(row).includes('uat0'),'access token never stored');
+ assert.deepEqual({a:svc.status('m','ou_m').authorized,p:svc.status('m','ou_m').persistent},{a:true,p:true});
+ // "Restart": a new service instance with the same database, hours later.
+ now+=5*3600*1000;svc=make();assert.equal(svc.status('m','ou_m').authorized,true);
+ const mail={to:'e@example.com',name:'员工',subject:'s',html:'<p>x</p>',text:'x',dedupeKey:'k'};
+ assert.equal(await svc.send('m',mail,'ou_m'),'msg-uat1');
+ const refreshed=calls.filter(c=>c.url.includes('/oauth/token')&&JSON.parse(c.o.body).grant_type==='refresh_token');assert.equal(refreshed.length,1);assert.equal(JSON.parse(refreshed[0].o.body).refresh_token,'rt0');
+ // The rotated refresh token replaces the old one; concurrent sends share one refresh.
+ now+=3*3600*1000;svc=make();await Promise.all([svc.send('m',mail,'ou_m'),svc.send('m',mail,'ou_m')]);assert.equal(n,2);
+ // Another Feishu account bound to the user: the old grant is dropped.
+ assert.equal(make().status('m','ou_other').authorized,false);assert.equal(sql.prepare('SELECT COUNT(*) c FROM result_mail_grants').get().c,0);
+ // Refresh rejected by Feishu: grant removed, a clear re-authorize message.
+ svc=make();const s2=new URL(svc.begin('m','/p')).searchParams.get('state');await svc.complete(s2,'code','m',{feishuOpenId:'ou_m'});
+ now+=3*3600*1000;svc=make();refreshOk=false;await assert.rejects(svc.send('m',mail,'ou_m'),/长期授权已失效/);assert.equal(svc.status('m','ou_m').authorized,false);
+ // Revoke deletes the stored grant.
+ refreshOk=true;svc=make();const s3=new URL(svc.begin('m','/p')).searchParams.get('state');await svc.complete(s3,'code','m',{feishuOpenId:'ou_m'});svc.revoke('m');assert.equal(make().status('m').authorized,false);
 });
