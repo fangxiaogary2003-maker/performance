@@ -37,8 +37,10 @@ test('结果查询：各大项统一为百分制，关闭的项目和独立模�
  const partial={collaborationMode:'monthly',assessmentScope:'hrbp_okr',moduleParticipation:{collaboration:false},finalScore:null,calculationSnapshot:{moduleScores:{quality:70,collaboration:null,okr:60}}};
  assert.deepEqual(resultScores(partial),{total:null,work:60,quality:70,collaboration:null});
 });
-test('导航：绩效结果查询对所有人开放，团队评分与跨部门评分仍可从工作台进入',()=>{
+test('导航：结果查询在我的绩效中，团队评分仍可从工作台进入；绩效报告只对HRBP、全员查看和管理员开放',()=>{
  const {s,person}=fixture();
- assert(workspaceAccess(s,person('e2')).pages.includes('results'));
- const m=workspaceAccess(s,person('mgrA'));assert(m.pages.includes('results'));assert(m.pages.includes('team'));assert(m.pages.includes('mine'));
+ assert.deepEqual(workspaceAccess(s,person('e2')).pages,['mine']);
+ const m=workspaceAccess(s,person('mgrA'));assert(m.pages.includes('mine'));assert(m.pages.includes('team'));assert(!m.pages.includes('report'));assert(!m.pages.includes('org'));
+ assert(workspaceAccess(s,person('ceo')).pages.includes('report'));assert(!workspaceAccess(s,person('ceo')).pages.includes('org'));
+ const h=workspaceAccess(s,person('hrbpA'));assert(h.pages.includes('report'));assert(h.pages.includes('org'));
 });

@@ -1,15 +1,15 @@
 {
-  "application_version": "0.14.0",
+  "application_version": "0.15.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 401,
+  "tests_passed": 407,
   "frontend_sha256": {
-    "selfhost/public/app.css": "f1a094fccbd98edc97f544ad2f44e2d7ce9f3bf40b27f4da161ad19cc5ff8c4d",
-    "selfhost/public/app.js": "81efb7e373821349aace37a084967e9f08ea288a6cdc147c55d74100a4d82bc1",
+    "selfhost/public/app.css": "0ebcfafeadc2755a4cc0a1b31c08c0022b0c13b6845dd676f16b55c1f896f28b",
+    "selfhost/public/app.js": "ab7e7f6775c0c705111b99ee848bf750b14a5b0d38d06d5189e5d050610624a4",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-results-query",
-  "change_scope": "results_query_with_trend_charts_and_navigation_cleanup",
-  "backup_source_commit": "dbbcbf6928a653aedaa6a4de6c07cb063aae82a1",
-  "backup_branch": "backup/before-results-query-20261210",
+  "ui_revision": "2026-12-10-org-report",
+  "change_scope": "org_structure_heads_hrbp_performance_report_and_my_performance_restore",
+  "backup_source_commit": "c3e8774bf7a0d27419626e961392219149ac2a59",
+  "backup_branch": "backup/before-org-report-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

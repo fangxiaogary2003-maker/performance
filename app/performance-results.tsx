@@ -1,7 +1,6 @@
 'use client';
 import React,{useMemo,useState} from 'react';
 import {ResponsiveContainer,LineChart,Line,BarChart,Bar,XAxis,YAxis,CartesianGrid,Tooltip,Legend} from 'recharts';
-import {LineChart as LineIcon} from 'lucide-react';
 // Performance results query: own results for employees; every subordinate and every cycle for managers,
 // HRBPs, result viewers and admins. Charts: by person (all items over time), by month (everyone in that month),
 // by item (one item over time, one line per person).
@@ -70,4 +69,3 @@ function ResultTable({rows,showPerson}:{rows:any[],showPerson:boolean}){
   <td><b>{fmt(r.scores.total)}</b></td><td>{r.grade||'—'}</td>{ITEMS.slice(1).map(([k])=><td key={k}>{fmt(r.scores[k])}</td>)}
  </tr>)}</tbody></table></div>;
 }
-export const ResultsIcon=LineIcon;

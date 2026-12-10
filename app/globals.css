@@ -728,3 +728,36 @@ body summary{font-size:14px;color:var(--ui-ink);line-height:1.8}
 .results-panel>.table-scroll{padding:0 22px 22px}
 .results-panel>.empty{margin:0 22px 22px}
 .results-table th,.results-table td{white-space:nowrap}
+.org-name{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.org-toggle{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:0;background:transparent;color:#58705f;cursor:pointer;padding:0}
+.org-level{font-size:11px;padding:2px 6px;border-radius:4px;background:#eef4f0;color:#1f6f50;white-space:nowrap}
+.org-level.l2{background:#eaf1fa;color:#2f6fb5}.org-level.l3{background:#fdf3df;color:#9a6a12}.org-level.l4{background:#f2edf7;color:#8a4fb3}
+.org-table td small{display:block;color:#7a8c80;font-size:11px}
+.org-only{display:flex;align-items:center;gap:6px;font-size:12px;color:#58705f}
+.report-heading{align-items:flex-start;flex-wrap:wrap}
+.report-heading p{margin:4px 0 0;font-size:12px}
+.report-actions{display:flex;gap:8px;align-items:center}
+.report-actions select{font-size:12px;padding:6px 8px;border:1px solid #d7e3dc;border-radius:6px;background:#fff}
+.report-section{padding:6px 22px 18px;border-top:1px solid #edf2ef}
+.report-section h4{display:flex;align-items:center;gap:8px;font-size:14px;margin:12px 0 12px}
+.report-section h4 span{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#1f6f50;color:#fff;font-size:11px}
+.report-section h5{font-size:12px;margin:0 0 8px;color:#4d6355}
+.report-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.report-kpis>div{border:1px solid #e3ebe6;border-radius:8px;padding:12px 14px;background:#fbfdfc}
+.report-kpis small{display:block;font-size:11px;color:#6b7f72}
+.report-kpis b{font-size:24px;color:#173d2d;margin-right:4px}
+.report-kpis span{display:block;font-size:11px;color:#6b7f72;margin-top:2px}
+.report-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+.report-chart{min-width:0;margin-bottom:10px}
+.people-table.report-table{min-width:0;width:100%}
+.report-table th,.report-table td{white-space:nowrap}
+.report-note{font-size:12px;color:#6b7f72;margin:8px 0}
+.report-notes{margin:0;padding-left:18px;font-size:12px;color:#4d6355;line-height:1.8}
+.delta{font-size:11px;color:#6b7f72}.delta.up{color:#1f6f50}.delta.down{color:#c0453a}
+@media(max-width:900px){.report-grid{grid-template-columns:1fr}}
+@media print{
+ .sidebar,.topbar,.demo-banner,.page-heading,.no-print,.activity,footer,.mobile-menu{display:none!important}
+ .main-shell,.shell,main{margin:0!important;padding:0!important;display:block!important}
+ .report-panel{box-shadow:none!important;border:0!important}
+ .report-section{break-inside:avoid}
+}
