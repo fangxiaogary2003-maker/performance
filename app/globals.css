@@ -720,7 +720,7 @@ body summary{font-size:14px;color:var(--ui-ink);line-height:1.8}
 .results-chart{margin-bottom:14px}
 .results-scroll{overflow-x:auto}
 .people-table.results-table{min-width:640px}
-.crumb-back{margin-left:10px;font-size:12px}
+.crumb-back{margin-left:12px;font-size:13px;display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border:1px solid #cfe0d6;border-radius:6px;background:#fff;color:#1f6f50;cursor:pointer}.crumb-back:hover{background:#eef5f1}
 @media(max-width:760px){.results-tools select{font-size:16px;flex:1 1 45%}}
 .results-panel>.results-note,.results-panel>.results-modes,.results-panel>.results-tools,.results-panel>.results-chart,.results-panel .results-chart .results-note{margin-left:22px;margin-right:22px}
 .results-panel .results-chart .results-note{margin-left:0}
