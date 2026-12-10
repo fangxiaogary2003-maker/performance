@@ -16,11 +16,11 @@ export function publishSummary(cycle:any){
   mailed:rows.filter((r:any)=>r.mail?.status==='sent').length,mailPending:rows.filter((r:any)=>r.status!=='active'&&r.mail?.status!=='sent').length,total:rows.length};
 }
 
-export function MailAuthorization({mail}:any){
+export function MailAuthorization({mail,onTest,testing}:any){
  const back=typeof location!=='undefined'?location.pathname+'?page=publish':'';
  if(mail?.mode==='demo')return <div className="publish-mail-bar is-demo"><Mail size={16}/><span>演示环境：发布后只记录邮件状态，不发送真实邮件。</span></div>;
  if(mail?.mode!=='feishu')return <div className="publish-mail-bar is-off"><AlertCircle size={16}/><span>当前部署未接入飞书邮箱，发布后员工可在系统中查看结果，但不会收到邮件。</span></div>;
- if(mail.authorized)return <div className="publish-mail-bar is-ok"><ShieldCheck size={16}/><span>飞书邮箱已授权（有效至 {time(mail.expiresAt)}）。发布后将以<b>你本人的飞书邮箱</b>把结果发送给员工。</span></div>;
+ if(mail.authorized)return <div className="publish-mail-bar is-ok"><ShieldCheck size={16}/><span>飞书邮箱已授权（有效至 {time(mail.expiresAt)}）。发布后将以<b>你本人的飞书邮箱</b>把结果发送给员工。</span>{onTest&&<button disabled={testing} onClick={onTest}><Mail size={14}/>{testing?'正在发送…':'给自己发测试邮件'}</button>}</div>;
  return <div className="publish-mail-bar is-warn"><AlertCircle size={16}/><span>发送结果邮件前，需要先授权以你的飞书邮箱发信（授权约 2 小时有效，不保存密码）。</span><a className="primary" href={appPath('/auth/mail?return_to='+encodeURIComponent(back))}><Mail size={14}/>授权飞书邮箱</a></div>;
 }
 
@@ -39,6 +39,11 @@ export function ResultPublishing({data,headers,onRefresh,notify}:any){
    L(x);P({});await onRefresh();const ok=x.outcome.filter((o:any)=>o.ok).length,sent=x.mail.filter((m:any)=>m.status==='sent').length;
    notify(path==='publishResults'?`已发布 ${ok} 人结果${sendMail?`，邮件已发送 ${sent} 人`:''}`:`邮件已发送 ${sent} 人`);}
   catch(e:any){notify(e.message||'操作失败');}finally{B(false);}
+ }
+ async function testMail(){
+  B(true);try{const r=await fetch(appPath('/api/testResultMail'),{method:'POST',headers:headers(),body:JSON.stringify({revision:data.revision})}),x=await r.json();if(!r.ok)throw Error(x.error||'测试邮件发送失败');
+   notify(x.status==='sent'?'测试邮件已发送到 '+x.to+'，请到飞书邮箱查收':'演示环境：不发送真实邮件（收件人 '+x.to+'）');}
+  catch(e:any){notify(e.message||'测试邮件发送失败');}finally{B(false);}
  }
  function publish(only?:any){
   const chosen=only?[only]:(cycle?.rows||[]).filter((r:any)=>picked[r.id]&&r.ready),noEmail=chosen.filter((r:any)=>!r.email).length;
@@ -61,7 +66,7 @@ export function ResultPublishing({data,headers,onRefresh,notify}:any){
     <button className={filter==='blocked'?'is-active':''} onClick={()=>F('blocked')}><b className="warn">{sum.blocked}</b>评分未齐</button>
     <button className={filter==='published'?'is-active':''} onClick={()=>F('published')}><b>{sum.published}</b>已发布（邮件已发 {sum.mailed}）</button>
    </div>
-   <MailAuthorization mail={mail}/>
+   <MailAuthorization mail={mail} onTest={testMail} testing={busy}/>
    <div className="table-scroll"><table className="people-table publish-table"><thead><tr>
     <th><input type="checkbox" aria-label="全选可发布人员" disabled={!readyIds.length} checked={allPicked} onChange={e=>P(e.target.checked?Object.fromEntries(readyIds.map((id:string)=>[id,true])):{})}/></th>
     {['员工','部门','发布状态','总分','等级','工作任务','综合素质','跨部门','员工邮箱','结果邮件','操作'].map(x=><th key={x}>{x}</th>)}</tr></thead>

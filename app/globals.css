@@ -780,7 +780,7 @@ body summary{font-size:14px;color:var(--ui-ink);line-height:1.8}
 .publish-stats button{display:flex;align-items:baseline;gap:2px;border:1px solid #d7e3dc;background:#fff;border-radius:8px;padding:8px 14px;font-size:12px;color:#4b5d53;cursor:pointer}
 .publish-stats button.is-active{border-color:#1f6f50;background:#eef5f1}
 .publish-mail-bar{display:flex;align-items:center;gap:10px;margin:0 18px 12px;padding:10px 14px;border-radius:8px;font-size:13px;background:#f6faf8;border:1px solid #d7e3dc}
-.publish-mail-bar span{flex:1}.publish-mail-bar a{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none;padding:6px 12px;border-radius:6px}
+.publish-mail-bar span{flex:1}.publish-mail-bar button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.publish-mail-bar a{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none;padding:6px 12px;border-radius:6px}
 .publish-mail-bar.is-warn{background:#fff8eb;border-color:#f0d9a8}.publish-mail-bar.is-off{background:#f7f7f7}
 .publish-mail-bar.is-ok svg{color:#1f6f50}.publish-mail-bar.is-warn svg{color:#b7791f}
 .publish-table td small{display:block;font-size:11px;color:#7a8c80;margin-top:2px}

@@ -56,6 +56,14 @@ test('工作台发布：直属上级经接口发布评分已齐的结果，系�
   r=await call(f.manager.id,'sendResultMail',{ids:[f.id]});x=await r.json();assert.equal(x.mail[0].status,'sent');
   assert.equal(sent.length,1);assert.deepEqual(sent[0].to,[{mail_address:'employee@example.com',name:f.employee.name}]);assert.match(sent[0].body_plain_text,/综合素质：72/);
   s=(await readStore(env.DB,'company',false)).state;a=s.assessments.find(a=>a.id===f.id);assert.equal(a.resultMail.status,'sent');assert.equal(a.resultMailHistory.length,2);
+  // Test email goes only to the publisher's own mailbox and saves nothing; others cannot send it.
+  r=await call(f.manager.id,'testResultMail',{});assert.equal(r.status,409);
+  const row2=await readStore(env.DB,'company',false);row2.state.people.find(p=>p.id===f.manager.id).email='mgr@example.com';await writeStore(env.DB,'company',row2.revision,row2.state);
+  const before=(await readStore(env.DB,'company',false)).revision;
+  r=await call(f.manager.id,'testResultMail',{});x=await r.json();assert.equal(r.status,200,x.error);assert.equal(x.status,'sent');
+  assert.equal(sent.length,2);assert.deepEqual(sent[1].to,[{mail_address:'mgr@example.com',name:f.manager.name}]);assert.match(sent[1].subject,/测试邮件/);assert.doesNotMatch(sent[1].body_plain_text,/综合素质/);
+  assert.equal((await readStore(env.DB,'company',false)).revision,before);
+  r=await call(f.employee.id,'testResultMail',{});assert.equal(r.status,403);
   // The employee sees the new result until confirming it.
   const {view}=await import('../lib/performance.mjs');assert.equal(view(s,s.people.find(p=>p.id===f.employee.id),false).results.find(x=>x.id===f.id).unread,true);
   r=await call(f.employee.id,'ackResult',{id:f.id});assert.equal(r.status,200);
