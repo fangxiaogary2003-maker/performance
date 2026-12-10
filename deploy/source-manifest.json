@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.12",
+  "application_version": "0.16.13",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 417,
+  "tests_passed": 421,
   "frontend_sha256": {
-    "selfhost/public/app.css": "08d8a64b0d91c665224809c751db93671e621d03ec2b7d4c81451c7ab6667740",
-    "selfhost/public/app.js": "3219dac3b984c1eeab02681879edb80f0a83222a7c8efebcbb4d1615141ddca8",
+    "selfhost/public/app.css": "f46463a52f5a109f15a2359a1ab5cd8207136a9fa58293a21bbb3e23e2987d0e",
+    "selfhost/public/app.js": "31ad6cd92422c5644e3ea1b3049092534f28593d3e1338174344147cf093aba5",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-scoring-nudges",
-  "change_scope": "one_click_scoring_nudges",
-  "backup_source_commit": "a7e1a5eb02ac9830b4878a486498bed9082b3cb6",
-  "backup_branch": "backup/before-scoring-nudges-20261210",
+  "ui_revision": "2026-12-10-report-scope",
+  "change_scope": "performance_report_scope_filters",
+  "backup_source_commit": "a1a3f059641f9dbc9cbdaadcbedd612f900956f5",
+  "backup_branch": "backup/before-report-scope-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

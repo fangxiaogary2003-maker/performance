@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {buildReport} from '../lib/performance-report.mjs';
 import assert from 'node:assert/strict';
 import {emptyState,view,mutate} from '../lib/performance.mjs';
 import {departmentTree} from '../lib/org-structure.mjs';
@@ -78,23 +79,23 @@ test('部门负责人可查看本部门及下级部门结果（即使不是直�
 test('绩效报告：全员查看看全公司，HRBP只看管辖范围，员工与主管无报告',()=>{
  const {s,person}=fixture();
  for(const a of s.assessments.filter(a=>a.cycleId==='c10')){const v=a.employeeId==='e1'?65:a.employeeId==='f1'?92:80;a.status='published';a.finalScore=v;a.grade=v>=90?'A':v>=70?'B':'C';a.calculationSnapshot={hrbpOkr:v,quality:v-5,collaboration:8,finalScore:v,grade:a.grade};}
- const company=view(s,person('ceo'),false).reports,c10=company.cycles.find(c=>c.month==='2026-10');
+ const company=view(s,person('ceo'),false).reports,c10=buildReport(company,{from:'2026-10',to:'2026-10'});
  assert.equal(company.scope,'company');assert.equal(c10.forms,s.assessments.filter(a=>a.cycleId==='c10').length);assert.equal(c10.published,c10.forms);
  assert.equal(c10.total.max,92);assert.equal(c10.total.min,65);assert.equal(c10.items.collaboration,80);
  assert.equal(c10.bands.find(b=>b.label==='≥90').count,1);assert.equal(c10.bands.find(b=>b.label==='<60').count,0);
  assert.equal(c10.top[0].name,'财务一');assert.deepEqual(c10.attention.map(p=>p.name),['员工一']);
  assert.equal(c10.departments.find(d=>d.name==='研发中心').forms,4);
- const hr=view(s,person('hrbpA'),false).reports,h10=hr.cycles.find(c=>c.month==='2026-10');
+ const hr=view(s,person('hrbpA'),false).reports,h10=buildReport(hr,{from:'2026-10',to:'2026-10'});
  assert.equal(hr.scope,'hrbp');assert(h10.departments.every(d=>['研发中心','人力资源部'].includes(d.name)));assert(!h10.departments.some(d=>d.name==='财务部'));
  assert.equal(view(s,person('e1'),false).reports,null);assert.equal(view(s,person('mgrR'),false).reports,null);
- const c11=company.cycles.find(c=>c.month==='2026-11');assert.equal(c11.published,0);assert.equal(c11.total.avg,null);
+ const c11=buildReport(company,{from:'2026-11',to:'2026-11'});assert.equal(c11.published,0);assert.equal(c11.total.avg,null);
 });
 
 test('绩效报告：部门可展开人员明细，进行中的不显示分数，HRBP只见管辖人员',()=>{
  const {s,person}=fixture();
  for(const a of s.assessments.filter(a=>a.cycleId==='c10'&&a.employeeId!=='e2')){a.status='published';a.finalScore=80;a.grade='B';a.calculationSnapshot={hrbpOkr:80,quality:75,collaboration:8,finalScore:80,grade:'B'};}
- const rd=view(s,person('ceo'),false).reports.cycles.find(c=>c.month==='2026-10').departments.find(d=>d.name==='研发中心');
+ const rd=buildReport(view(s,person('ceo'),false).reports,{from:'2026-10',to:'2026-10'}).departments.find(d=>d.name==='研发中心');
  assert.equal(rd.people.length,4);assert.equal(rd.people.find(p=>p.name==='员工二').scores,null);assert.equal(rd.people.find(p=>p.name==='员工一').scores.total,80);
- const names=view(s,person('hrbpA'),false).reports.cycles.find(c=>c.month==='2026-10').departments.flatMap(d=>d.people.map(p=>p.name));
+ const names=buildReport(view(s,person('hrbpA'),false).reports,{from:'2026-10',to:'2026-10'}).departments.flatMap(d=>d.people.map(p=>p.name));
  assert(!names.includes('财务一'));assert(names.includes('员工一'));
 });
