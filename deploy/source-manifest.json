@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.20",
+  "application_version": "0.16.21",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
   "tests_passed": 425,
   "frontend_sha256": {
-    "selfhost/public/app.css": "f52c2ddf0da39d079e0fb5f788fc70550e9039698d5285dfaf20fab33ca593ae",
-    "selfhost/public/app.js": "d29bd5ae0414ddc8a4149ba97f88a1bdaa2f6f00a2abe1f4f22a02c878ebb441",
+    "selfhost/public/app.css": "9059eab5357c612402432bc885c4257717253816de6d64098e491f6a32135af7",
+    "selfhost/public/app.js": "64a332b489737096d25c7a2952182672ca6b52d22a9432532abd7e7bf25ed581",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-report-lite",
-  "change_scope": "concise_performance_report",
-  "backup_source_commit": "d7ec92c2f058bd2dbdf41a494a3b8cb116167ecf",
-  "backup_branch": "backup/before-report-lite-20261210",
+  "ui_revision": "2026-12-10-simpler-pages",
+  "change_scope": "simpler_pages",
+  "backup_source_commit": "2250725f76ec4967bd20ed94de4e17e8491b9cbe",
+  "backup_branch": "backup/before-simpler-pages-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

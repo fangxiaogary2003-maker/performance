@@ -1,6 +1,7 @@
 'use client';
 import React,{useState} from 'react';
 import {Search,UserMinus,UserPlus,UserCog} from 'lucide-react';
+import {Hint} from './hint';
 import {periodLabel} from '../lib/assessment-period.mjs';
 import {DepartmentGroups,departmentLabel} from './department-groups';
 const STATE:any={included:['accepted','参加考核'],excluded:['returned','本期不考核'],absent:['planned','未纳入']};
@@ -31,7 +32,7 @@ export function CycleRosterPanel({data,cycleId,onAction,busy}:any){
  async function save(r:any,include:boolean){const ok=await onAction('setRosterParticipation',{cycleId,personId:r.personId,include,reason:include?'':reason},false);if(ok){E(null);R('');}}
  if(!cycle)return null;
  return <section className="panel roster-panel"><div className="panel-heading"><h3>本期考核名单 <span>{periodLabel(cycle.month)}</span></h3></div>
-  <div className="setting-bottom"><p>按考核周期维护名单：可将人员设为本期不考核，或重新纳入本期。移出时保留已填写的内容和评分，重新纳入后原样恢复；已发布或归档的结果不能移出。也可以在这里调整人员的直属上级和HRBP。{data.user.roles.includes('admin')?'':' 你可以维护自己负责的人员。'}</p></div>
+  <div className="setting-bottom"><Hint>按考核周期维护名单：可将人员设为本期不考核，或重新纳入本期。移出时保留已填写的内容和评分，重新纳入后原样恢复；已发布或归档的结果不能移出。也可以在这里调整人员的直属上级和HRBP。{data.user.roles.includes('admin')?'':' 你可以维护自己负责的人员。'}</Hint></div>
   <div className="roster-tools"><span className="roster-count"><b>{count('included')}</b> 参加考核<b>{count('excluded')}</b> 本期不考核<b>{count('absent')}</b> 未纳入</span>
    <select aria-label="筛选部门" value={dept} onChange={e=>SD(e.target.value)}><option value="">全部部门</option>{departments.map(d=><option key={d} value={d}>{d}</option>)}</select>
    <select aria-label="筛选名单状态" value={state} onChange={e=>SS(e.target.value)}><option value="">全部状态</option><option value="included">参加考核</option><option value="excluded">本期不考核</option><option value="absent">未纳入</option></select>

@@ -1,6 +1,7 @@
 'use client';
 import React,{useEffect,useState} from 'react';
 import {RefreshCw,Users} from 'lucide-react';
+import {Hint} from './hint';
 import {appPath,workspaceHeaders} from '../lib/app-path.mjs';
 
 export function DirectorySync({data,onRefresh}:any){
@@ -21,7 +22,7 @@ export function DirectorySync({data,onRefresh}:any){
  return <section className="panel directory-sync" aria-label="飞书人员同步">
   <div className="panel-heading"><h3><Users size={17}/>飞书人员同步</h3><button className="primary" disabled={!!busy||data.demo} onClick={()=>sync()}><RefreshCw size={15}/>{busy==='preview'?'正在读取飞书…':'同步飞书人员'}</button></div>
   <div className="setting-bottom">
-   <p>从飞书自建应用读取姓名、部门、岗位、直属上级、邮箱及在职状态。分两步：先读取名单核对，再点“确认同步到系统”才会保存。HRBP 按已配置的部门规则匹配，员工手工例外和已生成的考核关系保留。</p>
+   <Hint>从飞书自建应用读取姓名、部门、岗位、直属上级、邮箱及在职状态。分两步：先读取名单核对，再点“确认同步到系统”才会保存。HRBP 按已配置的部门规则匹配，员工手工例外和已生成的考核关系保留。</Hint>
    <p className="subtle">{last?`最近同步：${new Date(last.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})} · ${last.counts.total} 个通讯录账号${last.counts.withEmail!=null?' · 获取到邮箱 '+last.counts.withEmail+' 人':''}`:`当前系统 ${data.people.length} 人 · 点击同步获取飞书最新名单`}</p>
    {data.demo&&<p className="notice-inline">演示环境不读取真实飞书通讯录。</p>}
    {message&&<p role="status" className="notice-inline">{message}</p>}{error&&<p role="alert" className="notice-inline">{error}</p>}

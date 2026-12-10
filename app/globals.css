@@ -854,3 +854,12 @@ body summary{font-size:14px;color:var(--ui-ink);line-height:1.8}
 .report-lite .report-filters select,.report-lite .report-people-picker summary,.report-lite .report-reset{height:32px;box-sizing:border-box;line-height:20px}
 .report-lite .report-people-picker summary{display:flex;align-items:center;padding:0 10px;font-size:12px}
 .report-lite .report-more{margin:0;padding:10px 0 0;border:0;border-top:1px solid #edf2ef;background:none;box-shadow:none}
+/* v0.16.21 simpler pages: folded explanations and empty-state line */
+details.hint{margin:4px 0 8px;padding:0;border:0;background:none;box-shadow:none}
+details.hint>summary{display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;color:#6b8580;list-style:none;padding:2px 0}
+details.hint>summary::-webkit-details-marker{display:none}
+details.hint>summary:hover{color:#198777}
+details.hint>div{margin-top:6px;font-size:12px;line-height:1.8;color:#6b7f7a;background:#f7faf9;border:1px solid #e6eeeb;border-radius:7px;padding:10px 12px}
+details.hint>div .setting-row{padding:12px 0}
+.workbench-empty{margin:4px 0 18px;padding:18px 20px;background:#fff;border:1px dashed #d6e3df;border-radius:10px;color:#6b8580;font-size:13px}
+.panel>details.hint{margin:6px 22px 10px}

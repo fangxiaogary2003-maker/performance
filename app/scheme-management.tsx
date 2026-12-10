@@ -1,6 +1,7 @@
 'use client';
 import React,{useState} from 'react';
 import {Plus,X,Copy,FileText} from 'lucide-react';
+import {Hint} from './hint';
 import {FORM_TEMPLATE} from '../lib/form-engine.mjs';
 import {gradingRuleFields} from '../lib/grade-policy.mjs';
 import {ruleAvailable,ruleUsage} from '../lib/scheme-management.mjs';
@@ -17,9 +18,9 @@ export function RuleSettings({data,cycleId,onAction,busy}:any){
  return <section className="panel scheme-management">
   <div className="panel-heading"><h3>方案管理</h3><button className="primary" disabled={busy} onClick={()=>E(blank())}><Plus size={15}/>新建方案</button></div>
   <div className="setting-bottom">
-   <p>管理评分方案草稿、批准版本和使用月份。已批准方案的评分内容固定；需要调整时，复制为新草稿再批准，历史月份保留原版本。</p>
+   
    <label className="field">当前工作月份生效方案 <small>{cycle?periodLabel(cycle.month):'请先选择月份'}</small><select aria-label="当前工作月份生效方案" disabled={busy||!cycle} value={bound?.id||''} onChange={e=>onAction('bindRule',{cycleId,ruleId:e.target.value},false)}><option value="" disabled>尚未绑定，请选择已批准方案</option>{data.rules.filter((r:any)=>ruleAvailable(r)||r.id===bound?.id).map((r:any)=><option key={r.id} value={r.id}>{r.name} · V{r.version||1} · {r.id.slice(0,8)}{r.retiredAt?'（已停用，当期沿用）':''}</option>)}</select></label>
-   <p className="subtle">停用不改变已经绑定的月份；已绑定月份的方案不能删除。未使用方案和未批准草稿可移入回收站并恢复。</p>
+   <Hint>已批准方案的评分内容固定；需要调整时，复制为新草稿再批准，历史月份保留原版本。停用不改变已经绑定的月份；已绑定月份的方案不能删除。未使用方案和未批准草稿可移入回收站并恢复。</Hint>
    <div className="filters scheme-filters">{[['all','全部方案'],['draft','草稿'],['active','可用方案'],['inactive','已停用'],['trash','回收站']].map(([key,label])=><button key={key} className={filter===key?'active':''} onClick={()=>F(key)}>{label}</button>)}</div>
   </div>
   <div className="table-scroll"><table className="people-table scheme-table"><thead><tr><th>方案 / 编号</th><th>版本与状态</th><th>使用的工作月份</th><th>保存或批准时间</th><th>管理操作</th></tr></thead><tbody>

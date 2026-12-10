@@ -1,6 +1,7 @@
 'use client';
 import React,{useMemo,useState} from 'react';
 import {ChevronRight,ChevronDown,Search,UserCog} from 'lucide-react';
+import {Hint} from './hint';
 const compare=(a:string,b:string)=>a.localeCompare(b,'zh-CN',{numeric:true});
 const NONE='';
 // Department head / HRBP editor; head becomes the default direct manager, the HRBP becomes the department HRBP rule.
@@ -33,7 +34,7 @@ export function OrgStructurePanel({data,onAction,busy}:any){
  const walk=(parent:string|null)=>{for(const d of children.get(parent)||[]){if(filtering&&!keep.has(d.id))continue;rows.push(d);const expanded=filtering||open[d.id]||(open[d.id]===undefined&&d.level<2);if(expanded)walk(d.id);}};
  walk(null);
  return <section className="panel org-panel"><div className="panel-heading"><h3>组织架构 <span>{levels[0]} 个一级部门 · {levels[1]} 个二级部门 · {levels[2]} 个三级部门</span></h3></div>
-  <div className="setting-bottom"><p>部门层级和人员归属以飞书通讯录为准（在飞书调整后同步即可更新）。这里设置各部门的负责人和HRBP：{data.user.roles.includes('admin')?'管理员可设置所有部门。':'HRBP可设置自己负责的部门。'}</p></div>
+  <div className="setting-bottom"><Hint>部门层级和人员归属以飞书通讯录为准（在飞书调整后同步即可更新）。这里设置各部门的负责人和HRBP：{data.user.roles.includes('admin')?'管理员可设置所有部门。':'HRBP可设置自己负责的部门。'}</Hint></div>
   <div className="roster-tools"><label className="roster-search"><Search size={14}/><input aria-label="搜索部门或负责人" placeholder="搜索部门或负责人" value={query} onChange={e=>Q(e.target.value)}/></label>{!data.user.roles.includes('admin')&&<label className="org-only"><input type="checkbox" checked={onlyMine} onChange={e=>M(e.target.checked)}/>只看我可设置的部门</label>}</div>
   <div className="table-scroll"><table className="people-table org-table"><thead><tr>{['部门','层级','人数','部门负责人','部门HRBP','操作'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(d=>{const has=(children.get(d.id)||[]).length>0,expanded=filtering||open[d.id]||(open[d.id]===undefined&&d.level<2);return <React.Fragment key={d.id}><tr>
    <td><div className="org-name" style={{paddingLeft:(d.level-1)*20}}>{has?<button className="org-toggle" aria-label={expanded?'收起':'展开'} onClick={()=>O({...open,[d.id]:!expanded})}>{expanded?<ChevronDown size={14}/>:<ChevronRight size={14}/>}</button>:<span className="org-toggle"/>}<b>{d.name}</b></div></td>

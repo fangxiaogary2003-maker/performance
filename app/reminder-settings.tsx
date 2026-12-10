@@ -1,5 +1,6 @@
 'use client';
 import React,{useState,useEffect} from 'react';
+import {Hint} from './hint';
 import {appPath,workspaceHeaders} from '../lib/app-path.mjs';
 const statusLabel:any={sent:'已发送',queued:'待发送',sending:'发送中',retry:'自动重试中',blocked:'待开通／身份待核对',unknown:'结果待核对',cancelled:'待办已变化，取消发送'};
 const kindLabel:any={manager_quality:'核心素质待上级评分',pilot_invitation:'试跑填写邀请',goal_confirmation:'工作事项待上级确认',goal_confirmed:'上级已确认工作事项',manager_submission:'员工提交后通知上级',monthly_collaboration:'月度跨部门评分',task_review:'历史任务待验收',task_returned:'任务退回',assessment_returned:'整月退回',monthly:'考核待办催办',cycle_digest:'管理员17:00全员进度日报',cycle_summary:'旧版即时汇总通知（已停用）',test:'测试卡片'};
@@ -12,7 +13,7 @@ export function ReminderSettings({data,onPeople}:any){
   await load();M(name==='check'?'接入检查已更新':name==='test'?(x.receipt?.status==='sent'?'测试卡片已发送到你的飞书':'测试消息状态：'+(statusLabel[x.receipt?.status]||'待处理')):'设置已保存');
  }catch(e:any){M(e.message);}finally{B(false);}}
  return <section className="panel reminder-settings"><div className="panel-heading"><h3>飞书自建应用与个人待办</h3><span className={'badge '+(state?.connection?.ready?'accepted':'planned')}>{state?.connection?.ready?'接入检查通过':'待开通／待检查'}</span></div><div className="setting-bottom">
- <p>员工提交整月绩效后，从飞书通讯录核对直属上级并发送个人评分卡片。月度跨部门评分通知 HRBP 指定的两位评分人；按公司工作日历向当前责任人推送待办，管理员从考核开始每天北京时间17:00统一收到正式考核全员进度、未完成名单与卡点。评分齐全和结果发布时仍自动生成汇总表，管理员完成通知统一放入17:00日报。</p>
+ <Hint>员工提交整月绩效后，从飞书通讯录核对直属上级并发送个人评分卡片。月度跨部门评分通知 HRBP 指定的两位评分人；按公司工作日历向当前责任人推送待办，管理员从考核开始每天北京时间17:00统一收到正式考核全员进度、未完成名单与卡点。评分齐全和结果发布时仍自动生成汇总表，管理员完成通知统一放入17:00日报。</Hint>
  <p className="subtle">应用 ID：{state?.appId||'—'} · 使用服务器已有应用凭证。</p>
  <p className="subtle">{state?.formalLaunch?.date&&<>正式推送{state.formalLaunch.phase==='scheduled'?'将于':'已于'} {state.formalLaunch.date} 启用，首期考核 {state.formalLaunch.firstAssessmentMonth} 月工作；此前月份不补发。独立测试不受正式启用日期限制。</>}</p>
  {state?.demo&&<p className="notice-inline">演示环境不读取真实通讯录、不发送真实消息。</p>}{message&&<p role="status" className="notice-inline">{message}</p>}
