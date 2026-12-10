@@ -40,3 +40,12 @@ test('需关注名单：总分低于70分的人次',()=>{
  const r=buildReport(rep,{from:'2026-10',to:'2026-11'});
  assert.deepEqual(r.attention.map(x=>x.id),['b2']);assert.equal(r.top[0].id,'b1');
 });
+
+test('月份选择只显示到当前考核月份：12月工作要到1月才出现；已选中的月份保留',async()=>{
+ const {visibleCycles}=await import('../lib/assessment-period.mjs');
+ const cs=[{id:'c10',month:'2026-10'},{id:'c11',month:'2026-11'},{id:'c12',month:'2026-12'}];
+ assert.deepEqual(visibleCycles(cs,'2026-11','c11').map(c=>c.id),['c11','c10']);
+ assert.deepEqual(visibleCycles(cs,'2026-12','c12').map(c=>c.id),['c12','c11','c10']);
+ assert.deepEqual(visibleCycles(cs,'2026-11','c12').map(c=>c.id),['c12','c11','c10']);
+ assert.deepEqual(visibleCycles([{id:'c12',month:'2026-12'}],'2026-11','').map(c=>c.id),['c12']);
+});
