@@ -19,20 +19,19 @@ function fixture(){
  return {s,person,form};
 }
 
-test('HRBP可调整所负责员工的直属上级与HRBP，本期未发布考核单同步并保留原评分',()=>{
+test('HRBP可调整所负责员工的直属上级（HRBP不在此调整），本期未发布考核单同步并保留原评分',()=>{
  const {s,person,form}=fixture();const a=form('e1');
  a.qualityEvaluations={manager:{scores:{a:5},actorId:'mgrA'},hrbp:{scores:{a:4},actorId:'hrbpA'}};a.hrbpOkrEvaluation={score:88,comment:'',actorId:'hrbpA',at:'x'};
  mutate(s,person('hrbpA'),'setPersonRelations',{personId:'e1',managerId:'mgrC',hrbpId:'hrbpB',reason:'组织调整'});
  const p=person('e1');
- assert.equal(p.managerId,'mgrC');assert.equal(p.managerAssignmentSource,'manual');assert.equal(p.hrbpId,'hrbpB');assert.equal(p.hrbpAssignmentSource,'manual');
- assert.equal(a.managerId,'mgrC');assert.equal(a.hrbpId,'hrbpB');assert.equal(a.managerSource,'manual');
- assert.deepEqual(a.qualityEvaluations,{});assert.equal(a.hrbpOkrEvaluation,undefined);
- assert.equal(a.qualityEvaluationHistory.length,2);assert.equal(a.hrbpOkrHistory[0].score,88);
- assert.equal(a.managerBindingHistory.at(-1).oldManagerId,'mgrA');assert.equal(a.hrbpReassignmentHistory.at(-1).oldHrbpId,'hrbpA');
+ assert.equal(p.managerId,'mgrC');assert.equal(p.managerAssignmentSource,'manual');assert.equal(p.hrbpId,'hrbpA');
+ assert.equal(a.managerId,'mgrC');assert.equal(a.hrbpId,'hrbpA');assert.equal(a.managerSource,'manual');
+ // The manager's score moves to history; the HRBP's own scores stay.
+ assert.equal(a.qualityEvaluations.manager,undefined);assert.equal(a.qualityEvaluations.hrbp.actorId,'hrbpA');assert.equal(a.hrbpOkrEvaluation.score,88);
+ assert.equal(a.qualityEvaluationHistory.length,1);assert.equal(a.managerBindingHistory.at(-1).oldManagerId,'mgrA');
  assert.equal(p.relationHistory.length,1);
- // The new owners now see the form; the old HRBP no longer manages the person.
- assert(view(s,person('hrbpB'),false).assessments.some(x=>x.id===a.id));
- assert.throws(()=>mutate(s,person('hrbpA'),'setPersonRelations',{personId:'e1',managerId:'mgrA',hrbpId:'hrbpA',reason:'撤回'}),/仅管理员或该员工当前的HRBP/);
+ assert(view(s,person('mgrC'),false).assessments.some(x=>x.id===a.id));
+ assert(!view(s,person('hrbpB'),false).assessments.some(x=>x.id===a.id));
 });
 
 test('权限：非负责HRBP、主管、本人不能调整；必须填写原因；不能设本人为上级',()=>{
@@ -43,8 +42,7 @@ test('权限：非负责HRBP、主管、本人不能调整；必须填写原因�
  assert.throws(()=>mutate(s,person('e1'),'setPersonRelations',body),/不能调整本人/);
  assert.throws(()=>mutate(s,person('hrbpA'),'setPersonRelations',{...body,reason:' '}),/调整原因/);
  assert.throws(()=>mutate(s,person('admin'),'setPersonRelations',{...body,managerId:'e1'}),/不能将员工本人设为直属上级/);
- assert.throws(()=>mutate(s,person('admin'),'setPersonRelations',{...body,hrbpId:'mgrA'}),/HRBP不存在、已停用或没有HRBP角色/);
- mutate(s,person('admin'),'setPersonRelations',body);assert.equal(person('e1').managerId,'mgrC');
+  mutate(s,person('admin'),'setPersonRelations',body);assert.equal(person('e1').managerId,'mgrC');
  assert.throws(()=>mutate(s,person('admin'),'setPersonRelations',{...body,reason:'重复'}),/没有变化/);
 });
 
@@ -66,11 +64,12 @@ test('手动指定的直属上级不被飞书通讯录同步覆盖，改回“�
 
 test('管理员在人员维护中修改上级：标记为手动，不改写既有考核单（需用“调整”同步当期）',()=>{
  const {s,person,form}=fixture();const p=person('e1');
+ p.departmentId='rd';p.departmentPathIds=['rd'];
  mutate(s,person('admin'),'savePerson',{personId:'e1',name:p.name,dept:p.dept,roles:[],managerId:'mgrC',hrbpId:'hrbpB',active:true});
- assert.equal(p.managerAssignmentSource,'manual');assert.equal(form('e1').managerId,'mgrA');assert.equal(form('e1').hrbpId,'hrbpA');
+ assert.equal(p.managerAssignmentSource,'manual');assert.equal(p.hrbpId,'hrbpA');assert.equal(form('e1').managerId,'mgrA');assert.equal(form('e1').hrbpId,'hrbpA');
  // The explicit adjustment then moves the current form.
  mutate(s,person('admin'),'setPersonRelations',{personId:'e1',managerId:'mgrC',hrbpId:'hrbpB',reason:'同步当期'});
- assert.equal(form('e1').managerId,'mgrC');assert.equal(form('e1').hrbpId,'hrbpB');
+ assert.equal(form('e1').managerId,'mgrC');assert.equal(form('e1').hrbpId,'hrbpA');
 });
 
 test('名单视图提供调整权限与候选人',()=>{

@@ -1,6 +1,9 @@
-绩效工作台 v0.15.2 — 飞书自建应用月度绩效系统
+绩效工作台 v0.15.3 — 飞书自建应用月度绩效系统
 交付日期：2026-12-10
 入口：https://129.204.171.195/performance/
+
+v0.15.3 HRBP 只在“架构管理”按部门设置
+人员名单“调整”和人员维护不再修改飞书架构内人员的 HRBP。详见 deploy/DEPARTMENT-GROUPING.txt。
 
 v0.15.2 去掉左侧“月度档案”
 归档结果的 Excel / PDF 下载移入“我的绩效 → 绩效结果查询”。详见 deploy/DEPARTMENT-GROUPING.txt。

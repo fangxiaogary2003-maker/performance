@@ -10,15 +10,15 @@ const FEISHU='__feishu__',RULE='__rule__';
 // Direct manager / HRBP editor; unpublished forms of the person move to the new owner on save.
 function RelationEditor({r,data,busy,onAction,onClose}:any){
  const c=data.relationCandidates||{managers:[],hrbps:[]},label=(p:any)=>p.name+(p.dept?' · '+p.dept:'');
- const [manager,M]=useState(r.managerSource==='manual'?r.managerId||'':FEISHU),[hrbp,H]=useState(r.hrbpSource==='rule'?RULE:r.hrbpId||''),[reason,R]=useState('');
- const managers=c.managers.filter((p:any)=>p.id!==r.personId).sort((a:any,b:any)=>compare(a.name,b.name)),hrbps=[...c.hrbps].sort((a:any,b:any)=>compare(a.name,b.name));
- async function save(){const body:any={personId:r.personId,reason};if(manager===FEISHU)body.managerFollowFeishu=true;else body.managerId=manager;if(hrbp===RULE)body.hrbpFollowRule=true;else body.hrbpId=hrbp;if(await onAction('setPersonRelations',body,false))onClose();}
+ const [manager,M]=useState(r.managerSource==='manual'?r.managerId||'':FEISHU),[reason,R]=useState('');
+ const managers=c.managers.filter((p:any)=>p.id!==r.personId).sort((a:any,b:any)=>compare(a.name,b.name)),hrbpName=[...c.hrbps,...(data.people||[])].find((p:any)=>p.id===r.hrbpId)?.name;
+ async function save(){const body:any={personId:r.personId,reason};if(manager===FEISHU)body.managerFollowFeishu=true;else body.managerId=manager;if(await onAction('setPersonRelations',body,false))onClose();}
  return <div className="relation-editor">
   <label>直属上级<select value={manager} onChange={e=>M(e.target.value)}><option value={FEISHU}>跟随飞书通讯录{r.managerSource!=='manual'&&r.managerName?`（当前：${r.managerName}）`:''}</option>{managers.map((p:any)=><option key={p.id} value={p.id}>{label(p)}</option>)}</select></label>
-  <label>HRBP<select value={hrbp} onChange={e=>H(e.target.value)}><option value={RULE}>按部门HRBP规则</option>{hrbps.map((p:any)=><option key={p.id} value={p.id}>{label(p)}</option>)}</select></label>
+  <label>HRBP<input readOnly value={(hrbpName||'未设置')+'（在“架构管理”按部门设置）'}/></label>
   <label className="relation-reason">调整原因<input maxLength={500} placeholder="必填，例如：组织调整后改由新上级评分" value={reason} onChange={e=>R(e.target.value)}/></label>
-  <p>手动指定的直属上级不会被飞书同步覆盖。本期未发布的考核单将改由新负责人评分，原负责人已给出的评分移入历史记录，由新负责人重新评分。</p>
-  <div className="relation-actions"><button className="primary" disabled={busy||!reason.trim()||(manager!==FEISHU&&!manager)||(hrbp!==RULE&&!hrbp)} onClick={save}>保存调整</button><button disabled={busy} onClick={onClose}>取消</button></div>
+  <p>手动指定的直属上级不会被飞书同步覆盖。本期未发布的考核单将改由新上级评分，原上级已给出的评分移入历史记录。HRBP 统一在“架构管理”按部门设置。</p>
+  <div className="relation-actions"><button className="primary" disabled={busy||!reason.trim()||(manager!==FEISHU&&!manager)||false} onClick={save}>保存调整</button><button disabled={busy} onClick={onClose}>取消</button></div>
  </div>;
 }
 // Per-cycle roster maintained by admins and each person's HRBP. Removal keeps the record on the server.
