@@ -72,3 +72,43 @@ test('工作台发布：直属上级经接口发布评分已齐的结果，系�
   r=await call(f.manager.id,'publishResults',{ids:[f.id]});assert.equal(r.status,409);
  }finally{env.sql.close();}
 });
+
+test('一键催办评分人：跨部门评分只催未评的指定评分人，综合素质只催未评的上级和HRBP；评完后催办卡片失效',async()=>{
+ const {scoringNudgePlan}=await import('../lib/manual-nudges.mjs');
+ const f=fixture();const admin=f.s.people.find(p=>p.roles.includes('admin'));for(const p of f.s.people)p.feishuOpenId='ou_'+p.id;
+ const cfg={workflowEnabled:true},plan=t=>scoringNudgePlan(f.s,admin,f.c.id,'company',cfg,[],new Date('2026-12-03T02:00:00Z'),t);
+ assert.equal(plan('quality').eligible.length,0);assert.equal(plan('collaboration').eligible.length,0);
+ submit(f);
+ assert.deepEqual(plan('quality').eligible.map(p=>p.recipientId).sort(),[f.manager.id,f.hr.id].sort());
+ mutate(f.s,f.hr,'assignMonthlyCollaboration',{assessmentIds:[f.id],reviewerIds:['xu','he']});
+ let collab=plan('collaboration');assert.deepEqual(collab.eligible.map(p=>p.recipientId).sort(),['he','xu']);assert.equal(collab.eligible[0].items[0].employee,f.employee.name);
+ mutate(f.s,f.s.people.find(p=>p.id==='xu'),'scoreMonthlyCollaboration',{id:f.id,values:vals(FORM_TEMPLATE.collaboration,8),comment:'虚构',assignmentVersion:f.a.collaborationAssignmentVersion,submissionId:f.a.monthlySubmission.id});
+ collab=plan('collaboration');assert.deepEqual(collab.eligible.map(p=>p.recipientId),['he']);
+ const e={id:'n1',kind:'manual_nudge_collab',cycleId:f.c.id,month:'2026-11',assessmentId:f.id,assessmentIds:[f.id],recipientId:'he'};
+ assert.equal(eventCurrent(f.s,e),true);const card=JSON.stringify(appMessageCard(f.s,e,'https://example.test/performance'));assert(card.includes('跨部门评分催办'));assert(card.includes(f.employee.name));
+ assert.equal(eventCurrent(f.s,{...e,recipientId:'xu'}),false);
+ score(f,'manager',8);assert.deepEqual(plan('quality').eligible.map(p=>p.recipientId),[f.hr.id]);
+ const q={id:'n2',kind:'manual_nudge_quality',cycleId:f.c.id,month:'2026-11',assessmentId:f.id,assessmentIds:[f.id],recipientId:f.hr.id};assert.equal(eventCurrent(f.s,q),true);assert(JSON.stringify(appMessageCard(f.s,q,'https://example.test/performance')).includes('综合素质评分催办'));
+ score(f,'hrbp',7);assert.equal(eventCurrent(f.s,q),false);assert.equal(plan('quality').eligible.length,0);
+ // Non-admins are refused; recipients without Feishu binding are skipped, not sent.
+ assert.throws(()=>scoringNudgePlan(f.s,f.manager,f.c.id,'company',cfg,[],new Date(),'collaboration'),/管理员/);
+ delete f.s.people.find(p=>p.id==='he').feishuOpenId;collab=plan('collaboration');assert.equal(collab.eligible.length,0);assert.equal(collab.skipped[0].reason,'尚未绑定飞书账号');
+ // A recent nudge to the same reviewer is held back for 30 minutes.
+ f.s.people.find(p=>p.id==='he').feishuOpenId='ou_he';f.s.notificationEvents.push({...e,at:'2026-12-03T01:50:00Z'});assert.equal(plan('collaboration').skipped[0].reason,'30分钟内已催办，请稍后再试');
+});
+
+test('一键催办接口：预览不发送；确认后经飞书个人卡片发给未完成跨部门评分的评分人，并记录操作',async(t)=>{
+ t.mock.timers.enable({apis:['Date'],now:new Date('2026-12-03T02:00:00Z')});
+ const {resolve}=await import('node:path');const {adapters}=await import('../local/adapter.mjs');const {applicationMessaging}=await import('../local/application-messaging.mjs');const {api,readStore,writeStore}=await import('../lib/performance.mjs');
+ const f=fixture();for(const p of f.s.people)p.feishuOpenId='ou_'+p.id;submit(f);mutate(f.s,f.hr,'assignMonthlyCollaboration',{assessmentIds:[f.id],reviewerIds:['xu','he']});
+ const admin=f.s.people.find(p=>p.roles.includes('admin'));const env=await adapters(resolve('work/score-nudge-'+crypto.randomUUID()));const calls=[],client={async send(id,card){calls.push({id,card});return 'om_'+calls.length;}};
+ const service=applicationMessaging(env.sql,{env,client,base:'https://example.test/performance',appId:'fake',clock:()=>new Date('2026-12-03T02:00:00Z')});service.save({configRevision:0,workflowEnabled:true,monthlyEnabled:false,adminDigestEnabled:false,hour:9},admin.id);env.APP_MESSAGING={...service,kick(){}};
+ try{const row=await readStore(env.DB,'company',false);await writeStore(env.DB,'company',row.revision,f.s);calls.length=0;
+  let r=await api(new Request('https://example.test/api/cycle-reports/nudge-preview?cycleId='+f.c.id+'&target=collaboration'),env,{key:'company',userId:admin.id,demo:false});let x=await r.json();assert.equal(r.status,200,x.error);assert.deepEqual(x.eligible.map(p=>p.recipientId).sort(),['he','xu']);assert.equal(calls.length,0);
+  r=await api(new Request('https://example.test/api/cycle-reports/nudge-preview?cycleId='+f.c.id+'&target=quality'),env,{key:'company',userId:f.employee.id,demo:false});assert.equal(r.status,403);
+  const rev=(await readStore(env.DB,'company',false)).revision;
+  r=await api(new Request('https://example.test/api/cycle-reports/nudge',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({revision:rev,cycleId:f.c.id,target:'collaboration'})}),env,{key:'company',userId:admin.id,demo:false});x=await r.json();assert.equal(r.status,200,x.error);assert.equal(x.requested,2);
+  const nudges=calls.filter(c=>JSON.stringify(c.card).includes('跨部门评分催办'));assert.deepEqual(nudges.map(c=>c.id).sort(),['ou_he','ou_xu']);assert(!calls.some(c=>JSON.stringify(c.card).includes('综合素质评分催办')));
+  const s=(await readStore(env.DB,'company',false)).state;assert(s.audit.some(a=>a.action==='一键催办跨部门评分'));
+ }finally{service.close?.();}
+});

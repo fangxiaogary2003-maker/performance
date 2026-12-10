@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.11",
+  "application_version": "0.16.12",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 415,
+  "tests_passed": 417,
   "frontend_sha256": {
-    "selfhost/public/app.css": "422321896a99ba09e393a396c14929750596ac799e5e01426de9c104d70835ee",
-    "selfhost/public/app.js": "7a5ea5760fbad3372f2b480951f783a8ee7c914f3c3bae979cb441dd06da88c3",
+    "selfhost/public/app.css": "08d8a64b0d91c665224809c751db93671e621d03ec2b7d4c81451c7ab6667740",
+    "selfhost/public/app.js": "3219dac3b984c1eeab02681879edb80f0a83222a7c8efebcbb4d1615141ddca8",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-tile-popup",
-  "change_scope": "workbench_tiles_open_tasks",
-  "backup_source_commit": "5d72bb4e803820cc0e294e25bffce3127ef8171f",
-  "backup_branch": "backup/before-tile-popup-20261210",
+  "ui_revision": "2026-12-10-scoring-nudges",
+  "change_scope": "one_click_scoring_nudges",
+  "backup_source_commit": "a7e1a5eb02ac9830b4878a486498bed9082b3cb6",
+  "backup_branch": "backup/before-scoring-nudges-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

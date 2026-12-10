@@ -1,0 +1,16 @@
+v0.16.12 考核进度与汇总：一键催办跨部门评分、一键催办综合素质评分
+
+入口：考核进度与汇总 → 本月考核进度 → “一键催办跨部门评分”“一键催办综合素质评分”（与原“一键催促未提交员工”并列，仅管理员可用）。
+
+谁会收到
+- 跨部门评分：已被 HRBP 指定、员工已提交、但本人尚未完成跨部门五项评分的评分人。
+- 综合素质评分：员工已提交、尚未完成综合素质评分的直属上级和 HRBP。
+- 待办来源与“考核进度与汇总”一致；员工未提交、评分人未指定的不在范围内。
+
+怎么发
+- 先预览：列出每位评分人及其待评员工，跳过的人员显示原因（未绑定飞书、推送关闭、未到正式启用日期、30 分钟内已催办）。
+- 确认后每位评分人收到一张飞书个人卡片，列出待评员工；发送前再次核对，已评完的不再发送。
+- 同一评分人同一类催办 30 分钟内最多一次。审计记录“一键催办跨部门评分 / 一键催办综合素质评分”。
+
+实现：lib/manual-nudges.mjs（scoringNudgePlan）、lib/app-events.mjs（manual_nudge_collab / manual_nudge_quality）、local/application-messaging.mjs、lib/performance.mjs（cycle-reports/nudge 的 target 参数）、app/manual-nudge-button.tsx、app/cycle-report-panel.tsx。
+回退：git 分支 backup/before-scoring-nudges-20261210。无数据结构变更。
