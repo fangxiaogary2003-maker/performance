@@ -761,3 +761,14 @@ body summary{font-size:14px;color:var(--ui-ink);line-height:1.8}
  .report-panel{box-shadow:none!important;border:0!important}
  .report-section{break-inside:avoid}
 }
+.dept-groups .dept-row{cursor:pointer;background:#f6faf8}
+.dept-groups .dept-row:hover{background:#eef5f1}
+.dept-groups .dept-row.is-open{background:#e8f2ec}
+.dept-row-inner{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.dept-row-inner svg{color:#1f6f50;flex:none}
+.dept-count{font-size:11px;color:#1f6f50;background:#fff;border:1px solid #d7e3dc;border-radius:10px;padding:1px 8px}
+.dept-summary{font-size:11px;color:#6b7f72}
+.dept-toggle-all{margin-right:8px;font-size:11px;padding:2px 8px;border:1px solid #d7e3dc;border-radius:5px;background:#fff;color:#1f6f50;cursor:pointer;font-weight:400}
+.dept-person td:first-child{padding-left:34px}
+.dept-person-name{font-weight:600}
+.report-table.dept-groups td small{display:block;font-size:11px;color:#7a8c80}

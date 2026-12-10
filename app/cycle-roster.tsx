@@ -2,6 +2,7 @@
 import React,{useState} from 'react';
 import {Search,UserMinus,UserPlus,UserCog} from 'lucide-react';
 import {periodLabel} from '../lib/assessment-period.mjs';
+import {DepartmentGroups,departmentLabel} from './department-groups';
 const STATE:any={included:['accepted','参加考核'],excluded:['returned','本期不考核'],absent:['planned','未纳入']};
 const STATUS:any={active:'进行中',published:'已发布',archived:'已归档'};
 const compare=(a:string,b:string)=>a.localeCompare(b,'zh-CN',{numeric:true});
@@ -24,8 +25,8 @@ function RelationEditor({r,data,busy,onAction,onClose}:any){
 export function CycleRosterPanel({data,cycleId,onAction,busy}:any){
  const [dept,SD]=useState(''),[query,SQ]=useState(''),[state,SS]=useState(''),[editing,E]=useState<any>(null),[reason,R]=useState(''),[relating,RL]=useState<any>(null);
  const cycle=data.cycles.find((c:any)=>c.id===cycleId),name=(id:string)=>data.people.find((p:any)=>p.id===id)?.name||'—';
- const all=(data.roster||[]).filter((r:any)=>r.cycleId===cycleId),departments=[...new Set(all.map((r:any)=>r.dept||'未设置部门'))].sort(compare as any) as string[];
- const q=query.trim().toLocaleLowerCase(),rows=all.filter((r:any)=>(!dept||(r.dept||'未设置部门')===dept)&&(!state||r.state===state)&&(!q||r.name.toLocaleLowerCase().includes(q))).sort((a:any,b:any)=>compare(a.dept||'',b.dept||'')||compare(a.name,b.name));
+ const all=(data.roster||[]).filter((r:any)=>r.cycleId===cycleId),departments=[...new Set(all.map(departmentLabel))].sort(compare as any) as string[];
+ const q=query.trim().toLocaleLowerCase(),rows=all.filter((r:any)=>(!dept||departmentLabel(r)===dept)&&(!state||r.state===state)&&(!q||r.name.toLocaleLowerCase().includes(q))).sort((a:any,b:any)=>compare(a.dept||'',b.dept||'')||compare(a.name,b.name));
  const count=(s:string)=>all.filter((r:any)=>r.state===s).length;
  async function save(r:any,include:boolean){const ok=await onAction('setRosterParticipation',{cycleId,personId:r.personId,include,reason:include?'':reason},false);if(ok){E(null);R('');}}
  if(!cycle)return null;
@@ -35,11 +36,13 @@ export function CycleRosterPanel({data,cycleId,onAction,busy}:any){
    <select aria-label="筛选部门" value={dept} onChange={e=>SD(e.target.value)}><option value="">全部部门</option>{departments.map(d=><option key={d} value={d}>{d}</option>)}</select>
    <select aria-label="筛选名单状态" value={state} onChange={e=>SS(e.target.value)}><option value="">全部状态</option><option value="included">参加考核</option><option value="excluded">本期不考核</option><option value="absent">未纳入</option></select>
    <label className="roster-search"><Search size={14}/><input aria-label="搜索姓名" placeholder="搜索姓名" value={query} onChange={e=>SQ(e.target.value)}/></label></div>
-  <div className="table-scroll"><table className="people-table"><thead><tr>{['姓名','部门','直属上级 / HRBP','本期状态','说明','操作'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map((r:any)=>{const [tone,label]=STATE[r.state];return <React.Fragment key={r.personId}><tr>
+  <DepartmentGroups rows={rows} head={['姓名','部门','直属上级 / HRBP','本期状态','说明','操作']} colSpan={6} expandAll={!!(q||state||dept)} empty={all.length?'没有符合筛选条件的人员。':'本期没有你可以维护的人员。'}
+   summary={(list:any[])=>['included','excluded','absent'].map(k=>[k,list.filter((r:any)=>r.state===k).length]).filter(([,n])=>n).map(([k,n])=>STATE[k as string][1]+' '+n).join(' · ')}
+   renderRow={(r:any)=>{const [tone,label]=STATE[r.state];return <><tr>
    <td><b>{r.name}</b>{!r.active&&<small>账号已停用</small>}</td><td>{r.dept||'—'}</td><td>{r.managerName||name(r.managerId)}{r.managerSource==='manual'&&<em className="relation-tag">手动</em>}<small>HRBP {r.hrbpName||name(r.hrbpId)}{r.hrbpSource==='manual'&&r.hrbpId?' · 手动':''}</small>{r.canEditRelations&&relating!==r.personId&&<button className="link-button" disabled={busy} onClick={()=>RL(r.personId)}><UserCog size={12}/>调整</button>}</td>
    <td><span className={'badge '+tone}><i/>{label}</span>{r.state==='included'&&r.assessmentStatus!=='active'&&<small>{STATUS[r.assessmentStatus]}</small>}</td>
    <td>{r.state==='excluded'?<>{r.reason}<small>{r.actorName} · {r.at?.slice(0,10)}{r.keptRecord?' · 已保留原记录':''}</small></>:r.state==='absent'?(r.issue||'尚未生成考核单'):'—'}</td>
    <td>{!r.canManage?<small>无维护权限</small>:editing===r.personId?<div className="roster-reason"><input autoFocus maxLength={500} placeholder="本期不考核的原因" value={reason} onChange={e=>R(e.target.value)}/><button className="primary" disabled={busy||!reason.trim()} onClick={()=>save(r,false)}>确认移出</button><button disabled={busy} onClick={()=>{E(null);R('');}}>取消</button></div>:r.state==='included'?<button disabled={busy||r.assessmentStatus!=='active'} onClick={()=>{E(r.personId);R('');}}><UserMinus size={13}/>本期不考核</button>:<button disabled={busy||(r.state==='absent'&&!!r.issue)} title={r.state==='absent'&&r.issue?r.issue:''} onClick={()=>save(r,true)}><UserPlus size={13}/>纳入本期</button>}</td>
-  </tr>{relating===r.personId&&<tr className="relation-row"><td colSpan={6}><RelationEditor r={r} data={data} busy={busy} onAction={onAction} onClose={()=>RL(null)}/></td></tr>}</React.Fragment>;})}</tbody></table>{!rows.length&&<div className="setting-bottom"><p>{all.length?'没有符合筛选条件的人员。':'本期没有你可以维护的人员。'}</p></div>}</div>
+  </tr>{relating===r.personId&&<tr className="relation-row"><td colSpan={6}><RelationEditor r={r} data={data} busy={busy} onAction={onAction} onClose={()=>RL(null)}/></td></tr>}</>;}}/>
  </section>;
 }

@@ -1,7 +1,7 @@
 'use client';
 import React,{useState} from 'react';
 import {ResponsiveContainer,LineChart,Line,BarChart,Bar,XAxis,YAxis,CartesianGrid,Tooltip,Legend} from 'recharts';
-import {Printer} from 'lucide-react';
+import {Printer,ChevronRight,ChevronDown} from 'lucide-react';
 // Performance report template (per cycle):
 // 一 总体概况 · 二 评分大项 · 三 分数段与等级分布 · 四 部门对比 · 五 历史趋势 · 六 重点关注 · 七 统计说明
 const ITEMS:[string,string][]=[['total','总分'],['work','工作任务（OKR）'],['quality','综合素质'],['collaboration','跨部门评分']];
@@ -47,7 +47,7 @@ export function PerformanceReport({data}:any){
   </Section>
   <Section no="四" title="部门对比（一级部门）">
    {deptRows.length>1&&<div className="report-chart"><ResponsiveContainer width="100%" height={240}><BarChart data={deptRows.map((d:any)=>({name:d.name,...d.items}))} margin={{top:10,right:10,left:0,bottom:0}}><CartesianGrid strokeDasharray="3 3" stroke="#e6ece8"/><XAxis dataKey="name" tick={{fontSize:11}} interval={0}/><YAxis domain={[0,100]} tick={{fontSize:11}} width={32}/><Tooltip formatter={(v:any)=>fmt(v)}/><Legend wrapperStyle={{fontSize:12}}/>{ITEMS.filter(([k])=>deptRows.some((d:any)=>d.items[k]!==null)).map(([k,l])=><Bar key={k} dataKey={k} name={l} fill={COLORS[k]} radius={[3,3,0,0]}/>)}</BarChart></ResponsiveContainer></div>}
-   <div className="table-scroll"><table className="people-table report-table"><thead><tr>{['部门','参与','已发布','总分','工作任务','综合素质','跨部门','等级分布'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{deptRows.map((d:any)=><tr key={d.name}><td><b>{d.name}</b></td><td>{d.forms}</td><td>{d.published}</td>{ITEMS.map(([k])=><td key={k}>{fmt(d.items[k])}</td>)}<td>{gradeText(d.grades)}</td></tr>)}</tbody></table></div>
+   <DepartmentTable rows={deptRows} key={c.cycleId}/><p className="report-note no-print">点击部门可查看该部门人员的考核结果。</p>
   </Section>
   <Section no="五" title="历史趋势（最近12个周期）">
    {trend.length>1?<div className="report-chart"><ResponsiveContainer width="100%" height={260}><LineChart data={trend} margin={{top:10,right:20,left:0,bottom:0}}><CartesianGrid strokeDasharray="3 3" stroke="#e6ece8"/><XAxis dataKey="month" tick={{fontSize:11}}/><YAxis domain={[0,100]} tick={{fontSize:11}} width={32}/><Tooltip formatter={(v:any)=>fmt(v)}/><Legend wrapperStyle={{fontSize:12}}/>{ITEMS.map(([k,l])=><Line key={k} type="monotone" dataKey={k} name={l} stroke={COLORS[k]} strokeWidth={k==='total'?3:2} dot={{r:3}} connectNulls/>)}</LineChart></ResponsiveContainer></div>:<p className="report-note">至少需要两个周期才能显示趋势。</p>}
@@ -61,3 +61,12 @@ export function PerformanceReport({data}:any){
  </section>;
 }
 function People({list,empty}:any){return list.length?<table className="people-table report-table"><thead><tr><th>姓名</th><th>部门</th><th>总分</th><th>等级</th></tr></thead><tbody>{list.map((p:any,i:number)=><tr key={i}><td><b>{p.name}</b></td><td>{p.department}</td><td>{fmt(p.total)}</td><td>{p.grade||'—'}</td></tr>)}</tbody></table>:<p className="report-note">{empty}</p>;}
+const STATUS:any={active:'进行中',published:'已发布',archived:'已归档'};
+// Department comparison: department rows first, click to show the people of that department.
+function DepartmentTable({rows}:any){
+ const [open,O]=useState<Record<string,boolean>>({});
+ return <div className="table-scroll"><table className="people-table report-table dept-groups"><thead><tr>{['部门 / 人员','参与','已发布','总分','工作任务','综合素质','跨部门','等级'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map((d:any)=>{const expanded=!!open[d.name];return <React.Fragment key={d.name}>
+  <tr className={'dept-row'+(expanded?' is-open':'')} onClick={()=>O({...open,[d.name]:!expanded})}><td><div className="dept-row-inner">{expanded?<ChevronDown size={15}/>:<ChevronRight size={15}/>}<b>{d.name}</b></div></td><td>{d.forms}</td><td>{d.published}</td>{ITEMS.map(([k])=><td key={k}><b>{fmt(d.items[k])}</b></td>)}<td>{gradeText(d.grades)}</td></tr>
+  {expanded&&d.people.map((p:any)=><tr key={p.id} className="dept-person"><td><span className="dept-person-name">{p.name}</span><small>{p.department}</small></td><td colSpan={2}><span className={'badge '+(p.status==='active'?'planned':'accepted')}><i/>{STATUS[p.status]||p.status}</span></td>{ITEMS.map(([k])=><td key={k}>{p.scores?fmt(p.scores[k]):'—'}</td>)}<td>{p.grade||'—'}</td></tr>)}
+ </React.Fragment>;})}</tbody></table></div>;
+}

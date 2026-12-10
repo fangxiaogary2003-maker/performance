@@ -89,3 +89,12 @@ test('绩效报告：全员查看看全公司，HRBP只看管辖范围，员工�
  assert.equal(view(s,person('e1'),false).reports,null);assert.equal(view(s,person('mgrR'),false).reports,null);
  const c11=company.cycles.find(c=>c.month==='2026-11');assert.equal(c11.published,0);assert.equal(c11.total.avg,null);
 });
+
+test('绩效报告：部门可展开人员明细，进行中的不显示分数，HRBP只见管辖人员',()=>{
+ const {s,person}=fixture();
+ for(const a of s.assessments.filter(a=>a.cycleId==='c10'&&a.employeeId!=='e2')){a.status='published';a.finalScore=80;a.grade='B';a.calculationSnapshot={hrbpOkr:80,quality:75,collaboration:8,finalScore:80,grade:'B'};}
+ const rd=view(s,person('ceo'),false).reports.cycles.find(c=>c.month==='2026-10').departments.find(d=>d.name==='研发中心');
+ assert.equal(rd.people.length,4);assert.equal(rd.people.find(p=>p.name==='员工二').scores,null);assert.equal(rd.people.find(p=>p.name==='员工一').scores.total,80);
+ const names=view(s,person('hrbpA'),false).reports.cycles.find(c=>c.month==='2026-10').departments.flatMap(d=>d.people.map(p=>p.name));
+ assert(!names.includes('财务一'));assert(names.includes('员工一'));
+});
