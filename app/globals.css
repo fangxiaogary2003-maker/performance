@@ -811,12 +811,6 @@ body summary{font-size:14px;color:var(--ui-ink);line-height:1.8}
 .nudge-scorers{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;margin:14px 0}.nudge-scorers div{display:grid;grid-template-columns:90px 1fr;gap:2px 10px;padding:8px 10px;border:1px solid var(--ui-line,#dce6e4);border-radius:8px}.nudge-scorers small{color:#6b7f72;grid-column:1}.nudge-scorers span{grid-column:2;grid-row:1 / span 2;align-self:center;color:#36504a}
 
 /* Performance report scope filters */
-.report-filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:12px 14px;margin:4px 0 14px;border:1px solid #dce6e4;border-radius:10px;background:#f7faf8}
-.report-filters>label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6f66}
-.report-filters>label.wide select{min-width:240px}
-.report-filters select,.report-filters input[type=text],.report-people-picker input:not([type=checkbox]){font-size:12px;padding:6px 8px;border:1px solid #d7e3dc;border-radius:6px;background:#fff}
-.report-items{display:flex;gap:10px;align-items:center;border:0;padding:0;margin:0;font-size:12px}
-.report-items legend{float:left;margin-right:6px;color:#5b6f66}
 .report-items label{display:flex;gap:4px;align-items:center;white-space:nowrap}
 .report-people-picker{position:relative;font-size:12px}
 .report-people-picker summary{cursor:pointer;padding:6px 10px;border:1px solid #d7e3dc;border-radius:6px;background:#fff;list-style:none;white-space:nowrap}
@@ -837,3 +831,26 @@ body summary{font-size:14px;color:var(--ui-ink);line-height:1.8}
 .cycle-report-panel .dept-row td{background:#f3f8f5;cursor:pointer}.cycle-report-panel .dept-row small{margin-left:10px;color:#6b7f72;font-weight:400}.row-nudge{display:inline-flex;gap:4px;align-items:center;font-size:12px;padding:4px 10px;white-space:nowrap}
 
 .update-banner{display:flex;gap:8px;align-items:center;justify-content:center;padding:8px 14px;background:#fff6df;border-bottom:1px solid #f0d58c;color:#6b4e00;font-size:13px}.update-banner button{font-size:12px;padding:4px 10px}
+
+/* Concise performance report (v0.16.20); scoped so the progress page's filter bar is untouched */
+.report-lite{padding:18px 22px 22px;display:flex;flex-direction:column;gap:14px}
+.report-lite .report-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.report-lite .report-top h3{margin:0;font-size:18px}.report-lite .report-top p{margin:4px 0 0;font-size:12px}
+.report-lite .report-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0;padding:0;border:0;background:none}
+.report-lite .report-filters select,.report-people-picker input:not([type=checkbox]){font-size:12px;padding:5px 8px;border:1px solid #d7e3dc;border-radius:6px;background:#fff;min-width:0}
+.report-lite .report-range{display:inline-flex;gap:4px;align-items:center;font-size:12px;color:#6b7f72}
+.report-lite .report-items{display:inline-flex;gap:10px;align-items:center;font-size:12px;padding:0 4px}
+.report-lite .report-items label{display:flex;gap:3px;align-items:center;white-space:nowrap}
+.report-lite .report-reset{padding:5px 8px}
+.report-lite .report-kpis{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.report-lite .report-kpis>div{padding:10px 12px}.report-lite .report-kpis b{font-size:22px}
+.report-line{margin:0;font-size:13px;color:#36504a;line-height:1.9}
+.report-line b{font-weight:600;color:#173d2d;margin:0 6px 0 14px}.report-line b:first-child{margin-left:0}
+.report-block h4{font-size:14px;margin:4px 0 8px}.report-block h4 small{font-weight:400;color:#6b7f72;margin-left:6px;font-size:12px}
+.report-more{border-top:1px solid #edf2ef;padding-top:10px}
+.report-more summary{cursor:pointer;font-size:13px;color:#36504a;font-weight:600}
+.report-more[open] summary{margin-bottom:8px}
+.report-lite .report-people-picker{margin:0;padding:0;border:0;background:none;box-shadow:none}
+.report-lite .report-filters select,.report-lite .report-people-picker summary,.report-lite .report-reset{height:32px;box-sizing:border-box;line-height:20px}
+.report-lite .report-people-picker summary{display:flex;align-items:center;padding:0 10px;font-size:12px}
+.report-lite .report-more{margin:0;padding:10px 0 0;border:0;border-top:1px solid #edf2ef;background:none;box-shadow:none}

@@ -1,10 +1,10 @@
 'use client';
 import React,{useMemo,useState} from 'react';
-import {ResponsiveContainer,LineChart,Line,BarChart,Bar,XAxis,YAxis,CartesianGrid,Tooltip,Legend} from 'recharts';
+import {ResponsiveContainer,LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip,Legend} from 'recharts';
 import {Printer,ChevronRight,ChevronDown,RotateCcw} from 'lucide-react';
 import {buildReport,departmentOptions,deptKey,REPORT_ITEMS,DEPT_LEVELS} from '../lib/performance-report.mjs';
 // Performance report with a chosen scope: department level, employees, month range and assessment items.
-// 一 总体概况 · 二 考核项目 · 三 分数段与等级分布 · 四 部门对比 · 五 趋势 · 六 重点关注 · 七 人员明细 · 八 统计说明
+// Layout: filters · key figures · score bands / grades / highlights in two lines · department table · trend (2+ months) · collapsible details and notes.
 const COLORS:any={total:'#1f6f50',work:'#2f6fb5',quality:'#c27c1a',collaboration:'#8a4fb3',prev:'#b9c7bf'};
 const monthLabel=(m:string)=>m?`${m.slice(0,4)}年${Number(m.slice(5))}月`:'—';
 const rangeLabel=(ms:string[])=>!ms.length?'—':ms.length===1?monthLabel(ms[0]):monthLabel(ms[0])+' — '+monthLabel(ms.at(-1)!);
@@ -12,10 +12,8 @@ const fmt=(v:any)=>v===null||v===undefined?'—':Number(v).toFixed(Number.isInte
 const pct=(a:number,b:number)=>b?Math.round(a*1000/b)/10+'%':'—';
 const delta=(a:any,b:any)=>a===null||b===null||a===undefined||b===undefined?null:Math.round((a-b)*10)/10;
 function Delta({v}:{v:number|null}){if(v===null)return <small className="subtle">—</small>;return <small className={v>0?'delta up':v<0?'delta down':'delta'}>{v>0?'+':''}{v}</small>;}
-function Section({no,title,children}:any){return <section className="report-section"><h4><span>{no}</span>{title}</h4>{children}</section>;}
 const gradeText=(g:any)=>Object.keys(g||{}).length?Object.entries(g).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>`${k} ${v}`).join(' · '):'—';
 const STATUS:any={active:'进行中',published:'已发布',archived:'已归档'};
-const NO=['一','二','三','四','五','六','七','八'];
 export function PerformanceReport({data}:any){
  const rep=data.reports,cycles:any[]=rep?.cycles||[];
  const latest=[...cycles].reverse().find(c=>c.records.some((r:any)=>r.status!=='active'))||cycles.at(-1);
@@ -33,58 +31,33 @@ export function PerformanceReport({data}:any){
  const reset=()=>{Fr(latest?.month||'');To(latest?.month||'');Lv(0);D('');E([]);I(REPORT_ITEMS.map(([k])=>k));W('');};
  const deptRows=r.departments.filter((d:any)=>d.forms>0),subName=(DEPT_LEVELS[r.subLevel]||[0,'下级部门'])[1];
  const q=who.trim().toLowerCase(),visiblePeople=people.filter(p=>!q||(p.name+' '+p.dept).toLowerCase().includes(q));
- let n=0;const no=()=>NO[n++];
- return <section className="panel report-panel">
-  <div className="panel-heading report-heading"><div><h3>绩效报告 · {rangeLabel(r.months)}</h3><p className="subtle">范围：{scopeText} · 考核项目：{shown.map(([,l])=>l).join('、')||'未选择'}{r.due?' · 考核截止 '+r.due:''} · 生成于 {new Date().toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}</p></div>
-   <div className="report-actions no-print"><button onClick={()=>window.print()}><Printer size={14}/>打印 / 导出PDF</button></div></div>
+ const bandText=r.bands.filter((b:any)=>b.count).map((b:any)=>b.label+' '+b.count+' 人次').join(' · ')||'—';
+ const multi=r.months.length>1;
+ return <section className="panel report-panel report-lite">
+  <div className="report-top"><div><h3>绩效报告 · {rangeLabel(r.months)}</h3><p className="subtle">{scopeText}</p></div>
+   <button className="no-print" onClick={()=>window.print()}><Printer size={14}/>打印 / 导出PDF</button></div>
   <div className="report-filters no-print">
-   <label>部门层级<select aria-label="部门层级" value={level} onChange={e=>{Lv(Number(e.target.value));D('');E([]);}}>{DEPT_LEVELS.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
-   {level>0&&<label className="wide">部门<select aria-label="选择部门" value={activeDept} onChange={e=>{D(e.target.value);E([]);}}><option value="">全部{DEPT_LEVELS[level][1]}（{deptOptions.length}）</option>{deptOptions.map(d=><option key={d} value={d}>{d}</option>)}</select></label>}
-   <label>开始月份<select aria-label="开始月份" value={from} onChange={e=>Fr(e.target.value)}>{months.map(m=><option key={m} value={m}>{monthLabel(m)}</option>)}</select></label>
-   <label>结束月份<select aria-label="结束月份" value={to} onChange={e=>To(e.target.value)}>{months.map(m=><option key={m} value={m}>{monthLabel(m)}</option>)}</select></label>
-   <details className="report-people-picker"><summary>员工：{chosen.length?'已选 '+chosen.length+' 人':'全部员工（'+people.length+'）'}</summary><div><input placeholder="搜索姓名或部门" value={who} onChange={e=>W(e.target.value)}/><div className="report-people-actions"><button type="button" onClick={()=>E([])}>全部员工</button><button type="button" onClick={()=>E([...new Set([...chosen,...visiblePeople.map(p=>p.id)])])}>选中当前列表</button></div><div className="report-people-list">{visiblePeople.map(p=><label key={p.id}><input type="checkbox" checked={chosen.includes(p.id)} onChange={e=>E(e.target.checked?[...chosen,p.id]:chosen.filter(id=>id!==p.id))}/>{p.name}<small>{p.dept}</small></label>)}{!visiblePeople.length&&<p className="subtle">没有匹配的员工</p>}</div></div></details>
-   <fieldset className="report-items"><legend>考核项目</legend>{REPORT_ITEMS.map(([k,l])=><label key={k}><input type="checkbox" checked={items.includes(k)} onChange={e=>I(e.target.checked?REPORT_ITEMS.map(([x])=>x).filter(x=>x===k||items.includes(x)):items.filter(x=>x!==k))}/>{l}</label>)}</fieldset>
-   <button type="button" className="report-reset" onClick={reset}><RotateCcw size={13}/>重置</button>
+   <select aria-label="部门层级" value={level} onChange={e=>{Lv(Number(e.target.value));D('');E([]);}}>{DEPT_LEVELS.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
+   {level>0&&<select aria-label="选择部门" value={activeDept} onChange={e=>{D(e.target.value);E([]);}}><option value="">全部{DEPT_LEVELS[level][1]}</option>{deptOptions.map(d=><option key={d} value={d}>{d}</option>)}</select>}
+   <span className="report-range"><select aria-label="开始月份" value={from} onChange={e=>Fr(e.target.value)}>{months.map(m=><option key={m} value={m}>{monthLabel(m)}</option>)}</select>至<select aria-label="结束月份" value={to} onChange={e=>To(e.target.value)}>{months.map(m=><option key={m} value={m}>{monthLabel(m)}</option>)}</select></span>
+   <details className="report-people-picker"><summary>{chosen.length?'已选 '+chosen.length+' 名员工':'全部员工'}</summary><div><input placeholder="搜索姓名或部门" value={who} onChange={e=>W(e.target.value)}/><div className="report-people-actions"><button type="button" onClick={()=>E([])}>全部员工</button><button type="button" onClick={()=>E([...new Set([...chosen,...visiblePeople.map(p=>p.id)])])}>选中当前列表</button></div><div className="report-people-list">{visiblePeople.map(p=><label key={p.id}><input type="checkbox" checked={chosen.includes(p.id)} onChange={e=>E(e.target.checked?[...chosen,p.id]:chosen.filter(id=>id!==p.id))}/>{p.name}<small>{p.dept}</small></label>)}{!visiblePeople.length&&<p className="subtle">没有匹配的员工</p>}</div></div></details>
+   <span className="report-items">{REPORT_ITEMS.map(([k,l])=><label key={k}><input type="checkbox" checked={items.includes(k)} onChange={e=>I(e.target.checked?REPORT_ITEMS.map(([x])=>x).filter(x=>x===k||items.includes(x)):items.filter(x=>x!==k))}/>{l.replace('得分','')}</label>)}</span>
+   <button type="button" className="report-reset" title="恢复默认筛选" onClick={reset}><RotateCcw size={13}/></button>
   </div>
+  <div className="report-kpis">
+   <div><small>参与 / 已发布</small><b>{r.people}</b><span>已发布 {r.published}{multi?' 人次':' 人'} · {pct(r.published,r.forms)}</span></div>
+   {shown.map(([k,l])=>{const v=k==='total'?r.total.avg:r.items[k],p=k==='total'?r.prev?.total?.avg:r.prev?.items?.[k];return <div key={k}><small>{l}均值</small><b>{fmt(v)}</b><span>较前一期 <Delta v={delta(v,p)}/></span></div>;})}
+  </div>
+  {!r.published&&<p className="report-note">所选范围内尚无已发布的结果。</p>}
+  {showTotal&&r.published>0&&<p className="report-line"><b>分数段</b>{bandText}<b>等级</b>{gradeText(r.grades)}{r.total.scored>0&&<><b>中位数</b>{fmt(r.total.median)}（最高 {fmt(r.total.max)} · 最低 {fmt(r.total.min)}）</>}</p>}
+  {showTotal&&(r.top.length>0||r.attention.length>0)&&<p className="report-line"><b>高绩效</b>{r.top.length?r.top.map((p:any)=>p.name+' '+fmt(p.scores.total)+(multi?'（'+Number(p.month.slice(5))+'月）':'')).join('、'):'—'}<b>需关注（&lt;70）</b>{r.attention.length?r.attention.map((p:any)=>p.name+' '+fmt(p.scores.total)+(multi?'（'+Number(p.month.slice(5))+'月）':'')).join('、'):'无'}</p>}
+  {shown.length>0&&deptRows.length>0&&<div className="report-block"><h4>部门对比 <small>{r.subLevel<=3?subName:'下级部门'} · 点击部门查看人员</small></h4><DepartmentTable rows={deptRows} items={shown} multi={multi} key={r.months.join()+activeDept+level}/></div>}
+  {shown.length>0&&r.trend.length>1&&<div className="report-block"><h4>趋势</h4><div className="report-chart"><ResponsiveContainer width="100%" height={220}><LineChart data={r.trend.slice(-24).map((x:any)=>({...x,month:monthLabel(x.month)}))} margin={{top:10,right:20,left:0,bottom:0}}><CartesianGrid strokeDasharray="3 3" stroke="#e6ece8"/><XAxis dataKey="month" tick={{fontSize:11}}/><YAxis domain={[0,100]} tick={{fontSize:11}} width={32}/><Tooltip formatter={(v:any)=>fmt(v)}/><Legend wrapperStyle={{fontSize:12}}/>{shown.map(([k,l])=><Line key={k} type="monotone" dataKey={k} name={l} stroke={COLORS[k]} strokeWidth={k==='total'?3:2} dot={{r:3}} connectNulls/>)}</LineChart></ResponsiveContainer></div></div>}
+  {shown.length>0&&<details className="report-block report-more"><summary>人员明细（{r.records.length} 条）</summary><div className="table-scroll report-detail"><table className="people-table report-table"><thead><tr><th>姓名</th><th>部门</th>{multi&&<th>月份</th>}<th>状态</th>{shown.map(([k,l])=><th key={k}>{l}</th>)}<th>等级</th></tr></thead><tbody>{r.records.map((x:any)=><tr key={x.id}><td><b>{x.name}</b></td><td><small>{x.department}</small></td>{multi&&<td>{monthLabel(x.month)}</td>}<td>{STATUS[x.status]||x.status}</td>{shown.map(([k])=><td key={k}>{x.scores?fmt(x.scores[k]):'—'}</td>)}<td>{x.grade||'—'}</td></tr>)}{!r.records.length&&<tr><td colSpan={5+shown.length} className="subtle">所选范围内没有考核记录</td></tr>}</tbody></table></div></details>}
   {!shown.length&&<p className="report-note">请至少选择一个考核项目。</p>}
-  <Section no={no()} title="总体概况">
-   <div className="report-kpis">
-    <div><small>参与考核</small><b>{r.people}</b><span>人{r.months.length>1?' · 考核单 '+r.forms+' 张':''}</span></div>
-    <div><small>已发布结果</small><b>{r.published}</b><span>发布率 {pct(r.published,r.forms)}</span></div>
-    <div><small>进行中</small><b>{r.inProgress}</b><span>{r.excluded!==null?'本期不考核 '+r.excluded+' 人':'按所选范围统计'}</span></div>
-    {showTotal&&<div><small>平均总分</small><b>{fmt(r.total.avg)}</b><span>较前一期 <Delta v={delta(r.total.avg,r.prev?.total?.avg)}/></span></div>}
-    {showTotal&&<div><small>中位数</small><b>{fmt(r.total.median)}</b><span>最高 {fmt(r.total.max)} · 最低 {fmt(r.total.min)}</span></div>}
-    {shown.filter(([k])=>k!=='total').map(([k,l])=><div key={k}><small>{l}均值</small><b>{fmt(r.items[k])}</b><span>较前一期 <Delta v={delta(r.items[k],r.prev?.items?.[k])}/></span></div>)}
-   </div>
-   {!r.published&&<p className="report-note">所选范围内尚无已发布的结果，评分类统计将在结果发布后显示。</p>}
-  </Section>
-  {shown.length>0&&<Section no={no()} title={'考核项目（百分制均值，与前一期'+(r.prevMonths.length?'：'+rangeLabel(r.prevMonths):'')+'对比）'}>
-   <div className="report-grid"><div className="report-chart"><ResponsiveContainer width="100%" height={240}><BarChart data={shown.map(([k,l])=>({name:l,本期:r.items[k],前一期:r.prev?.items?.[k]??null}))} margin={{top:10,right:10,left:0,bottom:0}}><CartesianGrid strokeDasharray="3 3" stroke="#e6ece8"/><XAxis dataKey="name" tick={{fontSize:11}}/><YAxis domain={[0,100]} tick={{fontSize:11}} width={32}/><Tooltip formatter={(v:any)=>fmt(v)}/><Legend wrapperStyle={{fontSize:12}}/>{r.prev&&<Bar dataKey="前一期" fill={COLORS.prev} radius={[3,3,0,0]}/>}<Bar dataKey="本期" fill={COLORS.total} radius={[3,3,0,0]}/></BarChart></ResponsiveContainer></div>
-    <table className="people-table report-table"><thead><tr><th>考核项目</th><th>本期均值</th><th>前一期均值</th><th>变化</th></tr></thead><tbody>{shown.map(([k,l])=><tr key={k}><td>{l}</td><td><b>{fmt(r.items[k])}</b></td><td>{fmt(r.prev?.items?.[k])}</td><td><Delta v={delta(r.items[k],r.prev?.items?.[k])}/></td></tr>)}</tbody></table></div>
-  </Section>}
-  {showTotal&&<Section no={no()} title="分数段与等级分布（总分）">
-   <div className="report-grid"><div className="report-chart"><ResponsiveContainer width="100%" height={220}><BarChart data={r.bands} margin={{top:10,right:10,left:0,bottom:0}}><CartesianGrid strokeDasharray="3 3" stroke="#e6ece8"/><XAxis dataKey="label" tick={{fontSize:11}}/><YAxis allowDecimals={false} tick={{fontSize:11}} width={28}/><Tooltip/><Bar dataKey="count" name="人次" fill={COLORS.work} radius={[3,3,0,0]}/></BarChart></ResponsiveContainer></div>
-    <table className="people-table report-table"><thead><tr><th>等级</th><th>人次</th><th>占比</th></tr></thead><tbody>{Object.keys(r.grades).length?Object.entries(r.grades).sort(([a],[b])=>a.localeCompare(b)).map(([g,c]:any)=><tr key={g}><td><b>{g}</b></td><td>{c}</td><td>{pct(c,r.published)}</td></tr>):<tr><td colSpan={3} className="subtle">暂无等级数据（仅分项展示的月份不评定总体等级）</td></tr>}</tbody></table></div>
-  </Section>}
-  {shown.length>0&&<Section no={no()} title={'部门对比（'+(r.subLevel<=3?subName:'下级部门')+'）'}>
-   {deptRows.length>1&&<div className="report-chart"><ResponsiveContainer width="100%" height={240}><BarChart data={deptRows.map((d:any)=>({name:d.name,...d.items}))} margin={{top:10,right:10,left:0,bottom:0}}><CartesianGrid strokeDasharray="3 3" stroke="#e6ece8"/><XAxis dataKey="name" tick={{fontSize:11}} interval={0}/><YAxis domain={[0,100]} tick={{fontSize:11}} width={32}/><Tooltip formatter={(v:any)=>fmt(v)}/><Legend wrapperStyle={{fontSize:12}}/>{shown.filter(([k])=>deptRows.some((d:any)=>d.items[k]!==null)).map(([k,l])=><Bar key={k} dataKey={k} name={l} fill={COLORS[k]} radius={[3,3,0,0]}/>)}</BarChart></ResponsiveContainer></div>}
-   <DepartmentTable rows={deptRows} items={shown} multi={r.months.length>1} key={r.months.join()+activeDept+level}/><p className="report-note no-print">点击部门可查看该部门人员的考核结果。</p>
-  </Section>}
-  {shown.length>0&&<Section no={no()} title="趋势（所选时间段，最多显示最近24个月）">
-   {r.trend.length>1?<div className="report-chart"><ResponsiveContainer width="100%" height={260}><LineChart data={r.trend.slice(-24).map((x:any)=>({...x,month:monthLabel(x.month)}))} margin={{top:10,right:20,left:0,bottom:0}}><CartesianGrid strokeDasharray="3 3" stroke="#e6ece8"/><XAxis dataKey="month" tick={{fontSize:11}}/><YAxis domain={[0,100]} tick={{fontSize:11}} width={32}/><Tooltip formatter={(v:any)=>fmt(v)}/><Legend wrapperStyle={{fontSize:12}}/>{shown.map(([k,l])=><Line key={k} type="monotone" dataKey={k} name={l} stroke={COLORS[k]} strokeWidth={k==='total'?3:2} dot={{r:3}} connectNulls/>)}</LineChart></ResponsiveContainer></div>:<p className="report-note">选择两个及以上月份可显示趋势。</p>}
-  </Section>}
-  {showTotal&&<Section no={no()} title="重点关注（按总分）">
-   <div className="report-grid"><div><h5>高绩效（总分前5）</h5><People list={r.top} multi={!single} empty="暂无"/></div><div><h5>需关注（总分低于70分）</h5><People list={r.attention} multi={!single} empty="所选范围内没有总分低于70分的人员"/></div></div>
-  </Section>}
-  {shown.length>0&&<Section no={no()} title={'人员明细（'+r.records.length+' 条）'}>
-   <div className="table-scroll report-detail"><table className="people-table report-table"><thead><tr><th>姓名</th><th>部门</th>{!single&&<th>月份</th>}<th>状态</th>{shown.map(([k,l])=><th key={k}>{l}</th>)}<th>等级</th></tr></thead><tbody>{r.records.map((x:any)=><tr key={x.id}><td><b>{x.name}</b></td><td><small>{x.department}</small></td>{!single&&<td>{monthLabel(x.month)}</td>}<td><span className={'badge '+(x.status==='active'?'planned':'accepted')}><i/>{STATUS[x.status]||x.status}</span></td>{shown.map(([k])=><td key={k}>{x.scores?fmt(x.scores[k]):'—'}</td>)}<td>{x.grade||'—'}</td></tr>)}{!r.records.length&&<tr><td colSpan={5+shown.length} className="subtle">所选范围内没有考核记录</td></tr>}</tbody></table></div>
-  </Section>}
-  <Section no={no()} title="统计说明">
-   <ul className="report-notes"><li>统计范围：{scopeText}；时间：{rangeLabel(r.months)}。{rep.scope==='company'?'':'仅含你作为HRBP负责、或有权查看的人员。'}“参与考核”为所选范围内生成考核单的员工，多个月份时同一员工按一人计、考核单按张计。</li><li>分数取自发布时冻结的计算结果，不重新计算；进行中的考核单只计入进度。多个月份的均值按每张已发布考核单平均。</li><li>各项均换算为百分制：工作任务得分为HRBP录入分或OKR×10，跨部门得分为10分制×10；本月关闭的项目或仅分项展示的月份不计入总分统计。</li><li>部门按考核单生成时员工所在部门归类；“前一期”为紧接所选时间段之前、相同月数的时间段。</li></ul>
-  </Section>
+  <details className="report-block report-more"><summary>统计说明</summary><ul className="report-notes"><li>{rep.scope==='company'?'范围为全公司。':'仅含你作为HRBP负责、或有权查看的人员。'}分数取自发布时冻结的结果，进行中的考核单只计入进度；多个月份时人数按人去重，均值按每张已发布考核单平均。</li><li>各项均为百分制：工作任务为HRBP录入分或OKR×10，跨部门为10分制×10；关闭的项目或仅分项展示的月份不计入总分。</li><li>部门按考核单生成时的部门归类；“前一期”为紧接所选时间段之前、相同月数的时间段{r.prevMonths.length?'（'+rangeLabel(r.prevMonths)+'）':''}{r.excluded?'；本期不考核 '+r.excluded+' 人不计入':''}。</li></ul></details>
  </section>;
 }
-function People({list,empty,multi}:any){return list.length?<table className="people-table report-table"><thead><tr><th>姓名</th><th>部门</th>{multi&&<th>月份</th>}<th>总分</th><th>等级</th></tr></thead><tbody>{list.map((p:any)=><tr key={p.id}><td><b>{p.name}</b></td><td>{p.department}</td>{multi&&<td>{monthLabel(p.month)}</td>}<td>{fmt(p.scores.total)}</td><td>{p.grade||'—'}</td></tr>)}</tbody></table>:<p className="report-note">{empty}</p>;}
 // Department comparison: department rows first, click to show the people of that department.
 function DepartmentTable({rows,items,multi}:any){
  const [open,O]=useState<Record<string,boolean>>({});
