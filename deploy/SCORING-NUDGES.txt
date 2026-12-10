@@ -14,3 +14,12 @@ v0.16.12 考核进度与汇总：一键催办跨部门评分、一键催办综�
 
 实现：lib/manual-nudges.mjs（scoringNudgePlan）、lib/app-events.mjs（manual_nudge_collab / manual_nudge_quality）、local/application-messaging.mjs、lib/performance.mjs（cycle-reports/nudge 的 target 参数）、app/manual-nudge-button.tsx、app/cycle-report-panel.tsx。
 回退：git 分支 backup/before-scoring-nudges-20261210。无数据结构变更。
+
+v0.16.17 考核进度按部门/人员呈现；HRBP 可单独催办管辖员工
+- 考核进度与汇总的进度表先按部门分组（显示人数与未完成人数，可点击收起），组内按人员列出，未完成的排在前面。
+- 每个未完成员工行有“催办”：先预览，列出该员工当前环节的责任人（员工本人 / 直属上级 / HRBP / 跨部门评分人）及待完成环节，
+  确认后给每位责任人各发一张飞书个人卡片；你本人负责的环节、未绑定飞书、推送关闭、未到正式启用日期、30 分钟内已催办的不发送。
+  发送前再次核对，已完成的不再发送。审计记录“单独催办员工考核流程”。
+- HRBP（非管理员）现在也能看到“考核进度与汇总”，只包含自己作为 HRBP 负责的员工，可导出这部分进度；不显示全员一键催办、刷新和月度汇总版本。
+- 管理员的页面、一键催办和汇总下载不变。
+- 回退：git 分支 backup/before-person-nudge-20261210。无数据结构变更。

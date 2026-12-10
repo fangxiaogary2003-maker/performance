@@ -833,3 +833,5 @@ body summary{font-size:14px;color:var(--ui-ink);line-height:1.8}
 @media print{.report-detail{max-height:none;overflow:visible}}
 
 .publish-mail-alt{display:block;margin-top:4px;color:#6b7f72;font-size:12px}.publish-mail-alt a,.publish-mail-bar span>a{color:inherit;text-decoration:underline}
+
+.cycle-report-panel .dept-row td{background:#f3f8f5;cursor:pointer}.cycle-report-panel .dept-row small{margin-left:10px;color:#6b7f72;font-weight:400}.row-nudge{display:inline-flex;gap:4px;align-items:center;font-size:12px;padding:4px 10px;white-space:nowrap}

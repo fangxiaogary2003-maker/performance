@@ -1,4 +1,4 @@
-import {manualNudgePlan,scoringNudgePlan} from '../lib/manual-nudges.mjs';
+import {manualNudgePlan,scoringNudgePlan,personNudgePlan} from '../lib/manual-nudges.mjs';
 import {pilotManager,workspaceMessageBase,authorizePilot} from '../lib/pilot-workspace.mjs';
 import {managerQualityEvents,hrbpQualityEvents} from '../lib/quality-review.mjs';
 import {createHash,randomUUID} from 'node:crypto';
@@ -64,6 +64,7 @@ export function applicationMessaging(sql,{env,client,base,appId,demo=false,clock
  function kick(key='company'){setImmediate(()=>flush(key).catch(()=>{}));}
  async function test(u,key='company'){ensure(!demo,'演示环境不发送真实消息',409);ensure(u.feishuOpenId,'请先绑定当前管理员飞书账号',409);const recent=sql.prepare("SELECT created_at FROM app_message_outbox WHERE kind='test' ORDER BY created_at DESC LIMIT 1").get();ensure(!recent||clock().getTime()-Date.parse(recent.created_at)>60000,'每分钟最多发送一次测试卡片',429);const {state:s}=await readStore(env.DB,key,false),id='test:'+randomUUID();enqueue(s,{id,kind:'test',recipientId:u.id},key);await flush(key);return receipt(id);}
  function retry(id,confirmed=false){const r=sql.prepare('SELECT * FROM app_message_outbox WHERE id=?').get(id);ensure(r&&['blocked','unknown'].includes(r.status),'记录不可重试',409);ensure(r.status!=='unknown'||confirmed,'请先确认收件人尚未收到，避免重复提醒',409);sql.prepare("UPDATE app_message_outbox SET status='queued',error_code=NULL,first_attempt_at=NULL,next_attempt_at=NULL WHERE id=?").run(id);kick(r.workspace_id);}
+ function personPlan(s,u,cycleId,assessmentId,key='company'){const rows=sql.prepare("SELECT kind,recipient_id,created_at,payload FROM app_message_outbox WHERE workspace_id=? AND kind='manual_nudge_person'").all(key);return personNudgePlan(s,u,cycleId,assessmentId,key,config(),rows,clock());}
  function nudgePlan(s,u,cycleId,key='company',target='submission'){const rows=sql.prepare("SELECT kind,recipient_id,created_at,payload FROM app_message_outbox WHERE workspace_id=? AND kind LIKE 'manual_nudge%'").all(key);return target&&target!=='submission'?scoringNudgePlan(s,u,cycleId,key,config(),rows,clock(),target):manualNudgePlan(s,u,cycleId,key,config(),rows.filter(r=>r.kind==='manual_nudge'),clock());}
- return {nudgePlan,status,save,check,directoryPreview,applyDirectory,prepareSubmission,flush,kick,test,retry,decorate,receipt,reports};
+ return {nudgePlan,personPlan,status,save,check,directoryPreview,applyDirectory,prepareSubmission,flush,kick,test,retry,decorate,receipt,reports};
 }
