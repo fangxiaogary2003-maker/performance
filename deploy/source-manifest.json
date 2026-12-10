@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.5",
+  "application_version": "0.16.6",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
   "tests_passed": 415,
   "frontend_sha256": {
     "selfhost/public/app.css": "78fb13e5176816d4db79ee57b55c3a139239798eed81a5b99c52b661c6035065",
-    "selfhost/public/app.js": "bf23cf6caa8e8bfc0134d46ad539c664c9d59748e08fa9edf80390a06df599d4",
+    "selfhost/public/app.js": "533468b25c41033e21846cda875f888619fe43edf812cd7345c8fa01a22a0f65",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-remove-calendar-confirm",
-  "change_scope": "remove_calendar_confirmation_gate",
-  "backup_source_commit": "d9127179d123329e95ebfba7043e4ea138c85ff8",
-  "backup_branch": "backup/before-remove-calendar-20261210",
+  "ui_revision": "2026-12-10-publish-month",
+  "change_scope": "publish_page_follows_header_month",
+  "backup_source_commit": "1e66e3b0ebb3c72e9f3a29a6cff8019daaba0004",
+  "backup_branch": "backup/before-publish-month-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

@@ -77,7 +77,7 @@ export default function Workspace(){
  {page==='overview'&&<PerformanceWorkbench data={d} cycleId={cycle} access={access} onTeam={(id:string)=>{if(!leaveMonthlyForm())return;P(workspaceEntry(access,'team'));Team(id);Mobile(false);setTimeout(()=>document.querySelector('.team-detail')?.scrollIntoView({block:'start'}),60);}} onGo={go} onMonthlyReview={(id:string)=>MR(id)}/>}
  {page==='report'&&<PerformanceReport data={d}/>}
  {page==='org'&&<OrgStructurePanel data={d} onAction={act} busy={busy}/>}
- {page==='publish'&&<ResultPublishing data={d} headers={headers} onRefresh={load} notify={T}/>}
+ {page==='publish'&&<ResultPublishing key={cycle} data={d} cycleId={cycle} headers={headers} onRefresh={load} notify={T}/>}
 {page==='assign'&&<MonthlyCollaborationAssignments key={cycle} data={d} cycleId={cycle} onAction={act} busy={busy}/>}
  {page==='review'&&<section className="panel"><div className="panel-heading"><h3>待我月度跨部门评分 <span>{monthlyRatings.length} 人</span></h3></div>{monthlyRatings.length?monthlyRatings.map((a:any)=><div className="employee-task" key={a.id}><div><b>{a.employeeName}</b><p>{a.department} · 对整月协作表现填写五项评价</p></div><button className="primary" onClick={()=>MR(a.id)}>开始评分<ArrowRight size={15}/></button></div>):<div className="empty"><b>当前没有待处理的月度跨部门评分</b></div>}</section>}
  {page==='mine'&&own&&<section className="panel monthly-form">{own.collaborationMode==='monthly'?<MonthlyAssessmentForm data={d} a={own} mode="employee" onAction={act} onFile={fileDown} busy={busy}/>:<AssessmentSections key={own.id+'-'+d.revision} data={d} a={own} onAction={act} busy={busy}/>}</section>}

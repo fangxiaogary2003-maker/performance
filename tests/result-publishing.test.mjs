@@ -70,6 +70,6 @@ test('飞书同步写入员工邮箱：企业邮箱优先，飞书未返回时�
 test('发布不再需要确认工作日历：未确认日历的月份评分齐全即可发布，进度里也不再出现日历待确认',async()=>{
  const {publishBlockers}=await import('../lib/performance.mjs');
  const s={cycles:[{id:'c1',month:'2026-11',calendarConfirmed:false,ruleId:null}],rules:[],tasks:[]};
- const blockers=publishBlockers(s,{id:'a1',cycleId:'c1'});assert(!blockers.some(x=>x.includes('日历')));assert.deepEqual(blockers,['评分制度尚未确认，不能发布']);
+ const blockers=publishBlockers(s,{id:'a1',cycleId:'c1'});assert(!blockers.some(x=>x.includes('日历')));assert.deepEqual(blockers,['本月尚未绑定绩效方案，请在“方案管理”中为该月选择已批准方案']);
  const fs=await import('node:fs');assert(!fs.readFileSync(new URL('../lib/cycle-progress.mjs',import.meta.url),'utf8').includes('工作日历尚未确认'));
 });

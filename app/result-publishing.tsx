@@ -24,16 +24,17 @@ export function MailAuthorization({mail,onTest,testing}:any){
  return <div className="publish-mail-bar is-warn"><AlertCircle size={16}/><span>发送结果邮件前，需要先授权以你的飞书邮箱发信（授权约 2 小时有效，不保存密码）。</span><a className="primary" href={appPath('/auth/mail?return_to='+encodeURIComponent(back))}><Mail size={14}/>授权飞书邮箱</a></div>;
 }
 
-export function ResultPublishing({data,headers,onRefresh,notify}:any){
+export function ResultPublishing({data,headers,onRefresh,notify,cycleId}:any){
  const cycles=data.publishing?.cycles||[];
- const [cycleId,C]=useState(cycles[0]?.cycleId||''),[picked,P]=useState<Record<string,boolean>>({}),[sendMail,M]=useState(true),[busy,B]=useState(false),[last,L]=useState<any>(null),[filter,F]=useState('all'),admin=data.user.roles.includes('admin'),anyDirect=cycles.some((c:any)=>c.rows.some((r:any)=>r.direct)),[scope,Sc]=useState(admin&&!anyDirect?'all':'direct');
- const raw=cycles.find((c:any)=>c.cycleId===cycleId)||cycles[0];
+ const [picked,P]=useState<Record<string,boolean>>({}),[sendMail,M]=useState(true),[busy,B]=useState(false),[last,L]=useState<any>(null),[filter,F]=useState('all'),admin=data.user.roles.includes('admin'),anyDirect=cycles.some((c:any)=>c.rows.some((r:any)=>r.direct)),[scope,Sc]=useState(admin&&!anyDirect?'all':'direct');
+ // Follows the month chosen in the page header (same as the workbench), so the month and its bound scheme always match.
+ const raw=cycleId?cycles.find((c:any)=>c.cycleId===cycleId):cycles[0],monthName=data.cycles?.find((c:any)=>c.id===cycleId)?.month||'';
  const cycle=raw&&(admin&&scope==='direct'?{...raw,rows:raw.rows.filter((r:any)=>r.direct)}:raw);
  const sum=publishSummary(cycle),mail=data.resultMail||{mode:'off'};
  const rows=useMemo(()=>(cycle?.rows||[]).filter((r:any)=>filter==='all'||(filter==='ready'?r.ready:filter==='blocked'?r.status==='active'&&!r.ready:r.status!=='active')),[cycle,filter]);
  const chosen=(cycle?.rows||[]).filter((r:any)=>picked[r.id]&&r.ready);
  const noEmail=chosen.filter((r:any)=>!r.email).length;
- if(!raw)return <section className="panel"><div className="setting-bottom"><p>当前没有你可以发布的考核结果。</p></div></section>;
+ if(!raw)return <section className="panel"><div className="setting-bottom"><p>{monthName?monthName+' 没有你可以发布的考核结果。可在右上角“考核工作月份”切换月份。':'当前没有你可以发布的考核结果。'}</p></div></section>;
  async function call(path:string,ids:string[]){
   B(true);try{const r=await fetch(appPath('/api/'+path),{method:'POST',headers:headers(),body:JSON.stringify({ids,sendMail,revision:data.revision})}),x=await r.json();if(!r.ok)throw Error(x.error);
    L(x);P({});await onRefresh();const ok=x.outcome.filter((o:any)=>o.ok).length,sent=x.mail.filter((m:any)=>m.status==='sent').length;
@@ -56,8 +57,8 @@ export function ResultPublishing({data,headers,onRefresh,notify}:any){
  const resend=(cycle.rows||[]).filter((r:any)=>r.status!=='active'&&r.email&&r.mail?.status!=='sent');
  return <div className="publish-page">
   <section className="panel">
-   <div className="panel-heading"><h3>发布考核结果 <span>{cycle.month} 工作月份</span></h3>
-    {cycles.length>1&&<select value={cycle.cycleId} onChange={e=>{C(e.target.value);P({});L(null);}}>{cycles.map((c:any)=><option key={c.cycleId} value={c.cycleId}>{c.month}</option>)}</select>}</div>
+   <div className="panel-heading"><h3>发布考核结果 <span>{cycle.month} 工作月份（右上角切换）</span></h3>
+</div>
    {admin&&<div className="publish-scope"><button className={scope==='direct'?'is-active':''} onClick={()=>{Sc('direct');P({});}}>我的直属下属</button><button className={scope==='all'?'is-active':''} onClick={()=>{Sc('all');P({});}}>全部人员（管理员）</button></div>}
    <p className="workbench-note">{admin?(scope==='direct'?'当前只显示你的直属下属。':'管理员可发布全部人员，用于上级无法发布等情况。'):'只列出你的直属下属。'}评分全部完成后才可发布；发布时系统按已确认的评分规则计算总分与等级并冻结。</p>
    <div className="publish-stats">
