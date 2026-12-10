@@ -874,3 +874,6 @@ details.hint>div .setting-row{padding:12px 0}
 .return-history{margin-top:12px;border-top:1px solid #e6eeeb;padding-top:8px;font-size:12px;color:#55706a}
 .return-history p{margin:4px 0}.return-history span{color:#8aa09a;margin-right:6px}
 .progress-steps{display:flex;flex-direction:column;gap:2px}.progress-steps span{font-size:12px}
+.row-return{margin-left:6px}
+.return-dialog{width:600px}
+.score-return .primary{margin-top:4px}

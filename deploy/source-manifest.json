@@ -1,15 +1,15 @@
 {
-  "application_version": "0.16.23",
+  "application_version": "0.16.24",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
   "tests_passed": 427,
   "frontend_sha256": {
-    "selfhost/public/app.css": "d85378be2753609a80a981078de6e1e8b901c7a900fc3850174f37540d87ac59",
-    "selfhost/public/app.js": "2cfb29daa8597770d990fe6ff8afd42be1cbd816ea5066a6ee5beb4baf116a02",
+    "selfhost/public/app.css": "1f7ff39b41269861ae51ac5b71635fc2f45341918ef0961232524675c2afb5d1",
+    "selfhost/public/app.js": "00eb7e2031f6b4f9eebe11f925b170eda0edd9e762fb0d04fe40166ee9fb38cd",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-10-score-return",
-  "change_scope": "progress_columns_and_hrbp_score_return",
-  "backup_source_commit": "db7ef8d382a314ff7471579805d652ca33b962df",
-  "backup_branch": "backup/before-score-return-20261210",
+  "ui_revision": "2026-12-10-row-return",
+  "change_scope": "progress_row_return_button",
+  "backup_source_commit": "46c748244c0c9c58caaeb000b28aa59ddf7f985c",
+  "backup_branch": "backup/before-row-return-20261210",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
