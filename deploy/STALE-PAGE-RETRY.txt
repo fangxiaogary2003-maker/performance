@@ -7,3 +7,8 @@ v0.17.3 减少“页面已过期，请刷新后重试”
 4. 其他操作不自动重试，提示“其他人刚更新了数据，页面已自动刷新，请核对后再操作一次”，再点一次即可。
 数据安全检查不变：服务器仍逐项核对当前状态（已发布不能重复发布、退回须为当前提交轮次、权限等）。
 回退：git 分支 backup/before-stale-page-retry-20261211。
+
+v0.18.1 补充：以下保存在“页面已过期”时也自动用最新数据重试一次（服务端仍核对权限与当前状态）：
+架构管理保存部门负责人 / HRBP（setDepartment）、调整直属上级（setPersonRelations）、本期考核名单移出 / 纳入（setRosterParticipation）、本月参评设置（setAssessmentModules，带版本校验）、生成本期考核单（enrollCycle）。
+真实冲突仍会提示，例如名单中该员工已被他人移出、参评设置已被他人修改。
+回退：git 分支 backup/before-retry-settings-20261211。
