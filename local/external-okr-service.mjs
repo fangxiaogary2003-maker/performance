@@ -6,8 +6,8 @@ import {EXTERNAL_OKR_SOURCE_ID,parseExternalOkrSnapshot,resolveExternalOkrFields
 
 export const EXTERNAL_OKR_SOURCE=Object.freeze({
  sourceId:EXTERNAL_OKR_SOURCE_ID,sourceName:'客服组 OKR 多维表格',
- appToken:'LdXbbbMZfafzQLsFoArcRBvfnjd',tableId:'tblZaW9PUET9cELA',viewId:'vewqw3tPz8',
- sourceUrl:'https://zcn9e8twl6ic.feishu.cn/base/LdXbbbMZfafzQLsFoArcRBvfnjd?table=tblZaW9PUET9cELA&view=vewqw3tPz8',
+ appToken:'LdXbbbMZfafzQLsFoArcRBvfnjd',tableId:'tblZaW9PUET9cELA',
+ sourceUrl:'https://zcn9e8twl6ic.feishu.cn/base/LdXbbbMZfafzQLsFoArcRBvfnjd?table=tblZaW9PUET9cELA',
  departmentId:'od-aadb9ff7075e1f540bd9789752ec0d9b',departmentPath:'品牌事业部 > 客服组',
  hour:9,timezone:'Asia/Shanghai'
 });
@@ -93,7 +93,7 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
   ensure(source.sourceId===EXTERNAL_OKR_SOURCE.sourceId||source.schemaProfile==='customer-service-tasks','此 OKR 来源尚未配置独立读取规则',409);
   const base=`/bitable/v1/apps/${encodeURIComponent(source.appToken)}/tables/${encodeURIComponent(source.tableId)}`;
   const fields=await pages(base+'/fields',{page_size:'100'},undefined,renewLock),names=resolveExternalOkrFields(fields);
-  const records=await pages(base+'/records/search',{user_id_type:'open_id',page_size:'500'},{view_id:source.viewId,field_names:Object.values(names),automatic_fields:false},renewLock);
+  const records=await pages(base+'/records/search',{user_id_type:'open_id',page_size:'500'},{...(source.viewId?{view_id:source.viewId}:{}),field_names:Object.values(names),automatic_fields:false},renewLock);
   return parseExternalOkrSnapshot({fields,records,sourceId:source.sourceId,fetchedAt:clock().toISOString()});
  }
  async function cas(operation){

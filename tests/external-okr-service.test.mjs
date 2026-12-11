@@ -43,11 +43,11 @@ test('新接入默认关闭，只有有效管理员可显式启用；状态不�
   const value=JSON.stringify(f.service.status());assert(!value.includes('PRIVATE_TEST_SECRET'));assert(!value.includes('PRIVATE_TEST_TOKEN'));
  }finally{f.close();}
 });
-test('完整读取字段与视图分页，隐藏字段也投影，更新仅写正式工作区且保留原HRBP记录',async()=>{
+test('完整读取字段与所有月份分页，隐藏字段也投影，更新仅写正式工作区且保留原HRBP记录',async()=>{
  const f=await fixture();try{
   f.pagination(2,2);await f.service.enable('admin');const before=await f.read(),result=await f.service.sync({force:true,actorId:'admin'}),after=await f.read();
   assert.equal(result.summary.entries,2);assert.equal(after.revision,before.revision+1);assert.equal(after.state.assessments[0].externalOkr.score,85);assert.equal(after.state.assessments[0].hrbpOkrEvaluation.score,99);
-  const requests=f.calls.filter(c=>c.url.pathname.endsWith('/records/search'));assert.equal(requests.length,2);assert(requests.every(c=>c.body.view_id===EXTERNAL_OKR_SOURCE.viewId&&c.body.field_names.includes('timeliness')));assert.equal(requests[1].url.searchParams.get('page_token'),'records-2');
+  const requests=f.calls.filter(c=>c.url.pathname.endsWith('/records/search'));assert.equal(requests.length,2);assert(requests.every(c=>!Object.hasOwn(c.body,'view_id')&&c.body.field_names.includes('timeliness')));assert.equal(requests[1].url.searchParams.get('page_token'),'records-2');
   const firstRevision=after.revision;await f.service.sync({force:true});assert.equal((await f.read()).revision,firstRevision);
  }finally{f.close();}
 });

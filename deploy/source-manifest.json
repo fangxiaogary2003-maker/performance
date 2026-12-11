@@ -1,15 +1,15 @@
 {
-  "application_version": "0.19.1",
+  "application_version": "0.19.2",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 572,
+  "tests_passed": 577,
   "frontend_sha256": {
     "selfhost/public/app.css": "97e69cedbd421aaf8adaa4b5c0546839f8cfd356508c1b49292812fd24453d1b",
-    "selfhost/public/app.js": "46b48476325cf29bbd7eb56bad9827958088509a02b0d6b675e68a38ffa9455c",
+    "selfhost/public/app.js": "6f72996e958fb378d031ca805c648813162548b36c3298b62a2231de0a2c713f",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-11-ip-auto-months",
-  "change_scope": "discover_and_persist_future_ip_months_without_guessing_years",
-  "backup_source_commit": "dca486116e31fc23344d71002b38b15f6ddf42ba",
-  "backup_branch": "backup/before-ip-auto-months-20261211",
+  "ui_revision": "2026-12-11-csr-auto-months",
+  "change_scope": "read_all_customer_okr_periods_without_fixed_current_month_view",
+  "backup_source_commit": "bf6ae579fc9b10b621201f6bb566c3dddbe6b81d",
+  "backup_branch": "backup/before-csr-auto-months-20261211",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
