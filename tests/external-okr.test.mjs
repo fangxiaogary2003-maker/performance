@@ -145,6 +145,18 @@ test('待确认分数参与原表预览但阻止发布，确认后90/80/80仍为
  const published=structuredClone(f.a);sync(f,[entry(f,20)],later);assert.deepEqual(f.a,published);
 });
 
+test('其他评分未完成时管理员仍可读取独立OKR来源分数和确认版本，员工不可读取未发布分数',()=>{
+ for(const score of [85.5,0]){
+  const f=fixture();sync(f,[entry(f,score)]);
+  const admin=view(f.s,f.h,false).assessments.find(a=>a.id===f.a.id),row=cycleProgress(f.s,f.c.id).rows.find(r=>r.id===f.a.id);
+  assert.equal(row.score,null);assert.equal(row.scoringReady,false);
+  assert.equal(admin.externalOkr.score,score);assert.equal(admin.externalOkr.state,'pending');assert(admin.externalOkr.fingerprint);
+  assert.equal(row.metrics.hrbpOkr,score);assert.equal(admin.preview.hrbpOkr,score);
+  assert.equal(view(f.s,f.e,false).assessments.find(a=>a.id===f.a.id).externalOkr,undefined);
+  confirm(f);assert.equal(view(f.s,f.h,false).assessments.find(a=>a.id===f.a.id).externalOkr.state,'confirmed');
+ }
+});
+
 test('外部确认分仍遵守原模块门槛，低素质不会被高OKR掩盖',()=>{
  for(const [quality,grade] of [[6.3,'不合格'],[7.2,'待改进']]){
   const f=fixture();otherScores(f,quality,10);sync(f,[entry(f,100)]);confirm(f);const p=formPreview(f.s,f.a,f.r);assert.equal(p.grade,grade);assert.equal(p.ready,true);

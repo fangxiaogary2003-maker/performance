@@ -919,3 +919,15 @@ details.hint>div .setting-row{padding:12px 0}
 .external-okr-entry .external-okr-error{color:var(--ui-danger);line-height:1.7;margin-bottom:0}
 .external-okr-entry :is(button,a,textarea):focus-visible{outline:2px solid var(--ui-accent);outline-offset:3px}
 @media(max-width:600px){.external-okr-overview{grid-template-columns:1fr;gap:18px;padding:16px}.external-okr-score{padding-bottom:16px;border-bottom:1px solid var(--ui-divider)}.external-okr-actions{align-items:stretch}.external-okr-actions button{flex:1 1 180px}.external-okr-entry .external-okr-status{white-space:normal}}
+
+/* Direct review of imported OKR scores from the progress list. */
+.progress-okr-source{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;line-height:1.7}
+.progress-okr-source strong{font-size:14px;color:var(--ui-ink);font-variant-numeric:tabular-nums}
+.progress-okr-source .badge{font-size:12px;white-space:normal}
+.progress-tree .progress-okr-action{min-height:44px;margin:0 8px 8px 0;white-space:nowrap}
+.progress-tree .progress-okr-action.primary{color:var(--ui-accent-ink,#fff);background:var(--ui-accent);border-color:var(--ui-accent)}
+.external-okr-review-dialog{width:min(860px,calc(100vw - 32px));max-height:calc(100dvh - 32px)}
+.external-okr-review-dialog .modal-content{padding:20px;overflow-y:auto;overscroll-behavior:contain}
+.external-okr-review-dialog .external-okr-entry{margin:0}
+.external-okr-review-dialog :is(button,a,textarea):focus-visible{outline:2px solid var(--ui-accent);outline-offset:3px}
+@media(max-width:600px){.external-okr-review-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 20px)}.external-okr-review-dialog .modal-content{padding:12px}.external-okr-review-dialog .drawer-top h3{font-size:17px}.external-okr-review-dialog .external-okr-entry{padding:14px}.external-okr-review-dialog .external-okr-entry .sheet-section-title{align-items:flex-start;flex-wrap:wrap}.external-okr-review-dialog .modal-footer button{width:100%;min-height:44px}.progress-tree .progress-okr-action{white-space:normal}}

@@ -1,15 +1,15 @@
 {
-  "application_version": "0.17.4",
+  "application_version": "0.17.5",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 476,
+  "tests_passed": 477,
   "frontend_sha256": {
-    "selfhost/public/app.css": "a29e37b7dd9c5b04a8fc9aab7f9e4ac3315a0dce8234fcd81b4f6f6d40ef8f97",
-    "selfhost/public/app.js": "ec01ffc69beb407917e7b551c9a9f0208844916549400163442111af992b1f6e",
+    "selfhost/public/app.css": "97e69cedbd421aaf8adaa4b5c0546839f8cfd356508c1b49292812fd24453d1b",
+    "selfhost/public/app.js": "e3aaefeafa0806dd59a83db031fbf80c103cec7a2b97399a4846751665e4c42b",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-11-inactive-roster",
-  "change_scope": "active_account_roster_default_filter_and_disabled_restore_guard",
-  "backup_source_commit": "e225ab957b0cb8edf508e464598ed0b2099b18f8",
-  "backup_branch": "backup/before-inactive-roster-20261211",
+  "ui_revision": "2026-12-11-okr-confirmation-entry",
+  "change_scope": "visible_external_okr_scores_and_direct_admin_confirmation_from_progress",
+  "backup_source_commit": "22ccf18c2b52073403dda31cb1ccd1908e84aba8",
+  "backup_branch": "backup/before-okr-confirmation-entry-20261211",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

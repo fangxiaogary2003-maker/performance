@@ -1,5 +1,6 @@
 'use client';
 import React,{useRef,useState} from 'react';
+import {moduleEnabled} from '../lib/module-policy.mjs';
 
 function displayTime(value:any){
  const date=value?new Date(value):null;
@@ -10,7 +11,7 @@ export function ExternalOkrEntry({data,a,onAction,busy}:any){
  const source=a.externalOkr,roles=data.user?.roles||[],admin=roles.includes('admin'),canView=admin||roles.includes('hrbp')||roles.includes('manager')||roles.includes('viewer')||a.access?.canReadFull||a.hrbpId===data.user?.id||a.status==='published';
  const [working,setWorking]=useState(''),[unlocking,setUnlocking]=useState(false),[reason,setReason]=useState(''),[error,setError]=useState(''),pending=useRef(false);
  if(!source||!canView)return null;
- const score=typeof source.score==='number'&&Number.isFinite(source.score)?source.score:null,confirmed=source.state==='confirmed',ready=source.state==='pending'&&score!==null,editable=admin&&a.status==='active',disabled=!!busy||!!working;
+ const score=typeof source.score==='number'&&Number.isFinite(source.score)?source.score:null,confirmed=source.state==='confirmed',ready=source.state==='pending'&&score!==null,person=data.people?.find((p:any)=>p.id===a.employeeId),editable=admin&&!data.pilot&&a.status==='active'&&person?.active===true&&!person.assessmentPaused&&moduleEnabled(a,'okr'),disabled=!!busy||!!working;
  const month=source.month||data.cycles?.find((c:any)=>c.id===a.cycleId)?.month||'',context=[data.pilot?'独立测试':'正式考核',a.employeeName,month?month+'工作':''].filter(Boolean).join(' · ');
  const status=confirmed?'已确认，自动更新已锁定':source.state==='error'?'来源同步异常':ready?'待管理员确认':'待来源评分';
  const problems=Array.isArray(source.problems)?source.problems.map((p:any)=>typeof p==='string'?p:p?.message||p?.reason||'来源记录需要核对'):[];
