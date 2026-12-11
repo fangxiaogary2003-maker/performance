@@ -1,4 +1,4 @@
-import {externalOkrDepartmentMatches} from '../lib/external-okr.mjs';
+import {externalOkrScopes,matchExternalOkrScope} from '../lib/external-okr.mjs';
 import {randomUUID} from 'node:crypto';
 import {AppError,ensure} from '../lib/errors.mjs';
 import {readStore,writeStore,actorFor} from '../lib/performance.mjs';
@@ -23,6 +23,7 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
  CREATE TABLE IF NOT EXISTS external_okr_sync_state(id TEXT PRIMARY KEY,payload TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS external_okr_sync_locks(id TEXT PRIMARY KEY,nonce TEXT NOT NULL,expires INTEGER NOT NULL);`);
  const source={...(sourceConfig.sourceId&&sourceConfig.sourceId!==EXTERNAL_OKR_SOURCE.sourceId?{hour:9,timezone:'Asia/Shanghai'}:EXTERNAL_OKR_SOURCE),...sourceConfig};
+ externalOkrScopes(source);
  ensure(snapshotReader===undefined||typeof snapshotReader==='function','OKR 来源读取器无效',500);
  // Credentials are constructor-only and never persisted or exposed by status().
  for(const key of ['appId','appSecret','token','accessToken','secret'])delete source[key];
@@ -36,8 +37,7 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
  function scopedAssessment(s,id){
   const assessment=s.assessments.find(a=>a.id===id);ensure(assessment,'考核单不存在',404);
   const cfg=config(),employee=s.people.find(p=>p.id===assessment.employeeId);
-  const inDepartment=value=>value&&(cfg.departmentId&&value.departmentId?value.departmentId===cfg.departmentId:!!cfg.departmentPath&&(value.departmentPath||value.dept||value.department)===cfg.departmentPath);
-  ensure(inDepartment(employee)&&externalOkrDepartmentMatches(assessment,employee,cfg),'员工或本月考核不在此 OKR 来源配置的部门范围，不能操作此来源分数',403);
+  ensure(matchExternalOkrScope(assessment,employee,cfg),'员工或本月考核不在此 OKR 来源配置的部门范围，不能操作此来源分数',403);
   ensure(assessment.externalOkr?.sourceId===cfg.sourceId,'该考核单未绑定当前 OKR 来源',409);
   return assessment;
  }

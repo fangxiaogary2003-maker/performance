@@ -16,6 +16,8 @@ import {collaborationContexts} from './collaboration-contexts.mjs';
 import {externalOkrRegistry} from './external-okr-registry.mjs';
 import {EXTERNAL_OKR_SOURCE} from './external-okr-service.mjs';
 import {IP_OKR_SOURCE,readIpOkrSnapshot} from './ip-okr-source.mjs';
+import {createDepartmentOkrSources} from './department-okr-sources.mjs';
+import {readDepartmentOkrSnapshot} from './department-okr-reader.mjs';
 import {applyExternalOkrSnapshot,confirmExternalOkr,reopenExternalOkr} from '../lib/external-okr.mjs';
 import {authorizePilot} from '../lib/pilot-workspace.mjs';
 import {AppError} from '../lib/errors.mjs';
@@ -40,7 +42,8 @@ for(const row of env.sql.prepare('SELECT id,payload,revision FROM workspaces').a
 }
 env.APP_MESSAGING=applicationMessaging(env.sql,{env,client:feishuClient({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET}),appId:process.env.FEISHU_APP_ID||'演示应用',base,demo});
 env.COLLABORATION=collaborationContexts(env.sql,{client:collaborationClient({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET}),appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,base,demo});
-env.EXTERNAL_OKR=externalOkrRegistry(env.sql,{env,sources:[EXTERNAL_OKR_SOURCE,IP_OKR_SOURCE],snapshotReaders:{[IP_OKR_SOURCE.sourceId]:readIpOkrSnapshot},appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,demo,applySnapshot:applyExternalOkrSnapshot,confirmRecord:confirmExternalOkr,unlockRecord:reopenExternalOkr});
+const departmentOkrSources=createDepartmentOkrSources({warehouseOwnerOpenId:process.env.WAREHOUSE_OKR_OWNER_OPEN_ID});
+env.EXTERNAL_OKR=externalOkrRegistry(env.sql,{env,sources:[EXTERNAL_OKR_SOURCE,IP_OKR_SOURCE,...departmentOkrSources],snapshotReaders:{[IP_OKR_SOURCE.sourceId]:readIpOkrSnapshot,...Object.fromEntries(departmentOkrSources.map(source=>[source.sourceId,readDepartmentOkrSnapshot]))},appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,demo,applySnapshot:applyExternalOkrSnapshot,confirmRecord:confirmExternalOkr,unlockRecord:reopenExternalOkr});
 const rand=()=>randomBytes(32).toString('base64url'),hash=s=>createHash('sha256').update(s).digest('hex');
 const cookies=req=>Object.fromEntries((req.headers.cookie||'').split(';').filter(x=>x.includes('=')).map(x=>{const i=x.indexOf('=');return[x.slice(0,i).trim(),x.slice(i+1)];}));
 const cookie=(name,value,seconds)=>`${name}=${value}; Path=${basePath||'/'}; HttpOnly; SameSite=Lax; Max-Age=${seconds}${demo?'':'; Secure'}`;
