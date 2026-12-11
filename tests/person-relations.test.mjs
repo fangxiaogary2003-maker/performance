@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {emptyState,view,mutate} from '../lib/performance.mjs';
-import {mergeDirectory} from '../lib/feishu-directory.mjs';
+import {mergeDirectory,normalizedDirectory} from '../lib/feishu-directory.mjs';
 
 function fixture(){
  const s=emptyState();s.assessmentScope='hrbp_okr';
@@ -78,4 +78,19 @@ test('名单视图提供调整权限与候选人',()=>{
  assert.equal(row.canEditRelations,true);assert.equal(row.managerName,'研发主管');
  assert(hrbp.relationCandidates.hrbps.some(p=>p.id==='hrbpB'));
  assert.equal(view(s,person('e1'),false).relationCandidates,null);
+});
+
+test('飞书通讯录改了直属上级后，本期未发布考核单、进度与催办改为新上级；已一致的不改动',async()=>{
+ const {s,person,form}=fixture();const {syncOutOfDateAssessments,relationsOutOfSync}=await import('../lib/person-relations.mjs');const {cycleProgress}=await import('../lib/cycle-progress.mjs');
+ const a=form('e1');a.qualityEvaluations={manager:{scores:{a:5},actorId:'mgrA'}};
+ // The directory sync only rewrites the person record (as mergeDirectory does): 研发主管 → 测试主管.
+ const users=s.people.map(p=>({open_id:p.feishuOpenId,name:p.name,leader_user_id:p.id==='e1'?'ou_mgrC':(p.managerId?'ou_'+p.managerId:undefined),department_ids:['od']}));
+ mergeDirectory(s,normalizedDirectory({departments:[{open_department_id:'od',name:'研发中心'}],users}));
+ assert.equal(person('e1').managerId,'mgrC');assert.equal(a.managerId,'mgrA','directory merge alone leaves the form behind');assert(relationsOutOfSync(s,person('e1')));
+ const changed=syncOutOfDateAssessments(s,person('admin'),'飞书通讯录同步：直属上级或HRBP已变更','2026-12-11T00:00:00Z','feishu_directory');
+ assert.deepEqual(changed,[a.id]);assert.equal(a.managerId,'mgrC');assert.equal(a.managerBindingHistory.at(-1).source,'feishu_directory');assert.equal(a.managerBindingHistory.at(-1).oldManagerId,'mgrA');
+ assert.equal(a.qualityEvaluations.manager,undefined,'old manager score kept in history only');assert.equal(a.qualityEvaluationHistory.at(-1).evaluations.manager.actorId,'mgrA');
+ const ids=cycleProgress(s,'c11').rows.find(r=>r.id===a.id).pending.flatMap(p=>p.responsibleIds);assert(!ids.includes('mgrA'));
+ assert.deepEqual(syncOutOfDateAssessments(s,person('admin'),'再次同步','2026-12-11T00:01:00Z','feishu_directory'),[],'nothing left to change');
+ assert(!relationsOutOfSync(s,person('f1')));
 });

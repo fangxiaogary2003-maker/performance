@@ -1,15 +1,15 @@
 {
-  "application_version": "0.17.6",
+  "application_version": "0.18.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 499,
+  "tests_passed": 503,
   "frontend_sha256": {
     "selfhost/public/app.css": "97e69cedbd421aaf8adaa4b5c0546839f8cfd356508c1b49292812fd24453d1b",
-    "selfhost/public/app.js": "c42c5d28708d0edf9b2da8389f223009ebbc14b31e64819b335827cf0827f487",
+    "selfhost/public/app.js": "3472d11a5d57584a749e2271de7dc64f6e044424594ab12f7682417e1b37e4a3",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
   "ui_revision": "2026-12-11-inactive-workflow",
   "change_scope": "exclude_inactive_employees_from_all_current_workflows_and_notifications",
-  "backup_source_commit": "29fd3643f80dc46ec219fa7ee9fa4aaebe7a3000",
-  "backup_branch": "backup/before-inactive-workflow-20261211",
+  "backup_source_commit": "7e47cc0023628a75030ff96277703bf3e9ba42bc",
+  "backup_branch": "backup/before-inactive-workflow-merged-20261211",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

@@ -14,7 +14,7 @@ export function DirectorySync({data,onRefresh}:any){
   try{
    const r=await fetch(appPath('/api/app-messaging/'+(apply?'apply-directory':'preview-directory')),{method:'POST',headers,body:JSON.stringify({revision:data.revision,...(apply?{previewId:preview.id}:{})})}),x=await r.json();
    if(!r.ok){if(r.status===409){P(null);await onRefresh?.();}throw Error(x.error||'同步失败，请重试');}
-   if(apply){P(null);M(`同步完成：新增 ${x.counts.added} 人，更新 ${x.counts.updated} 人，获取到邮箱 ${x.counts.withEmail??0} 人。`);await onRefresh?.();await load();}
+   if(apply){P(null);M(`同步完成：新增 ${x.counts.added} 人，更新 ${x.counts.updated} 人，获取到邮箱 ${x.counts.withEmail??0} 人${x.counts.relinkedForms?`；${x.counts.relinkedForms} 份未发布考核单已改为新的直属上级 / HRBP`:''}。`);await onRefresh?.();await load();}
    else{P(x.preview);M('已读取飞书名单（尚未保存）。请核对下方名单后点“确认同步到系统”。');setTimeout(()=>document.querySelector('.directory-preview')?.scrollIntoView({block:'start',behavior:'smooth'}),60);}
   }catch(e:any){E(e.message);}finally{B('');}
  }

@@ -9,6 +9,8 @@ import {manualNudgePlan,scoringNudgePlan,personNudgePlan,scoringNudgeItems} from
 import {ADMIN_DIGEST_POLICY_ID} from '../lib/admin-digest.mjs';
 import {applicationMessaging} from '../local/application-messaging.mjs';
 import {cycleReporting,reportSignature} from '../local/cycle-reporting.mjs';
+import {performanceReports} from '../lib/performance-report.mjs';
+import {resultHistory} from '../lib/result-history.mjs';
 
 const at=new Date('2026-12-03T01:00:00Z');
 const cfg={workflowEnabled:true,monthlyEnabled:true,adminDigestEnabled:true,hour:9};
@@ -45,14 +47,33 @@ test('停用、暂缓或移出名单的未发布单不进入进度和责任人�
  }
 });
 
-test('停用未发布单不阻碍其余人完成：已发布归档结果、汇总和原始历史持续保留',()=>{
+test('停用所有状态均退出当前进度，原已发布归档结果仍可从历史查询与旧汇总读取',()=>{
  for(const status of ['published','archived']){
-  const f=fixture();published(f.form('employee2'),status);f.person('employee1').active=false;f.person('employee2').active=false;
-  const before=structuredClone(f.s),r=cycleProgress(f.s,'c11');
+  const f=fixture();published(f.form('employee2'),status);f.person('employee1').active=false;
+  const r=cycleProgress(f.s,'c11');
   assert.equal(r.counts.total,1);assert.equal(r.counts.completed,1);assert.equal(r.counts.unfinished,0);assert.equal(r.allPublished,true);assert.equal(r.allScored,true);
   assert.equal(r.rows[0].employeeId,'employee2');assert.equal(r.rows[0].score,80);assert(JSON.stringify(cycleReportSheets(r)).includes('employee2'));assert(!JSON.stringify(cycleReportSheets(r)).includes('employee1'));
-  assert.deepEqual(f.s,before);
+  const sql=new DatabaseSync(':memory:');try{
+   const reporting=cycleReporting(sql);reporting.sync(f.s);const version=reporting.status(f.s,'c11').versions[0],frozen=structuredClone(reporting.version(version.id));
+   f.person('employee2').active=false;const before=structuredClone(f.s),now=cycleProgress(f.s,'c11');
+   assert.equal(now.rows.length,0);assert.equal(now.counts.inactive,2);assert.equal(now.counts.total,0);assert.equal(now.counts.unfinished,0);
+   assert.equal(performanceReports(f.s,f.admin).cycles[0].records.find(a=>a.id==='a-employee2').scores.total,80);
+   assert.equal(resultHistory(f.s,f.admin).find(a=>a.id==='a-employee2').scores.total,80);
+   reporting.sync(f.s);assert.deepEqual(reporting.version(version.id),frozen);assert.deepEqual(f.s,before);
+  }finally{sql.close();}
  }
+});
+
+test('免考保留导出行但不阻碍当前进度、责任人待办或日报，只有免考时不生成新完成表',()=>{
+ const f=fixture();f.form('employee1').moduleParticipation={quality:false,collaboration:false,okr:false};published(f.form('employee2'));
+ const r=cycleProgress(f.s,'c11');assert.equal(r.rows.length,2);assert.equal(r.counts.total,1);assert.equal(r.counts.exempt,1);assert.equal(r.allPublished,true);assert.equal(r.allScored,true);
+ assert.equal(cyclePendingFor(r,'manager').length,0);
+ const digest=JSON.stringify(appMessageCard(f.s,{kind:'cycle_digest',cycleId:'c11',recipientId:'admin',month:'2026-11',date:'2026-12-03'},'https://example.test/performance'));assert(!digest.includes('employee1'));
+ f.person('employee2').active=false;const sql=new DatabaseSync(':memory:');try{
+  const service=cycleReporting(sql,{clock:()=>new Date('2026-12-03T09:00:00Z')}),onlyExempt=cycleProgress(f.s,'c11');
+  assert.equal(onlyExempt.rows.length,1);assert.equal(onlyExempt.counts.total,0);assert.equal(onlyExempt.counts.exempt,1);assert.equal(onlyExempt.allPublished,false);assert.deepEqual(service.adminScheduled(f.s),[]);
+  service.sync(f.s);assert.equal(service.status(f.s,'c11').versions.length,0);
+ }finally{sql.close();}
 });
 
 test('只停用评分负责人时正常员工仍在流程，待办转管理员核对而非隐去员工',()=>{

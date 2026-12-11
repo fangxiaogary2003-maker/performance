@@ -1,6 +1,12 @@
-绩效工作台 v0.17.6 — 飞书自建应用月度绩效系统
+绩效工作台 v0.18.0 — 飞书自建应用月度绩效系统
 交付日期：2026-12-10
 入口：https://129.204.171.195/performance/
+
+v0.17.8 考核进度汇总名单与“本期考核名单”一致，停用账号不列入（见 deploy/PROGRESS-ROSTER.txt）。
+
+v0.17.7 考核进度汇总不再显示本月免考人员（见 deploy/EXEMPT-PROGRESS.txt）。
+
+v0.17.6 直属上级变更后本期考核单、进度与催办同步改为新上级（见 deploy/MANAGER-RELINK.txt）。
 
 v0.17.3 “页面已过期”时自动刷新数据，可安全重试的操作自动重试（见 deploy/STALE-PAGE-RETRY.txt）。
 
