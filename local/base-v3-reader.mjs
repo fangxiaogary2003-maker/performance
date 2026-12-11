@@ -17,8 +17,10 @@ export async function readBaseV3Snapshot({source,request,renewLock=()=>{},fieldI
  ensure(text(source?.appToken)&&text(source?.tableId),'新版 OKR 来源配置不完整',500);
  ensure(source.viewId===undefined||source.viewId===null||typeof source.viewId==='string','新版 OKR 视图配置无效',500);
  ensure(typeof request==='function'&&typeof renewLock==='function','新版 OKR 读取器未配置',500);
- ensure(Array.isArray(fieldIds)&&fieldIds.length>0&&fieldIds.every(text)&&new Set(fieldIds).size===fieldIds.length,'新版 OKR 必须明确配置不重复的读取字段',500);
- const projection=[...fieldIds],selected=new Set(projection),viewId=source.viewId,base=`/base/v3/bases/${encodeURIComponent(source.appToken)}/tables/${encodeURIComponent(source.tableId)}`;
+ const resolver=typeof fieldIds==='function'?fieldIds:null;
+ const validProjection=ids=>Array.isArray(ids)&&ids.length>0&&ids.every(text)&&new Set(ids).size===ids.length;
+ ensure(resolver||validProjection(fieldIds),'新版 OKR 必须明确配置不重复的读取字段',500);
+ const requested=resolver?null:[...fieldIds],viewId=source.viewId,base=`/base/v3/bases/${encodeURIComponent(source.appToken)}/tables/${encodeURIComponent(source.tableId)}`;
  async function read(path){
   await renewLock();const result=await request(path);await renewLock();
   ensure(object(result?.data),invalid('响应不完整'),502);return result.data;
@@ -41,7 +43,9 @@ export async function readBaseV3Snapshot({source,request,renewLock=()=>{},fieldI
   }
   ensure(false,invalid('字段分页过多'),409);
  }
- const fields=await readFields(),byId=new Map(fields.map(f=>[f.id,f]));
+ const fields=await readFields(),byId=new Map(fields.map(f=>[f.id,f])),resolved=resolver?resolver(fields):requested;
+ ensure(validProjection(resolved),'新版 OKR 必须明确配置不重复的读取字段',500);
+ const projection=[...resolved],selected=new Set(projection);
  ensure(projection.every(id=>byId.has(id)),invalid('所需字段不存在或不可读'),409);
  const records=[],seen=new Set();let offset=0,signature=null,rev,timezone,queryContext;
  for(let page=0;page<500;page++){

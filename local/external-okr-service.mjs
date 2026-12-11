@@ -85,8 +85,9 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
  }
  async function snapshot(renewLock){
   if(snapshotReader){
-   const result=await snapshotReader({source:{...source},request,renewLock,clock});
+   const result=await snapshotReader({source:{...source},request,renewLock,clock,previousBindings:syncState().discoveredBindings||[]});
    ensure(result?.sourceId===source.sourceId&&Array.isArray(result.entries)&&typeof result.fetchedAt==='string','OKR 来源读取器返回数据不完整',502);
+   ensure(result.discoveredBindings===undefined||Array.isArray(result.discoveredBindings),'OKR 来源月份绑定返回数据不完整',502);
    return result;
   }
   ensure(source.sourceId===EXTERNAL_OKR_SOURCE.sourceId||source.schemaProfile==='customer-service-tasks','此 OKR 来源尚未配置独立读取规则',409);
@@ -116,9 +117,11 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
   try{
    const data=await snapshot(renewLock),applied=await cas(s=>{renewLock();if(actorId)admin(s,actorId);if(assessmentId)scopedAssessment(s,assessmentId);return applySnapshot(s,data,cfg,data.fetchedAt);});
    const summary={entries:data.entries.length,ready:data.entries.filter(e=>e.score!==null).length,incomplete:data.entries.filter(e=>e.score===null).length,records:data.recordCount,excludedRecords:data.excludedRecordCount,changed:applied.changed};
+   if(Array.isArray(data.tables))summary.tables=data.tables;
+   if(Array.isArray(data.discoveryWarnings))summary.discoveryWarnings=data.discoveryWarnings;
    const result=applied.result;
    if(result&&typeof result==='object')for(const key of ['updated','bound','unchanged','confirmed','skipped','blocked','unmatched','removed','sourceMissing'])if(typeof result[key]==='number')summary[key]=result[key];
-   putState({lastSuccessAt:clock().toISOString(),lastSuccessDate:dateInBeijing(clock()),lastError:null,lastErrorCode:null,lastSummary:summary});
+   putState({lastSuccessAt:clock().toISOString(),lastSuccessDate:dateInBeijing(clock()),lastError:null,lastErrorCode:null,lastSummary:summary,...(Array.isArray(data.discoveredBindings)?{discoveredBindings:data.discoveredBindings}:{})});
    return {...status(),summary};
   }catch(error){putState({lastError:safeFailure(error),lastErrorCode:String(error?.code||'EXTERNAL_OKR_SYNC_FAILED')});throw error;}
   finally{sql.prepare('DELETE FROM external_okr_sync_locks WHERE id=? AND nonce=?').run(source.sourceId,nonce);}

@@ -31,6 +31,14 @@ test('Base v3 保留原生矩阵单元格，并只请求明确投影的字段',a
  const empty=fixture({recordPages:[page('unused',{record_id_list:[],data:[]})]});assert.deepEqual((await empty.read()).records,[]);
 });
 
+test('首次月表可根据完整schema确定投影；解析失败不读取记录',async()=>{
+ let calls=0;const f=fixture();
+ const result=await f.read({fieldIds:schema=>{calls++;assert.deepEqual(schema,fields);return schema.map(f=>f.id);}});
+ assert.equal(calls,1);assert.equal(result.records.length,1);
+ const missing=fixture();await assert.rejects(()=>missing.read({fieldIds:()=>[]}),/明确配置/);assert.equal(missing.calls.length,1);
+ const bad=fixture();await assert.rejects(()=>bad.read({fieldIds:()=>{throw Error('模板待补齐');}}),/模板待补齐/);assert.equal(bad.calls.length,1);
+});
+
 test('只采用来源明确指定的视图；短页仍按实际条数推进整数 offset',async()=>{
  const f=fixture({viewId:'vew_explicit',recordPages:[page('rec_1',{has_more:true}),page('rec_2')]});
  const result=await f.read();assert.equal(result.records.length,2);

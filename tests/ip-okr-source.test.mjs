@@ -7,7 +7,7 @@ const types={owner:'user',period:'text',weight:'number',score:'formula',timeline
 const clone=value=>structuredClone(value);
 const schema=binding=>Object.entries(binding.fieldIds).map(([name,id])=>({id,name,type:types[name]}));
 const row=(binding,{id='rec_one',owner='ou_employee',period=binding.month,weight=1,timeliness=8,quality=9,score=String((timeliness+quality)/2*weight*10),parent=null,title='顶层任务'}={})=>({record_id:id,fields:Object.fromEntries(Object.entries({owner:owner===null?null:[{id:owner,name:'员工甲'}],period,weight,timeliness,quality,score,parent,title}).map(([role,value])=>[binding.fieldIds[role],value]))});
-function fixture({source=IP_OKR_SOURCE,rows={},tablePageSize=300,onRead}={}){
+function fixture({source={...IP_OKR_SOURCE,autoDiscover:false},rows={},tablePageSize=300,onRead}={}){
  const calls=[],bindings=source.tables,byId=new Map(bindings.map(b=>[b.tableId,b])),revs=new Map(bindings.map((b,i)=>[b.tableId,100+i]));let renewed=0,clocks=0;
  const request=async(path,body)=>{
   assert.equal(body,undefined);const url=new URL('https://open.feishu.cn/open-apis'+path);calls.push(url);
@@ -45,7 +45,7 @@ test('真实来源指向部门及看板，读取仅用每月表投影，绝不�
  assert.equal(IP_OKR_SOURCE.sourceId,'intellectual-property-okr');assert.equal(IP_OKR_SOURCE.sourceName,'知识产权法务部 OKR 多维表格');
  assert.equal(IP_OKR_SOURCE.departmentPath,'职能中心 > 知识产权法务部');assert.equal(IP_OKR_SOURCE.hour,9);assert.equal(IP_OKR_SOURCE.timezone,'Asia/Shanghai');
  assert.match(IP_OKR_SOURCE.sourceUrl,/table=blkIcVTo4NZWZFme$/);
- const f=fixture({source:{...IP_OKR_SOURCE,viewId:'vew_customer_service',tableId:'tbl_customer_service'}});await f.read();
+ const f=fixture({source:{...IP_OKR_SOURCE,autoDiscover:false,viewId:'vew_customer_service',tableId:'tbl_customer_service'}});await f.read();
  const records=f.calls.filter(c=>c.pathname.endsWith('/records'));assert.equal(records.length,2);
  assert(records.every(c=>!c.searchParams.has('view_id')&&!c.pathname.includes('tbl_customer_service')));
  for(let i=0;i<records.length;i++)assert.deepEqual(records[i].searchParams.getAll('field_id'),Object.values(IP_OKR_TABLE_BINDINGS[i].fieldIds));
@@ -103,7 +103,7 @@ test('重复数据表、未绑定年份或不完整字段在网络前拒绝',asy
 });
 
 test('两张表重复关联同一人员同一月份时拒绝，避免覆盖或重复计分',async()=>{
- const source={...IP_OKR_SOURCE,tables:IP_OKR_TABLE_BINDINGS.map(b=>({...b,fieldIds:{...b.fieldIds},month:'2026-11'}))};
+ const source={...IP_OKR_SOURCE,autoDiscover:false,tables:IP_OKR_TABLE_BINDINGS.map(b=>({...b,fieldIds:{...b.fieldIds},month:'2026-11'}))};
  const f=fixture({source});await assert.rejects(()=>f.read(),/人员月份.*重复/);assert(!f.calls.some(c=>c.pathname.endsWith('/tables')));
 });
 

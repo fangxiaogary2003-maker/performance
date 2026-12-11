@@ -129,3 +129,16 @@ test('新来源没有读取器时拒绝同步，不继承客服表字段、视�
  const custom=await fixture({sourceConfig,snapshotReader:async({source,renewLock,clock})=>{read++;renewLock();assert.equal(source.viewId,undefined);return {sourceId:source.sourceId,entries:[],fetchedAt:clock().toISOString(),recordCount:0,excludedRecordCount:0};}});
  try{await custom.service.enable('admin');await custom.service.sync({force:true});assert.equal(read,1);assert.equal(custom.calls.length,0);}finally{custom.close();}
 });
+
+test('自动发现绑定仅在整源成功后持久化，重新创建服务仍沿用稳定月份字段ID',async()=>{
+ const binding={tableId:'tbl_january',month:'2027-01',fieldIds:{owner:'fld_owner',period:'fld_period'}};
+ let read=0;
+ const sourceConfig={sourceId:'discovery-test',appToken:'test',tableId:'test',departmentId:'test'};
+ const f=await fixture({sourceConfig,snapshotReader:async({previousBindings,source,clock})=>{assert.deepEqual(previousBindings,read++===0?[]:[binding]);return {sourceId:source.sourceId,entries:[],fetchedAt:clock().toISOString(),discoveredBindings:[binding],discoveryWarnings:[],tables:[]};}});
+ try{
+  await f.service.enable('admin');await f.service.sync({force:true});assert.deepEqual(f.service.status().discoveredBindings,[binding]);
+  const restarted=externalOkrService(f.sql,{env:{DB:f.DB},sourceConfig,snapshotReader:async({previousBindings,source,clock})=>{assert.deepEqual(previousBindings,[binding]);return {sourceId:source.sourceId,entries:[],fetchedAt:clock().toISOString(),discoveredBindings:[{...binding,month:'2027-02'}]};},applySnapshot(){throw Error('simulated CAS business failure');}});
+  await assert.rejects(()=>restarted.sync({force:true}),/simulated/);assert.deepEqual(restarted.status().discoveredBindings,[binding]);
+  await f.service.sync({force:true});assert.equal(read,2);
+ }finally{f.close();}
+});
