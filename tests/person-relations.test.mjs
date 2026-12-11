@@ -62,14 +62,12 @@ test('手动指定的直属上级不被飞书通讯录同步覆盖，改回“�
  mergeDirectory(s,contacts);assert.equal(person('e1').managerId,'mgrA');
 });
 
-test('管理员在人员维护中修改上级：标记为手动，不改写既有考核单（需用“调整”同步当期）',()=>{
+test('管理员在人员维护中修改上级：标记为手动，未发布考核单同步改到新上级；HRBP仍以架构管理为准',()=>{
  const {s,person,form}=fixture();const p=person('e1');
  p.departmentId='rd';p.departmentPathIds=['rd'];
  mutate(s,person('admin'),'savePerson',{personId:'e1',name:p.name,dept:p.dept,roles:[],managerId:'mgrC',hrbpId:'hrbpB',active:true});
- assert.equal(p.managerAssignmentSource,'manual');assert.equal(p.hrbpId,'hrbpA');assert.equal(form('e1').managerId,'mgrA');assert.equal(form('e1').hrbpId,'hrbpA');
- // The explicit adjustment then moves the current form.
- mutate(s,person('admin'),'setPersonRelations',{personId:'e1',managerId:'mgrC',hrbpId:'hrbpB',reason:'同步当期'});
- assert.equal(form('e1').managerId,'mgrC');assert.equal(form('e1').hrbpId,'hrbpA');
+ assert.equal(p.managerAssignmentSource,'manual');assert.equal(p.hrbpId,'hrbpA');assert.equal(form('e1').managerId,'mgrC');assert.equal(form('e1').hrbpId,'hrbpA');
+ assert.equal(form('e1').managerBindingHistory.at(-1).oldManagerId,'mgrA');assert.equal(form('e1').managerBindingHistory.at(-1).source,'person_profile');
 });
 
 test('名单视图提供调整权限与候选人',()=>{
@@ -93,4 +91,20 @@ test('飞书通讯录改了直属上级后，本期未发布考核单、进度�
  const ids=cycleProgress(s,'c11').rows.find(r=>r.id===a.id).pending.flatMap(p=>p.responsibleIds);assert(!ids.includes('mgrA'));
  assert.deepEqual(syncOutOfDateAssessments(s,person('admin'),'再次同步','2026-12-11T00:01:00Z','feishu_directory'),[],'nothing left to change');
  assert(!relationsOutOfSync(s,person('f1')));
+});
+
+test('人员管理保存资料：直属上级已改但考核单仍指向旧上级时，再次保存即可补正；已发布考核单不动',()=>{
+ const s=emptyState();s.assessmentScope='hrbp_okr';
+ const P=(id,name,roles=[],extra={})=>({id,name,dept:'客服组',roles,active:true,managerId:'old',hrbpId:'h',hrdId:null,...extra});
+ s.people=[P('admin','管理员',['admin'],{managerId:null,hrbpId:null,dept:'总经办'}),P('old','原主管',['manager'],{managerId:'admin'}),P('new','新主管',['manager'],{managerId:'admin'}),P('h','HRBP',['hrbp'],{managerId:'admin',hrbpId:null,dept:'人力'}),P('e','客服')];
+ const admin=s.people[0];s.cycles=[{id:'c10',month:'2026-10',due:'2026-11-06'},{id:'c11',month:'2026-11',due:'2026-12-07'}];
+ mutate(s,admin,'enrollCycle',{cycleId:'c10'});mutate(s,admin,'enrollCycle',{cycleId:'c11'});
+ const form=c=>s.assessments.find(a=>a.cycleId===c&&a.employeeId==='e');form('c10').status='published';
+ // Simulate data saved before this fix: the person record already says 新主管, the forms still say 原主管.
+ s.people.find(p=>p.id==='e').managerId='new';
+ const save=()=>mutate(s,admin,'savePerson',{personId:'e',name:'客服',dept:'客服组',roles:[],managerId:'new',hrbpId:'h',hrdId:'',active:true});
+ save();
+ assert.equal(form('c11').managerId,'new');assert.equal(form('c11').managerBindingHistory.at(-1).source,'person_profile');
+ assert.equal(form('c10').managerId,'old','published form unchanged');
+ const n=form('c11').managerBindingHistory.length;save();assert.equal(form('c11').managerBindingHistory.length,n,'no duplicate history when nothing changes');
 });
