@@ -1,15 +1,15 @@
 {
-  "application_version": "0.17.5",
+  "application_version": "0.17.6",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 477,
+  "tests_passed": 478,
   "frontend_sha256": {
     "selfhost/public/app.css": "97e69cedbd421aaf8adaa4b5c0546839f8cfd356508c1b49292812fd24453d1b",
-    "selfhost/public/app.js": "e3aaefeafa0806dd59a83db031fbf80c103cec7a2b97399a4846751665e4c42b",
+    "selfhost/public/app.js": "beada6b02396ade3e2c89897c2c69d34b073d090c6ab9311878720a91749e315",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-11-okr-confirmation-entry",
-  "change_scope": "visible_external_okr_scores_and_direct_admin_confirmation_from_progress",
-  "backup_source_commit": "22ccf18c2b52073403dda31cb1ccd1908e84aba8",
-  "backup_branch": "backup/before-okr-confirmation-entry-20261211",
+  "ui_revision": "2026-12-11-manager-relink",
+  "change_scope": "relink_unpublished_forms_after_manager_change",
+  "backup_source_commit": "29fd3643f80dc46ec219fa7ee9fa4aaebe7a3000",
+  "backup_branch": "backup/before-manager-relink-20261211",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
