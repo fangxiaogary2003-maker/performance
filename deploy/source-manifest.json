@@ -1,15 +1,15 @@
 {
-  "application_version": "0.18.2",
+  "application_version": "0.18.3",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 505,
+  "tests_passed": 506,
   "frontend_sha256": {
     "selfhost/public/app.css": "97e69cedbd421aaf8adaa4b5c0546839f8cfd356508c1b49292812fd24453d1b",
-    "selfhost/public/app.js": "2e7fbca39d7388396b8d82ffb2cb3b78b8816551df389cead1d3de49d6d563f0",
+    "selfhost/public/app.js": "c7c64cc7be5c54f95e3415f58b7e9947848b7f7037d13b39428268f46099b4ed",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-11-feishu-read-retry",
-  "change_scope": "retry_transient_feishu_read_errors",
-  "backup_source_commit": "e61c0ff717fe013ca3bd345e3ef3776946fdd255",
-  "backup_branch": "backup/before-feishu-read-retry-20261211",
+  "ui_revision": "2026-12-11-person-save-relink",
+  "change_scope": "person_save_relinks_unpublished_forms",
+  "backup_source_commit": "532ce7cb51639e550595e67640121702dbf37b80",
+  "backup_branch": "backup/before-person-save-relink-20261211",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
