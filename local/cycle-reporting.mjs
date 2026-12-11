@@ -1,7 +1,8 @@
+import {assessmentWorkflowEnabled} from '../lib/assessment-eligibility.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {cycleProgress,cyclePendingFor,cycleReminderWindow,cycleReportSheets} from '../lib/cycle-progress.mjs';
 import {adminDigestWindow,ADMIN_DIGEST_POLICY_ID,ADMIN_DIGEST_HOUR} from '../lib/admin-digest.mjs';
-export function reportSignature(s,cycleId,phase){const c=s.cycles.find(c=>c.id===cycleId),assessments=s.assessments.filter(a=>a.cycleId===cycleId).map(({status,archivedAt,monthlyFormDrafts,...a})=>a),ids=new Set(assessments.map(a=>a.id));return createHash('sha256').update(JSON.stringify({phase,cycleId,month:c.month,rule:s.rules.find(r=>r.id===c.ruleId),assessments,tasks:s.tasks.filter(t=>ids.has(t.assessmentId))})).digest('hex');}
+export function reportSignature(s,cycleId,phase){const c=s.cycles.find(c=>c.id===cycleId),assessments=s.assessments.filter(a=>a.cycleId===cycleId&&(['published','archived'].includes(a.status)||assessmentWorkflowEnabled(s,a))).map(({status,archivedAt,monthlyFormDrafts,...a})=>a),ids=new Set(assessments.map(a=>a.id));return createHash('sha256').update(JSON.stringify({phase,cycleId,month:c.month,rule:s.rules.find(r=>r.id===c.ruleId),assessments,tasks:s.tasks.filter(t=>ids.has(t.assessmentId))})).digest('hex');}
 export function cycleReporting(sql,{clock=()=>new Date()}={}){
  sql.exec('CREATE TABLE IF NOT EXISTS cycle_report_versions(id TEXT PRIMARY KEY,workspace_id TEXT NOT NULL,cycle_id TEXT NOT NULL,month TEXT NOT NULL,phase TEXT NOT NULL,signature TEXT NOT NULL,created_at TEXT NOT NULL,payload TEXT NOT NULL,UNIQUE(workspace_id,cycle_id,phase,signature))');
  const administrators=s=>s.people.filter(p=>p.active&&p.roles.includes('admin'));

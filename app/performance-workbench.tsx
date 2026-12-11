@@ -1,5 +1,6 @@
 'use client';
-import React,{useState} from 'react';
+import {currentAssessment} from '../lib/assessment-eligibility.mjs';
+import React,{useEffect,useState} from 'react';
 import {ClipboardCheck,Users,GitBranch,FileText,ArrowRight,PenLine,Eye,CheckCircle2,Send,ChevronDown,ChevronRight,X} from 'lucide-react';
 import {departmentLabel} from './department-groups';
 import {publishSummary} from './result-publishing';
@@ -28,18 +29,21 @@ function WorkTable({rows,isPending,head,cells,empty,people}:any){
 export function PerformanceWorkbench({data,cycleId,access,onTeam,onGo,onMonthlyReview,onAction,busy}:any){
  const u=data.user,w=workbench(data,u,cycleId),can=(p:string)=>access.pages.includes(p);
  const action=(a:any,pending:boolean,label:string)=>can('team')?<button className={pending?'primary':''} onClick={()=>onTeam(a.id)}>{pending?<PenLine size={13}/>:<Eye size={13}/>}{pending?label:'查看'}</button>:null;
- const [pop,Pop]=useState<any>(null);
+ const [pop,Pop]=useState<any>(null),context=[data.pilot?.id||'company',u.id,[...u.roles].sort().join(','),cycleId].join(':');
+ useEffect(()=>{Pop(null);},[context]);
  // Clicking a tile opens its page: several pending tasks pop up as a list (with a link to the full page), one task opens directly,
  // nothing pending opens the matching page; without access to that page an empty popup says so.
  const toSection=(id:string)=>document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});
  const people=data.people||[];
  const PAGE_NAMES:any={team:'团队评分',review:'待我跨部门评分',assign:'跨部门评分人指定',mine:'我的绩效'};
- const popup=(title:string,section:string,items:any[],openOne:(a:any)=>void,label:string,page='')=>()=>{const go=page&&can(page)?page:'';if(!items.length&&go)return onGo(go);if(items.length===1)return openOne(items[0]);Pop({title,items,openOne,label,page:go});};
+ const popup=(title:string,section:string,items:any[],openOne:(a:any)=>void,label:string,page='')=>()=>{const go=page&&can(page)?page:'';if(!items.length&&go)return onGo(go);if(items.length===1)return openOne(items[0]);Pop({title,section,context,label,page:go});};
  const openTeam=(a:any)=>can('team')?onTeam(a.id):toSection('wb-team');
  const tiles:[string,any,string,any,()=>void][]=[];
  if(w.isManager)tiles.push(['待我评分的下属',w.managerQualityPending.length,'人 · 综合素质',Users,popup('待我评分的下属','wb-subordinates',w.managerQualityPending.map((r:any)=>r.a),openTeam,'去评分','team')]);
- if(w.isHrbp){tiles.push(['待录入工作任务得分',w.taskEntryPending.length,'人',PenLine,popup('待录入工作任务得分','wb-task-entry',w.taskEntryPending.map((r:any)=>r.a),openTeam,'录入得分','team')]);tiles.push(['待指定跨部门评分人',w.assignPending.length,'人',GitBranch,()=>can('assign')?onGo('assign'):Pop({title:'待指定跨部门评分人',items:[],openOne:()=>{},label:'',page:''})]);tiles.push(['待HRBP综合素质评分',w.hrbpQualityPending.length,'人',Users,popup('待HRBP综合素质评分','wb-hrbp-quality',w.hrbpQualityPending.map((r:any)=>r.a),openTeam,'去评分','team')]);}
+ if(w.isHrbp){tiles.push(['待录入工作任务得分',w.taskEntryPending.length,'人',PenLine,popup('待录入工作任务得分','wb-task-entry',w.taskEntryPending.map((r:any)=>r.a),openTeam,'录入得分','team')]);tiles.push(['待指定跨部门评分人',w.assignPending.length,'人',GitBranch,()=>can('assign')?onGo('assign'):Pop({title:'待指定跨部门评分人',section:'wb-assign',context,label:'',page:''})]);tiles.push(['待HRBP综合素质评分',w.hrbpQualityPending.length,'人',Users,popup('待HRBP综合素质评分','wb-hrbp-quality',w.hrbpQualityPending.map((r:any)=>r.a),openTeam,'去评分','team')]);}
  tiles.push(['待我跨部门评分',w.crossReviews.length,'人',ClipboardCheck,popup('待我跨部门评分','wb-cross',w.crossReviews,(a:any)=>onMonthlyReview(a.id),'开始评分','review')]);
+ const popupItems:any={'wb-subordinates':w.managerQualityPending.map((r:any)=>r.a),'wb-task-entry':w.taskEntryPending.map((r:any)=>r.a),'wb-hrbp-quality':w.hrbpQualityPending.map((r:any)=>r.a),'wb-cross':w.crossReviews};
+ const currentPop=pop?.context===context?{...pop,items:(popupItems[pop.section]||[]).filter((a:any)=>currentAssessment(data,a)),page:pop.page&&can(pop.page)?pop.page:'',openOne:pop.section==='wb-cross'?(a:any)=>onMonthlyReview(a.id):openTeam}:null;
  const hasSub=w.isManager&&w.subordinates.length>0,hasTask=w.isHrbp&&w.taskEntryRows.length>0,hasAssign=w.isHrbp&&w.assignPending.length>0,hasQuality=w.isHrbp&&w.hrbpPeople.length>0,hasCross=w.crossReviews.length>0;
  const own=w.own,ownDone=['submitted','result','none','paused','exempt'].includes(w.ownTodo.stage);
  return <div className="workbench">
@@ -61,7 +65,7 @@ export function PerformanceWorkbench({data,cycleId,access,onTeam,onGo,onMonthlyR
     <WorkTable people={data.people||[]} rows={w.hrbpPeople} isPending={(r:any)=>r.a.status==='active'&&r.quality.state==='pending'} empty="本期没有归属你的考核人员。" head={['员工','员工自评','综合素质评分（HRBP）','跨部门评分','操作']} cells={(r:any)=>[who(r.a),<span className={'badge '+(r.a.monthlySubmission?.status==='submitted'?'accepted':'planned')}><i/>{r.a.monthlySubmission?.status==='submitted'?'已提交':r.a.monthlySubmission?.status==='returned'?'已退回补充':'未提交'}</span>,<Badge v={r.quality}/>,<Badge v={r.collaboration}/>,action(r.a,r.a.status==='active'&&r.quality.state==='pending','去评分')]}/></section>}
   </>}
   {hasCross&&<section className="panel" id="wb-cross"><div className="panel-heading"><h3>待我跨部门评分 <span>{w.crossReviews.length} 人</span></h3>{can('review')&&<button onClick={()=>onGo('review')}>全部<ArrowRight size={14}/></button>}</div>{w.crossReviews.length?byDept(w.crossReviews,data.people||[],(a:any)=>a).map(({name,list})=><div className="workbench-dept" key={name}><h4>{name} <small>{list.length} 人</small></h4>{list.map((a:any)=><div className="employee-task" key={a.id}><div><b>{a.employeeName}</b><p>对整月协作表现填写五项评价</p></div><button className="primary" onClick={()=>onMonthlyReview(a.id)}>开始评分<ArrowRight size={14}/></button></div>)}</div>):<div className="setting-bottom"><p>当前没有指定给你的跨部门评分。</p></div>}</section>}
-  {pop&&<div className="overlay modal-overlay" onClick={e=>{if(e.target===e.currentTarget)Pop(null);}} onKeyDown={e=>{if(e.key==='Escape')Pop(null);}}><section className="modal workbench-pop" role="dialog" aria-modal="true" aria-label={pop.title}><div className="drawer-top"><h3>{pop.title} <span>{pop.items.length} 人</span></h3><button className="icon-button" aria-label="关闭" autoFocus onClick={()=>Pop(null)}><X/></button></div>
-   <div className="modal-content">{!pop.items.length&&<div className="setting-bottom"><p>当前没有{pop.title}的待办。有新任务时会在这里列出，并通过飞书提醒你。</p></div>}{byDept(pop.items,people,(a:any)=>a).map(({name,list})=><div className="workbench-dept" key={name}><h4>{name} <small>{list.length} 人</small></h4>{list.map((a:any)=><div className="employee-task" key={a.id}><div><b>{a.employeeName}</b></div><button className="primary" onClick={()=>{Pop(null);pop.openOne(a);}}>{pop.label}<ArrowRight size={14}/></button></div>)}</div>)}</div>{pop.page&&<div className="modal-footer"><button onClick={()=>{const p=pop.page;Pop(null);onGo(p);}}>打开{PAGE_NAMES[pop.page]||''}页面<ArrowRight size={14}/></button></div>}</section></div>}
+  {currentPop&&<div className="overlay modal-overlay" onClick={e=>{if(e.target===e.currentTarget)Pop(null);}} onKeyDown={e=>{if(e.key==='Escape')Pop(null);}}><section className="modal workbench-pop" role="dialog" aria-modal="true" aria-label={currentPop.title}><div className="drawer-top"><h3>{currentPop.title} <span>{currentPop.items.length} 人</span></h3><button className="icon-button" aria-label="关闭" autoFocus onClick={()=>Pop(null)}><X/></button></div>
+   <div className="modal-content">{!currentPop.items.length&&<div className="setting-bottom"><p>当前没有{currentPop.title}的待办。有新任务时会在这里列出，并通过飞书提醒你。</p></div>}{byDept(currentPop.items,people,(a:any)=>a).map(({name,list})=><div className="workbench-dept" key={name}><h4>{name} <small>{list.length} 人</small></h4>{list.map((a:any)=><div className="employee-task" key={a.id}><div><b>{a.employeeName}</b></div><button className="primary" onClick={()=>{Pop(null);currentPop.openOne(a);}}>{currentPop.label}<ArrowRight size={14}/></button></div>)}</div>)}</div>{currentPop.page&&<div className="modal-footer"><button onClick={()=>{const p=currentPop.page;Pop(null);onGo(p);}}>打开{PAGE_NAMES[currentPop.page]||''}页面<ArrowRight size={14}/></button></div>}</section></div>}
  </div>;
 }
