@@ -1,5 +1,6 @@
 'use client';
 import React,{useEffect,useRef,useState} from 'react';
+import {reviewerLabel} from '../lib/reviewer-privacy.mjs';
 import {ScoreReturnChoices} from './score-return';
 import {Plus,Save,Send,CheckCircle2,ArrowRight,Trash2} from 'lucide-react';
 import {isHrbpOkr,workInputsDisabled} from '../lib/assessment-scope.mjs';
@@ -37,7 +38,7 @@ function FormSummary({data,a}:Any){
    {moduleEnabled(a,'quality')&&<table className="sheet-table sheet-score-records"><thead><tr><th>核心素质</th><th>员工自评（参考）</th><th>主管评分</th><th>HRBP评分</th></tr></thead><tbody>{FORM_TEMPLATE.quality.map((i:Any)=><tr key={i.key}><th scope="row">{i.name}</th><td>{show(a.qualitySelfEvaluation?.values?.[i.key])}</td><td>{show(a.qualityEvaluations?.manager?.values?.[i.key])}</td><td>{show(a.qualityEvaluations?.hrbp?.values?.[i.key])}</td></tr>)}</tbody></table>}
    {isHrbpOkr(a)&&moduleEnabled(a,'okr')&&<p>{a.externalOkr?'多维表格同步OKR':'HRBP录入OKR'}：{show(a.externalOkr?p?.hrbpOkr:p?.hrbpOkr??a.hrbpOkrEvaluation?.score)} / 100。{a.externalOkr&&a.externalOkr.state!=='confirmed'&&'待管理员确认。'}{!independent&&<>最终测算：{show(p?.finalScore)}{p?.grade?' · '+p.grade:''}。{p?.gradeReason}</>}</p>}
    {p?.blockers?.length>0&&<ul className="missing-list">{p.blockers.map((x:string)=><li key={x}>{x}</li>)}</ul>}
-   {moduleEnabled(a,'collaboration')&&a.collaborationReviewerIds?.length>0&&<div className="sheet-cross-results"><h4>月度跨部门评分</h4>{[...new Set<string>(a.collaborationReviewerIds)].map(id=>{const e=a.monthlyCollaborationEvaluations?.[id];return <p key={id}><b>{data.people.find((p:Any)=>p.id===id)?.name}</b>：{e?FORM_TEMPLATE.collaboration.map((i:Any)=>i.name+' '+e.values[i.key]).join('；'):'待评分'}</p>;})}</div>}
+   {moduleEnabled(a,'collaboration')&&a.collaborationReviewerIds?.length>0&&<div className="sheet-cross-results"><h4>月度跨部门评分</h4>{[...new Set<string>(a.collaborationReviewerIds)].map(id=>{const e=a.monthlyCollaborationEvaluations?.[id];return <p key={id}><b>{reviewerLabel(data.people,id)}</b>：{e?FORM_TEMPLATE.collaboration.map((i:Any)=>i.name+' '+e.values[i.key]).join('；'):'待评分'}</p>;})}</div>}
   </>}
   {!professional&&a.status==='active'&&a.finalScore==null&&!allModulesDisabled(a)&&<p>待本月保留项目评分完成并发布后，可在这里查看结果。</p>}
  </details>;

@@ -1,6 +1,7 @@
 'use client';
 declare const __APP_VERSION__:string;
 import React,{useEffect,useState,useRef} from 'react';
+import {reviewerLabel} from '../lib/reviewer-privacy.mjs';
 import {ResultPublishing} from './result-publishing';
 import {LayoutDashboard,Target,ClipboardCheck,Users,GitBranch,Archive,Settings,ArrowUpRight,ArrowRight,Plus,ChevronRight,Search,Check,Clock,X,FileText,Upload,Download,AlertCircle,Calendar,History,CheckCircle2,LogOut,Menu,ShieldCheck,Layers,RefreshCw,ArrowLeft} from 'lucide-react';
 import {workbookBytes,pdfBytes,download} from '../lib/exports.mjs';
@@ -54,7 +55,7 @@ const shown=visibleCycles(x.cycles,x.assessmentWorkMonth,''),byMonth=shown.find(
  const directOkrCycle=d.assessments.some((a:any)=>a.cycleId===cycle&&isHrbpOkr(a));
  const ratingsOnlyCycle=d.assessments.some((a:any)=>a.cycleId===cycle&&workInputsDisabled(a));
  const u=d.user,admin=u.roles.includes('admin'),access=d.workspace||workspaceAccess(d,u),compact=access.mode==='employee',c=d.cycles.find((x:any)=>x.id===cycle);
- const person=(id:string)=>d.people.find((p:any)=>p.id===id)?.name||'未分派';
+ const person=(id:string)=>reviewerLabel(d.people,id,'未分派');
  const as=(t:any)=>d.assessments.find((a:any)=>a.id===t.assessmentId);
  const own=d.assessments.find((a:any)=>a.cycleId===cycle&&a.employeeId===u.id);
  const ct=d.tasks.filter((t:any)=>as(t)?.cycleId===cycle),mine=ct.filter((t:any)=>as(t)?.employeeId===u.id),reviews=ct.filter((t:any)=>as(t)?.collaborationMode!=='monthly'&&(reviewersOf(t).includes(u.id)||(!t.cross&&as(t)?.managerId===u.id)));

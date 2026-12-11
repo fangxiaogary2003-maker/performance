@@ -105,3 +105,21 @@ test('HRBP审核评分后可退回指定评分人：只清空该人评分并通�
  // Published forms cannot be returned.
  const g=fixture();scores(g);mutate(g.s,g.admin,'publish',{id:g.id});assert.throws(()=>mutate(g.s,g.h,'returnToScorer',{id:g.id,target:'manager',reason:'x',submissionId:g.a.monthlySubmission.id}),e=>e.status===409);
 });
+
+test('员工本人在任何阶段都看不到跨部门评分人：表单、退回记录、计算明细、归档接口均以“跨部门评分人N”代替，分数照常可见',async()=>{
+ const f=fixture();f.e2.name='钱评审';f.r2.name='孙评审';
+ const leaks=()=>{const {people,reviewerCandidates,...rest}=view(f.s,f.e,false);const j=JSON.stringify(rest);return ['"e2"','"r2"','钱评审','孙评审','reviewer:e2','reviewer:r2'].filter(k=>j.includes(k));};
+ scores(f);assert.deepEqual(leaks(),[]);
+ const mine=()=>view(f.s,f.e,false).assessments.find(a=>a.id===f.id);
+ assert.deepEqual(mine().collaborationReviewerIds,['跨部门评分人1','跨部门评分人2']);
+ mutate(f.s,f.h,'returnToScorer',{id:f.id,target:'collab:r2',reason:'偏高',submissionId:f.a.monthlySubmission.id});assert.deepEqual(leaks(),[]);assert.equal(mine().scoreReturns.at(-1).recipientName,'跨部门评分人2');
+ mutate(f.s,f.r2,'scoreMonthlyCollaboration',{id:f.id,values:vals(FORM_TEMPLATE.collaboration,7),comment:'重评',assignmentVersion:f.a.collaborationAssignmentVersion,submissionId:f.a.monthlySubmission.id});
+ mutate(f.s,f.admin,'publish',{id:f.id});assert.deepEqual(leaks(),[]);
+ const pub=mine();assert.equal(pub.monthlyCollaborationEvaluations['跨部门评分人2'].values.c1,7,'scores remain visible');assert.equal(pub.monthlyCollaborationEvaluations['跨部门评分人2'].actorId,'跨部门评分人2');
+ // Reviewers, HRBP and managers still see real identities.
+ assert.deepEqual(view(f.s,f.h,false).assessments.find(a=>a.id===f.id).collaborationReviewerIds,['e2','r2']);
+ mutate(f.s,f.admin,'archive',{id:f.id});const ar=f.s.archives.at(-1),env=await adapters(resolve('work/mask-'+crypto.randomUUID()));
+ try{const row=await readStore(env.DB,'company',false);await writeStore(env.DB,'company',row.revision,f.s);const get=async user=>{const j=await (await api(new Request('https://test.local/api/archive/'+ar.id),env,{key:'company',userId:user,demo:false})).json();return JSON.stringify(j);};
+  const own=await get('e');for(const k of ['"e2"','"r2"','reviewer:e2','钱评审','孙评审']){const i=own.indexOf(k);assert(i<0,'archive leaks '+k+' @ '+own.slice(Math.max(0,i-150),i+30));}assert(own.includes('跨部门评分人1'));
+  assert((await get('h')).includes('"collaborationReviewerIds":["e2","r2"]'));}finally{env.sql.close();}
+});
