@@ -62,3 +62,18 @@ test('人员同步状态和操作限管理员，预览失效或工作区过期�
   const row=await readStore(f.env.DB,'company',false),r=await api(new Request('https://example.test/api/app-messaging/apply-directory',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({revision:row.revision-1,previewId:preview.id})}),f.env,f.identity('admin'));assert.equal(r.status,409);assert.equal((await readStore(f.env.DB,'company',false)).state.people.length,4);assert.equal((await readStore(f.env.DB,'company',false)).state.directorySync,undefined);
  }finally{f.close();}
 });
+test('读取飞书通讯录遇到临时错误（2200、5xx、限流）自动重试；权限等确定性错误不重试；发消息不重试',async()=>{
+ const scope=FEISHU_SCOPES.map(([s])=>s).join(' '),waits=[];let fails=0,hits=0,sends=0;
+ const transport=async url=>{
+  if(url.includes('/oauth/v3/token'))return Response.json({code:0,access_token:'T',expires_in:7200,scope});
+  if(url.includes('/departments/'))return Response.json({code:0,data:{items:[],has_more:false}});
+  if(url.includes('find_by_department')){hits++;if(fails>0){fails--;return hits%2?Response.json({code:2200,msg:'Internal Error'}):Response.json({code:1500},{status:500});}return Response.json({code:0,data:{items:[{open_id:'ou_a',name:'甲'}],has_more:false}});}
+  if(url.includes('/contact/v3/users/'))return Response.json({code:40004,msg:'no permission'});
+  sends++;return Response.json({code:2200});
+ };
+ const client=feishuClient({appId:'cli_test',appSecret:'S',transport,sleep:async ms=>{waits.push(ms);},retryDelays:[1,2,3]});
+ fails=2;const dir=await client.directory();assert.deepEqual(dir.users.map(u=>u.open_id),['ou_a']);assert.deepEqual(waits,[1,2]);
+ fails=9;hits=0;waits.length=0;await assert.rejects(client.directory(),e=>e.code==='2200'||e.code==='1500');assert.equal(hits,4);assert.deepEqual(waits,[1,2,3]);
+ waits.length=0;await assert.rejects(client.user('ou_x'),e=>e.code==='40004');assert.deepEqual(waits,[]);
+ await assert.rejects(client.send('ou_x',{header:{}},'u1'),e=>e.code==='2200');assert.equal(sends,1);
+});
