@@ -67,3 +67,12 @@ test('免考档案与PDF明确显示本月免考，不能生成null分或零分�
  const bytes=new TextDecoder().decode(pdfBytes(ar)),hex=text=>Array.from(text).map(c=>c.charCodeAt(0).toString(16).padStart(4,'0')).join('');
  assert(bytes.includes(hex('本月免考')));assert(!bytes.includes(hex('最终得分：null')));assert(!bytes.includes(hex('最终得分：0')));
 });
+
+test('本月免考人员不列入考核进度与人数统计，但仍保留在结果导出中',()=>{
+ const f=fixture();f.set({quality:false,collaboration:false,okr:false});
+ const report=cycleProgress(f.s,f.c.id),row=report.rows.find(r=>r.id===f.a.id);
+ assert.equal(row.participationStatus,'本月免考');
+ assert.equal(report.counts.exempt,1);assert.equal(report.counts.total,report.rows.length-1);assert.equal(report.counts.unfinished,report.rows.filter(r=>!r.published&&r.participationStatus!=='本月免考').length);
+ const sheets=cycleReportSheets(report),pendingSheet=sheets.find(([n])=>n==='流程未完成清单')[1];
+ assert(!pendingSheet.some(r=>r.includes(row.name)&&r.some(c=>String(c).includes('待管理员发布'))),'免考 not in the unfinished list');
+});
