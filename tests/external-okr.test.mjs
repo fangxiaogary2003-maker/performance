@@ -62,6 +62,22 @@ test('当前人员和冻结部门必须都属于精确客服组，其他部门�
  const f=fixture();delete f.e.departmentId;delete f.a.departmentId;sync(f,undefined,at,{...config,departmentId:undefined});assert.equal(effectiveOkr(f.a).score,90);
 });
 
+function legacyDepartment(f){
+ delete f.a.departmentId;delete f.a.departmentPath;delete f.a.departmentPathIds;
+ if(f.a.hrbpAssignmentSnapshot)delete f.a.hrbpAssignmentSnapshot.departmentPath;
+ return f;
+}
+test('历史考核只有客服组名称时，可在当前人员严格匹配配置部门后安全绑定并确认',()=>{
+ const variants=[()=>{},f=>{f.a.departmentId=null;f.a.departmentPath=null;},f=>delete f.a.hrbpAssignmentSnapshot,f=>{f.a.hrbpAssignmentSnapshot={departmentPath:'',departmentId:null};}];
+ for(const change of variants){const f=legacyDepartment(fixture());change(f);sync(f,[entry(f,85.5)]);assert.equal(effectiveOkr(f.a).score,85.5);confirm(f);assert.equal(effectiveOkr(f.a).confirmed,true);}
+});
+
+test('历史名称兼容不扩大范围：冻结名称不同、当前部门不符、已有其他部门路径均不可回落匹配',()=>{
+ const changes=[f=>f.a.department='采购组',f=>f.a.department='',f=>f.e.dept='客服二组',f=>{f.e.departmentId='other-csr-id';f.e.departmentPath='另一事业部 > 客服组';},f=>{delete f.e.departmentId;f.e.departmentPath='另一事业部 > 客服组';},f=>f.a.departmentPath='另一事业部 > 客服组',f=>f.a.departmentId='other-csr-id',f=>f.a.hrbpAssignmentSnapshot={departmentPath:'另一事业部 > 客服组'}];
+ for(const change of changes){const f=legacyDepartment(fixture());change(f);const before=structuredClone(f.a);sync(f);assert.deepEqual(f.a,before);}
+ const f=legacyDepartment(fixture());sync(f);f.a.department='采购组';rejectedUnchanged(f,()=>confirm(f),409);
+});
+
 test('停用、暂缓、移出名单、关闭OKR、旧范围、发布归档和试跑均不被自动同步改写',()=>{
  const changes=[f=>f.e.active=false,f=>f.e.assessmentPaused=true,f=>f.s.rosterExclusions=[{cycleId:f.c.id,personId:f.e.id}],f=>f.a.moduleParticipation={quality:true,collaboration:true,okr:false},f=>f.a.assessmentScope='ratings_only',f=>f.a.collaborationMode='task',f=>f.a.status='published',f=>f.a.status='archived',f=>f.s.pilotWorkspace={id:'pilot-csr'}];
  for(const change of changes){const f=fixture();change(f);const before=structuredClone(f.a);sync(f);assert.deepEqual(f.a,before);}

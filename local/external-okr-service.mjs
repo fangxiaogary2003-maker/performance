@@ -1,3 +1,4 @@
+import {externalOkrDepartmentMatches} from '../lib/external-okr.mjs';
 import {randomUUID} from 'node:crypto';
 import {AppError,ensure} from '../lib/errors.mjs';
 import {readStore,writeStore,actorFor} from '../lib/performance.mjs';
@@ -35,7 +36,7 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
   const assessment=s.assessments.find(a=>a.id===id);ensure(assessment,'考核单不存在',404);
   const cfg=config(),employee=s.people.find(p=>p.id===assessment.employeeId);
   const inDepartment=value=>value&&(cfg.departmentId&&value.departmentId?value.departmentId===cfg.departmentId:!!cfg.departmentPath&&(value.departmentPath||value.dept||value.department)===cfg.departmentPath);
-  ensure(inDepartment(employee)&&inDepartment(assessment),'员工或本月考核不在已配置的客服组范围，不能确认或解锁此来源分数',403);
+  ensure(inDepartment(employee)&&externalOkrDepartmentMatches(assessment,employee,cfg),'员工或本月考核不在已配置的客服组范围，不能确认或解锁此来源分数',403);
   ensure(assessment.externalOkr?.sourceId===cfg.sourceId,'该考核单未绑定当前 OKR 来源',409);
   return assessment;
  }
