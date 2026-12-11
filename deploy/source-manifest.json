@@ -1,15 +1,15 @@
 {
-  "application_version": "0.18.3",
+  "application_version": "0.19.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 506,
+  "tests_passed": 550,
   "frontend_sha256": {
     "selfhost/public/app.css": "97e69cedbd421aaf8adaa4b5c0546839f8cfd356508c1b49292812fd24453d1b",
-    "selfhost/public/app.js": "c7c64cc7be5c54f95e3415f58b7e9947848b7f7037d13b39428268f46099b4ed",
+    "selfhost/public/app.js": "f3260873ec3b6b14ff50a375aeef351a2aa06d227dd5a0d01dcbe55eb2a02a5b",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-11-person-save-relink",
-  "change_scope": "person_save_relinks_unpublished_forms",
-  "backup_source_commit": "532ce7cb51639e550595e67640121702dbf37b80",
-  "backup_branch": "backup/before-person-save-relink-20261211",
+  "ui_revision": "2026-12-11-ip-okr-sync",
+  "change_scope": "add_ip_department_monthly_base_sync_and_isolate_sources",
+  "backup_source_commit": "aa33812d0cbeb00b89a2f62c013fa9a15b71d168",
+  "backup_branch": "backup/before-ip-okr-v0190-20261211",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
