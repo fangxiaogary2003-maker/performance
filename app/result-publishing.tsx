@@ -1,5 +1,6 @@
 'use client';
 import React,{useMemo,useState} from 'react';
+import {revisionFetch} from '../lib/page-revision.mjs';
 import {Send,Mail,CheckCircle2,AlertCircle,RefreshCw,ShieldCheck} from 'lucide-react';
 import {appPath} from '../lib/app-path.mjs';
 import {MAIL_STATUS} from '../lib/result-publishing.mjs';
@@ -38,13 +39,13 @@ export function ResultPublishing({data,headers,onRefresh,notify,cycleId}:any){
  const noEmail=chosen.filter((r:any)=>!r.email).length;
  if(!raw)return <section className="panel"><div className="setting-bottom"><p>{monthName?monthName+' 没有你可以发布的考核结果。可在右上角“考核工作月份”切换月份。':'当前没有你可以发布的考核结果。'}</p></div></section>;
  async function call(path:string,ids:string[]){
-  B(true);try{const r=await fetch(appPath('/api/'+path),{method:'POST',headers:headers(),body:JSON.stringify({ids,sendMail,revision:data.revision})}),x=await r.json();if(!r.ok)throw Error(x.error);
+  B(true);try{const r=await revisionFetch(appPath('/api/'+path),{method:'POST',headers:headers(),body:JSON.stringify({ids,sendMail,revision:data.revision})}),x=await r.json();if(!r.ok)throw Error(x.error);
    L(x);P({});await onRefresh();const ok=x.outcome.filter((o:any)=>o.ok).length,sent=x.mail.filter((m:any)=>m.status==='sent').length;
    notify(path==='publishResults'?`已发布 ${ok} 人结果${sendMail?`，邮件已发送 ${sent} 人`:''}`:`邮件已发送 ${sent} 人`);}
   catch(e:any){notify(e.message||'操作失败');}finally{B(false);}
  }
  async function testMail(){
-  B(true);try{const r=await fetch(appPath('/api/testResultMail'),{method:'POST',headers:headers(),body:JSON.stringify({revision:data.revision})}),x=await r.json();if(!r.ok)throw Error(x.error||'测试邮件发送失败');
+  B(true);try{const r=await revisionFetch(appPath('/api/testResultMail'),{method:'POST',headers:headers(),body:JSON.stringify({revision:data.revision})}),x=await r.json();if(!r.ok)throw Error(x.error||'测试邮件发送失败');
    notify(x.status==='sent'?'测试邮件已发送到 '+x.to+'，请到飞书邮箱查收':'演示环境：不发送真实邮件（收件人 '+x.to+'）');}
   catch(e:any){notify(e.message||'测试邮件发送失败');}finally{B(false);}
  }

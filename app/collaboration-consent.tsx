@@ -1,11 +1,12 @@
 'use client';
 import React,{useEffect,useState} from 'react';
+import {revisionFetch} from '../lib/page-revision.mjs';
 import {ShieldCheck,RefreshCw} from 'lucide-react';
 import {appPath,workspaceHeaders} from '../lib/app-path.mjs';
 const stamp=(value:string)=>new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
 export function CollaborationConsent({data,month}:any){
  const [state,S]=useState<any>(null),[error,E]=useState(''),[message,M]=useState(''),[busy,B]=useState(false),[accepted,A]=useState(false),[privateChats,P]=useState(false),[groupIds,G]=useState<string[]>([]),[groups,GS]=useState<any>(null),[query,Q]=useState(''),[revokePrompt,RP]=useState(false);
- async function request(path:string,body?:any){const r=await fetch(appPath('/api/collaboration/'+path),{method:body?'POST':'GET',headers:workspaceHeaders(data.user.id),cache:'no-store',...(body?{body:JSON.stringify({...body,revision:data.revision})}:{})}),value=await r.json();if(!r.ok)throw Error(value.error||'本次操作未完成');return value;}
+ async function request(path:string,body?:any){const r=await revisionFetch(appPath('/api/collaboration/'+path),{method:body?'POST':'GET',headers:workspaceHeaders(data.user.id),cache:'no-store',...(body?{body:JSON.stringify({...body,revision:data.revision})}:{})}),value=await r.json();if(!r.ok)throw Error(value.error||'本次操作未完成');return value;}
  function update(value:any){S(value);P(value.includeP2p);G(value.groupIds);}
  useEffect(()=>{let current=true;request('status?month='+encodeURIComponent(month)).then(value=>{if(current){update(value);E('');}}).catch(e=>{if(current)E(e.message);});return()=>{current=false;};},[month,data.user.id,data.revision,data.pilot?.id]);
  async function run(action:()=>Promise<void>){B(true);E('');M('');try{await action();}catch(e:any){E(e.message);}finally{B(false);}}
