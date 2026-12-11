@@ -1,15 +1,15 @@
 {
-  "application_version": "0.17.7",
+  "application_version": "0.17.8",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 479,
+  "tests_passed": 480,
   "frontend_sha256": {
     "selfhost/public/app.css": "97e69cedbd421aaf8adaa4b5c0546839f8cfd356508c1b49292812fd24453d1b",
-    "selfhost/public/app.js": "24f0ff12b88848748f7f81f3e3b05659515c38478b52184dd5f75fd3e62480a2",
+    "selfhost/public/app.js": "87cbc0c4f1f2155d1777bd2db8f41445893ceb0623796b1c7010054b2abd8456",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-11-exempt-progress",
-  "change_scope": "hide_exempt_people_from_progress",
-  "backup_source_commit": "994a4b611dbebde01913b96383368bc855aea236",
-  "backup_branch": "backup/before-exempt-progress-20261211",
+  "ui_revision": "2026-12-11-progress-roster",
+  "change_scope": "progress_list_follows_cycle_roster",
+  "backup_source_commit": "21c1a6e9085092928caffdee8a9aaf9eb8ddc33a",
+  "backup_branch": "backup/before-progress-roster-20261211",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
