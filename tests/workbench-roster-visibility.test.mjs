@@ -108,6 +108,29 @@ test('新员工可由HRBP纳入本期；资料不全时说明原因且不建单'
  assert.throws(()=>mutate(s,hrbp,'setRosterParticipation',{cycleId:'c11',personId:'e3',include:true}),/已在本期名单/);
 });
 
+test('停用账号保留已填内容和历史名单，但管理员和HRBP都不能从已保存记录重新纳入',()=>{
+ for(const actorId of ['admin','hrbpA']){
+  const {s,person,form}=fixture(),actor=person(actorId),a=form('e1');
+  a.hrbpOkrEvaluation={score:88,actorId:'hrbpA',comment:'需保留的原始评分'};
+  mutate(s,actor,'setRosterParticipation',{cycleId:'c11',personId:'e1',include:false,reason:'本期暂不考核'});
+  person('e1').active=false;const before=structuredClone(s);
+  assert.throws(()=>mutate(s,actor,'setRosterParticipation',{cycleId:'c11',personId:'e1',include:true}),e=>e.status===409&&/账号已停用/.test(e.message));
+  assert.deepEqual(s,before);assert(!form('e1'));
+  const row=view(s,actor,false).roster.find(r=>r.cycleId==='c11'&&r.personId==='e1');assert.equal(row.active,false);assert.equal(row.state,'excluded');assert.equal(row.keptRecord,true);
+  person('e1').active=true;
+  mutate(s,actor,'setRosterParticipation',{cycleId:'c11',personId:'e1',include:true});
+  assert.equal(form('e1').hrbpOkrEvaluation.score,88);assert.equal(form('e1').id,a.id);
+ }
+});
+
+test('停用已有考核的账号不会被删除数据，也不会在纳入请求中恢复账号',()=>{
+ const {s,person,form}=fixture(),a=form('e1');a.qualityCases={drive:'当月已填写内容'};person('e1').active=false;
+ const before=structuredClone(s),admin=person('admin');
+ assert.throws(()=>mutate(s,admin,'setRosterParticipation',{cycleId:'c11',personId:'e1',include:true}),/账号已停用/);
+ assert.deepEqual(s,before);assert.equal(person('e1').active,false);
+ const row=view(s,admin,false).roster.find(r=>r.cycleId==='c11'&&r.personId==='e1');assert.equal(row.active,false);assert.equal(row.assessmentId,a.id);assert.equal(form('e1').qualityCases.drive,'当月已填写内容');
+});
+
 test('绩效考核工作台：主管看到下属三项评分，HRBP看到录入、分派、综合素质待办',()=>{
  const {s,person,form}=fixture(),values=Object.fromEntries(FORM_TEMPLATE.quality.map(i=>[i.key,8]));
  const e1=form('e1'),e2=form('e2');

@@ -1,15 +1,15 @@
 {
-  "application_version": "0.17.3",
+  "application_version": "0.17.4",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 474,
+  "tests_passed": 476,
   "frontend_sha256": {
     "selfhost/public/app.css": "a29e37b7dd9c5b04a8fc9aab7f9e4ac3315a0dce8234fcd81b4f6f6d40ef8f97",
-    "selfhost/public/app.js": "42da4197fae41d8efa8ae6ea4c1dad299774f39ddf9e23245a764adde180dbb5",
+    "selfhost/public/app.js": "ec01ffc69beb407917e7b551c9a9f0208844916549400163442111af992b1f6e",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-11-stale-page-retry",
-  "change_scope": "stale_page_auto_refresh_and_safe_retry",
-  "backup_source_commit": "8b36117d82aac64733257d998ce527b643a7e606",
-  "backup_branch": "backup/before-stale-page-retry-20261211",
+  "ui_revision": "2026-12-11-inactive-roster",
+  "change_scope": "active_account_roster_default_filter_and_disabled_restore_guard",
+  "backup_source_commit": "e225ab957b0cb8edf508e464598ed0b2099b18f8",
+  "backup_branch": "backup/before-inactive-roster-20261211",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
