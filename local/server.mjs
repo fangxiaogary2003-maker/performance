@@ -13,7 +13,7 @@ import {feishuClient} from './feishu-client.mjs';
 import {applicationMessaging} from './application-messaging.mjs';
 import {collaborationClient} from './collaboration-client.mjs';
 import {collaborationContexts} from './collaboration-contexts.mjs';
-import {externalOkrService} from './external-okr-service.mjs';
+import {externalOkrRegistry} from './external-okr-registry.mjs';
 import {applyExternalOkrSnapshot,confirmExternalOkr,reopenExternalOkr} from '../lib/external-okr.mjs';
 import {authorizePilot} from '../lib/pilot-workspace.mjs';
 import {AppError} from '../lib/errors.mjs';
@@ -38,7 +38,7 @@ for(const row of env.sql.prepare('SELECT id,payload,revision FROM workspaces').a
 }
 env.APP_MESSAGING=applicationMessaging(env.sql,{env,client:feishuClient({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET}),appId:process.env.FEISHU_APP_ID||'演示应用',base,demo});
 env.COLLABORATION=collaborationContexts(env.sql,{client:collaborationClient({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET}),appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,base,demo});
-env.EXTERNAL_OKR=externalOkrService(env.sql,{env,appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,demo,applySnapshot:applyExternalOkrSnapshot,confirmRecord:confirmExternalOkr,unlockRecord:reopenExternalOkr});
+env.EXTERNAL_OKR=externalOkrRegistry(env.sql,{env,appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,demo,applySnapshot:applyExternalOkrSnapshot,confirmRecord:confirmExternalOkr,unlockRecord:reopenExternalOkr});
 const rand=()=>randomBytes(32).toString('base64url'),hash=s=>createHash('sha256').update(s).digest('hex');
 const cookies=req=>Object.fromEntries((req.headers.cookie||'').split(';').filter(x=>x.includes('=')).map(x=>{const i=x.indexOf('=');return[x.slice(0,i).trim(),x.slice(i+1)];}));
 const cookie=(name,value,seconds)=>`${name}=${value}; Path=${basePath||'/'}; HttpOnly; SameSite=Lax; Max-Age=${seconds}${demo?'':'; Secure'}`;
@@ -128,6 +128,7 @@ let reminding=false;
 async function remind(){if(demo||reminding)return;reminding=true;try{const {state}=await readStore(env.DB,'company',false);await env.APP_MESSAGING.flush('company');for(const row of env.sql.prepare("SELECT id,payload FROM workspaces WHERE id LIKE 'pilot-%'").all()){const pilot=JSON.parse(row.payload);if(pilot.pilotWorkspace?.active===true)await env.APP_MESSAGING.flush(row.id);}}catch(e){console.error('Reminder scheduler:',e.message);}finally{reminding=false;}}
 let collaborationTicking=false;
 async function syncCollaboration(){if(demo||collaborationTicking)return;collaborationTicking=true;try{const {state}=await readStore(env.DB,'company',false);await env.COLLABORATION.tick(state,env.APP_MESSAGING.status(state.calendar).config.formalLaunchDate);await env.COLLABORATION.tickPilots();}catch{console.error('Collaboration scheduler: sync deferred');}finally{collaborationTicking=false;}}
-async function syncExternalOkr(){try{await env.EXTERNAL_OKR.tick();}catch{console.error('External OKR scheduler: sync deferred');}}
+let externalOkrTicking=false;
+async function syncExternalOkr(){if(externalOkrTicking)return;externalOkrTicking=true;try{const result=await env.EXTERNAL_OKR.tick();if(result.sources?.some(source=>source.failed))console.error('External OKR scheduler: source sync deferred');}catch{console.error('External OKR scheduler: sync deferred');}finally{externalOkrTicking=false;}}
 const timer=setInterval(()=>{tick();remind();syncCollaboration();syncExternalOkr();},60000);timer.unref();await tick();await remind();await syncExternalOkr();
 for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{clearInterval(timer);server.close(()=>{env.sql.close();process.exit(0);});});

@@ -9,7 +9,7 @@ const fields=Object.entries(EXTERNAL_OKR_FIELD_IDS).map(([name,field_id])=>({fie
 const formula=n=>({type:2,value:[n]});
 const row=(id='rec_one',openId='ou_employee')=>({record_id:id,fields:{owner:[{id:openId,name:'测试客服'}],period:{type:1,value:[{type:'text',text:'2026年11月'}]},periodSelect:'2026年11月',weight:1,score:formula(85),timeliness:8,quality:9,excluded:false,pending:false,recordType:'月度考核',scope:formula(1)}});
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
-async function fixture({demo=false,when='2026-12-10T01:00:00Z',applySnapshot,confirmRecord,unlockRecord}={}){
+async function fixture({demo=false,when='2026-12-10T01:00:00Z',applySnapshot,confirmRecord,unlockRecord,sourceConfig,snapshotReader}={}){
  const sql=new DatabaseSync(':memory:');sql.exec('CREATE TABLE workspaces(id TEXT PRIMARY KEY,revision INTEGER NOT NULL,payload TEXT NOT NULL,updated_at TEXT NOT NULL)');
  const DB={prepare(query){return {bind(...args){return {async first(){return sql.prepare(query).get(...args)||null;},async run(){return {meta:{changes:Number(sql.prepare(query).run(...args).changes)}};}};}};}};
  const env={DB},s=emptyState();s.people=[{id:'admin',name:'管理员',roles:['admin'],active:true},{id:'employee',name:'客服',roles:[],active:true,departmentId:EXTERNAL_OKR_SOURCE.departmentId}];s.assessments=[{id:'assessment',employeeId:'employee',hrbpOkrEvaluation:{score:99},status:'active',departmentId:EXTERNAL_OKR_SOURCE.departmentId}];
@@ -32,7 +32,7 @@ async function fixture({demo=false,when='2026-12-10T01:00:00Z',applySnapshot,con
   throw new Error('unexpected request');
  };
  const apply=applySnapshot||((state,snapshot)=>{let updated=0;for(const entry of snapshot.entries){const a=state.assessments[0];if(a.externalOkr?.fingerprint!==entry.fingerprint&&entry.openId==='ou_employee'){a.externalOkr={...entry,sourceId:snapshot.sourceId};updated++;}}return {changed:!!updated,updated};});
- const service=externalOkrService(sql,{env,appId:'cli_test',appSecret:'PRIVATE_TEST_SECRET',demo,clock:()=>date,fetch:transport,applySnapshot:apply,confirmRecord:confirmRecord||((state,actor,assessment,{fingerprint})=>{assert.equal(assessment.externalOkr.fingerprint,fingerprint);assessment.confirmedBy=actor.id;}),unlockRecord:unlockRecord||((state,actor,assessment,{reason})=>{assessment.reason=reason;delete assessment.confirmedBy;})});
+ const service=externalOkrService(sql,{env,appId:'cli_test',appSecret:'PRIVATE_TEST_SECRET',demo,clock:()=>date,fetch:transport,sourceConfig,snapshotReader,applySnapshot:apply,confirmRecord:confirmRecord||((state,actor,assessment,{fingerprint})=>{assert.equal(assessment.externalOkr.fingerprint,fingerprint);assessment.confirmedBy=actor.id;}),unlockRecord:unlockRecord||((state,actor,assessment,{reason})=>{assessment.reason=reason;delete assessment.confirmedBy;})});
  return {sql,DB,service,calls,close:()=>sql.close(),time:value=>date=new Date(value),fail:value=>failure=value,version:value=>version=value,onRecords:hook=>recordsHook=hook,pagination:(f,r,duplicate=false)=>{fieldPages=f;recordPages=r;duplicatePage=duplicate;},read:()=>readStore(DB,'company',false),async mutate(fn){const {state,revision}=await readStore(DB,'company',false);fn(state);await writeStore(DB,'company',revision,state);}};
 }
 test('新接入默认关闭，只有有效管理员可显式启用；状态不暴露凭证',async()=>{
@@ -101,9 +101,31 @@ test('确认与解锁同时校验当前员工和本月考核的客服部门，�
   const f=await fixture();try{
    await f.service.enable('admin');await f.service.sync({force:true});const digest=(await f.read()).state.assessments[0].externalOkr.fingerprint;
    await f.mutate(s=>{(target==='employee'?s.people[1]:s.assessments[0]).departmentId='another-department';});
-   await assert.rejects(()=>f.service.confirm('admin','assessment',digest),/客服组范围/);
-   await assert.rejects(()=>f.service.unlock('admin','assessment','核对部门'),/客服组范围/);
+   await assert.rejects(()=>f.service.confirm('admin','assessment',digest),/部门范围/);
+   await assert.rejects(()=>f.service.unlock('admin','assessment','核对部门'),/部门范围/);
    assert.equal((await f.read()).state.assessments[0].confirmedBy,undefined);
   }finally{f.close();}
  }
+});
+
+test('针对单张表手动同步在读取前及CAS前核对来源，绑定变化不写旧源快照',async()=>{
+ const f=await fixture();try{
+  await f.service.enable('admin');await f.service.sync({force:true});
+  const count=f.calls.length;
+  await assert.rejects(()=>f.service.sync({force:true,actorId:'admin',assessmentId:'missing'}),/不存在/);assert.equal(f.calls.length,count);
+  f.version(90);f.onRecords(()=>f.mutate(s=>s.assessments[0].externalOkr.sourceId='another-source'));
+  await assert.rejects(()=>f.service.sync({force:true,actorId:'admin',assessmentId:'assessment'}),/未绑定当前/);
+  const {state}=await f.read();assert.equal(state.assessments[0].externalOkr.sourceId,'another-source');assert.equal(state.assessments[0].externalOkr.score,85);
+ }finally{f.close();}
+});
+
+test('新来源没有读取器时拒绝同步，不继承客服表字段、视图或部门；独立读取器不经旧接口',async()=>{
+ const sourceConfig={sourceId:'new-source',sourceName:'独立来源',appToken:'new-base',tableId:'new-table',departmentId:'new-department'};
+ const missing=await fixture({sourceConfig});try{
+  const config=missing.service.status().config;assert.equal(config.viewId,undefined);assert.equal(config.departmentPath,undefined);
+  await missing.service.enable('admin');await assert.rejects(()=>missing.service.sync({force:true}),/独立读取规则/);assert.equal(missing.calls.length,0);
+ }finally{missing.close();}
+ let read=0;
+ const custom=await fixture({sourceConfig,snapshotReader:async({source,renewLock,clock})=>{read++;renewLock();assert.equal(source.viewId,undefined);return {sourceId:source.sourceId,entries:[],fetchedAt:clock().toISOString(),recordCount:0,excludedRecordCount:0};}});
+ try{await custom.service.enable('admin');await custom.service.sync({force:true});assert.equal(read,1);assert.equal(custom.calls.length,0);}finally{custom.close();}
 });

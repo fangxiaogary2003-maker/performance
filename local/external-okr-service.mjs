@@ -17,12 +17,13 @@ const safeFailure=error=>error instanceof AppError?error.message:'飞书 OKR 同
 const conflict=error=>error?.code==='WORKSPACE_WRITE_CONFLICT';
 
 /** Production-only readonly Base connector. All writes use the shared workspace revision CAS. */
-export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=>new Date(),fetch:transport=globalThis.fetch,applySnapshot,confirmRecord,unlockRecord,sourceConfig={}}={}){
+export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=>new Date(),fetch:transport=globalThis.fetch,applySnapshot,confirmRecord,unlockRecord,sourceConfig={},snapshotReader}={}){
  ensure(env?.DB,'OKR 同步缺少工作区存储',500);
  sql.exec(`CREATE TABLE IF NOT EXISTS external_okr_settings(id TEXT PRIMARY KEY,payload TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS external_okr_sync_state(id TEXT PRIMARY KEY,payload TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS external_okr_sync_locks(id TEXT PRIMARY KEY,nonce TEXT NOT NULL,expires INTEGER NOT NULL);`);
- const source={...EXTERNAL_OKR_SOURCE,...sourceConfig};
+ const source={...(sourceConfig.sourceId&&sourceConfig.sourceId!==EXTERNAL_OKR_SOURCE.sourceId?{hour:9,timezone:'Asia/Shanghai'}:EXTERNAL_OKR_SOURCE),...sourceConfig};
+ ensure(snapshotReader===undefined||typeof snapshotReader==='function','OKR 来源读取器无效',500);
  // Credentials are constructor-only and never persisted or exposed by status().
  for(const key of ['appId','appSecret','token','accessToken','secret'])delete source[key];
  let tokenCache=null,tokenPending=null;
@@ -36,7 +37,7 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
   const assessment=s.assessments.find(a=>a.id===id);ensure(assessment,'考核单不存在',404);
   const cfg=config(),employee=s.people.find(p=>p.id===assessment.employeeId);
   const inDepartment=value=>value&&(cfg.departmentId&&value.departmentId?value.departmentId===cfg.departmentId:!!cfg.departmentPath&&(value.departmentPath||value.dept||value.department)===cfg.departmentPath);
-  ensure(inDepartment(employee)&&externalOkrDepartmentMatches(assessment,employee,cfg),'员工或本月考核不在已配置的客服组范围，不能确认或解锁此来源分数',403);
+  ensure(inDepartment(employee)&&externalOkrDepartmentMatches(assessment,employee,cfg),'员工或本月考核不在此 OKR 来源配置的部门范围，不能操作此来源分数',403);
   ensure(assessment.externalOkr?.sourceId===cfg.sourceId,'该考核单未绑定当前 OKR 来源',409);
   return assessment;
  }
@@ -83,6 +84,12 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
   throw new AppError('飞书 OKR 分页过多，本次不写入',409);
  }
  async function snapshot(renewLock){
+  if(snapshotReader){
+   const result=await snapshotReader({source:{...source},request,renewLock,clock});
+   ensure(result?.sourceId===source.sourceId&&Array.isArray(result.entries)&&typeof result.fetchedAt==='string','OKR 来源读取器返回数据不完整',502);
+   return result;
+  }
+  ensure(source.sourceId===EXTERNAL_OKR_SOURCE.sourceId||source.schemaProfile==='customer-service-tasks','此 OKR 来源尚未配置独立读取规则',409);
   const base=`/bitable/v1/apps/${encodeURIComponent(source.appToken)}/tables/${encodeURIComponent(source.tableId)}`;
   const fields=await pages(base+'/fields',{page_size:'100'},undefined,renewLock),names=resolveExternalOkrFields(fields);
   const records=await pages(base+'/records/search',{user_id_type:'open_id',page_size:'500'},{view_id:source.viewId,field_names:Object.values(names),automatic_fields:false},renewLock);
@@ -95,10 +102,10 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
    try{await writeStore(env.DB,'company',revision,s);return {result,changed:true};}catch(error){if(!conflict(error)||attempt===2)throw error;}
   }
  }
- async function sync({force=false,actorId}={}){
+ async function sync({force=false,actorId,assessmentId}={}){
   ensure(!demo,'演示环境不读取真实飞书 OKR',409);
-  const cfg=config();ensure(cfg.enabled,'客服组 OKR 自动同步尚未启用',409);
-  if(actorId){const {state:s}=await company();admin(s,actorId);}
+  const cfg=config();ensure(cfg.enabled,'此 OKR 来源自动同步尚未启用',409);
+  if(actorId||assessmentId){const {state:s}=await company();admin(s,actorId);if(assessmentId)scopedAssessment(s,assessmentId);}
   ensure(typeof applySnapshot==='function','OKR 同步未配置业务处理器',500);
   const at=clock(),today=dateInBeijing(at),prior=syncState();
   if(!force&&prior.lastSuccessDate===today)return {...status(),skipped:true,reason:'already_synced_today'};
@@ -107,7 +114,7 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
   const renewLock=()=>{const now=clock().getTime(),result=sql.prepare('UPDATE external_okr_sync_locks SET expires=? WHERE id=? AND nonce=? AND expires>?').run(now+15*60000,source.sourceId,nonce,now);ensure(result.changes,'外部 OKR 同步锁已失效，本次不写入，请重试',409);};
   putState({lastAttemptAt:at.toISOString(),lastError:null});
   try{
-   const data=await snapshot(renewLock),applied=await cas(s=>{renewLock();if(actorId)admin(s,actorId);return applySnapshot(s,data,cfg,data.fetchedAt);});
+   const data=await snapshot(renewLock),applied=await cas(s=>{renewLock();if(actorId)admin(s,actorId);if(assessmentId)scopedAssessment(s,assessmentId);return applySnapshot(s,data,cfg,data.fetchedAt);});
    const summary={entries:data.entries.length,ready:data.entries.filter(e=>e.score!==null).length,incomplete:data.entries.filter(e=>e.score===null).length,records:data.recordCount,excludedRecords:data.excludedRecordCount,changed:applied.changed};
    const result=applied.result;
    if(result&&typeof result==='object')for(const key of ['updated','bound','unchanged','confirmed','skipped','blocked','unmatched','removed','sourceMissing'])if(typeof result[key]==='number')summary[key]=result[key];
@@ -125,14 +132,14 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
  }
  async function confirm(actorId,id,fingerprint){
   ensure(typeof fingerprint==='string'&&/^[a-f0-9]{64}$/.test(fingerprint),'确认版本无效，请刷新后重试',409);
-  const initial=await company();admin(initial.state,actorId);ensure(typeof confirmRecord==='function','OKR 确认未配置业务处理器',500);
+  const initial=await company();admin(initial.state,actorId);scopedAssessment(initial.state,id);ensure(typeof confirmRecord==='function','OKR 确认未配置业务处理器',500);
   // Fetch first, then compare the user-visible digest against the latest company revision.
-  await sync({force:true,actorId});
+  await sync({force:true,actorId,assessmentId:id});
   const saved=await cas(s=>{const actor=admin(s,actorId),assessment=scopedAssessment(s,id);return confirmRecord(s,actor,assessment,{fingerprint},clock().toISOString());});
   return {changed:saved.changed,result:saved.result,status:status()};
  }
  async function unlock(actorId,id,reason){
-  ensure(!demo,'演示环境不操作正式 OKR 确认',409);ensure(config().enabled,'客服组 OKR 自动同步尚未启用',409);
+  ensure(!demo,'演示环境不操作正式 OKR 确认',409);ensure(config().enabled,'此 OKR 来源自动同步尚未启用',409);
   ensure(typeof reason==='string'&&reason.trim()&&reason.length<=2000,'请填写重新同步的原因（最多2000字）');
   ensure(typeof unlockRecord==='function','OKR 重新同步未配置业务处理器',500);
   const saved=await cas(s=>{const actor=admin(s,actorId),assessment=scopedAssessment(s,id);return unlockRecord(s,actor,assessment,{reason:reason.trim()},clock().toISOString());});
