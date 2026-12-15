@@ -30,5 +30,18 @@ export function feishuClient({appId,appSecret,transport=fetch,clock=()=>Date.now
   return {checkedAt:new Date(clock()).toISOString(),missing,botEnabled:bot,botCode,person,personCode,ready:bot&&!missing.length};
  }
  async function send(openId,card,uuid){ensure(/^ou_[A-Za-z0-9_-]+$/.test(openId||''),'收件人飞书身份无效',409);await requireScopes(['im:message:send_as_bot']);const r=await request('/im/v1/messages?receive_id_type=open_id',{receive_id:openId,msg_type:'interactive',content:JSON.stringify(card),uuid});ensure(r.data?.message_id,'飞书未确认消息编号',502);return r.data.message_id;}
- return {user,directory,diagnose,send};
+ async function patchReview(source,intent,authorize){
+  const {id,fields}=intent;
+  ensure(/^rec[A-Za-z0-9_-]+$/.test(id)&&/^\/base\/v3\/bases\/[A-Za-z0-9]+\/tables\/tbl[A-Za-z0-9]+$/.test(source.path),'飞书评分目标无效',409);
+  const allowed=[source.fields.managerTime,source.fields.managerQuality];
+  ensure(Object.keys(fields).length&&Object.entries(fields).every(([k,v])=>allowed.includes(k)&&Number.isFinite(v)&&v>=0&&v<=10),'仅可写入两项上级评分',409);
+  const t=await token();
+  ensure(t.scopes.includes('base:record:update'),'请开通飞书更新记录权限',409);
+  authorize();
+  return json('https://open.feishu.cn/open-apis'+source.path+'/records/'+id,{method:'PATCH',headers:{Authorization:'Bearer '+t.value,'Content-Type':'application/json'},body:JSON.stringify(fields)});
+ }
+ return {user,directory,diagnose,send,patchReview,readReview:path=>{
+  ensure(path.startsWith('/base/v3/bases/'),'飞书读取路径无效',409);
+  return request(path);
+ }};
 }

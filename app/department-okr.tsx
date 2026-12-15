@@ -3,9 +3,10 @@ import {Check,ChevronDown,ChevronRight,ExternalLink,FileUp,Link2,Plus,Save,X} fr
 import {appPath,workspaceHeaders} from '../lib/app-path.mjs';
 import {contribution,linkedChildren,parseReviewChildren,parseReviewTasks,summarizeReview} from '../lib/department-review.mjs';
 
-type Task={id:string,title:string,weight:number,time:number|null,quality:number|null,progress?:string,evidence?:string,selfNote?:string,sourceUrl?:string,projectUrl?:string};
+type Task={id:string,title:string,weight:number|null,problem?:string,pending?:{conflict:boolean},remote?:Rating,time:number|null,quality:number|null,progress?:string,evidence?:string,selfNote?:string,sourceUrl?:string,projectUrl?:string};
 type Rating={time?:number|null,quality?:number|null,note?:string};
 type Department={id:string,name:string,owner:string,editable:boolean,version:number,updatedBy?:string,updatedAt?:string,
+  sync?:{busy?:boolean,checkedAt?:string,error?:string,state?:string,score?:number|null,locked?:boolean,sourceUrl:string,problem?:string},
   record:{tasks:Task[],ratings:Record<string,Rating>,children?:Record<string,any[]>,taskLinks?:Record<string,any>,excluded?:any[],payrollUrl?:string}};
 type Data={month:string,departments:Department[],admin:boolean,candidates:{id:string,name:string,dept:string}[]};
 type Editor={action:'add'|'import'|'links'|'children'|'payroll',task?:Task};
@@ -89,6 +90,19 @@ export function DepartmentOkr({actor,month}:{actor:string,month:string}){
   }
   useEffect(()=>{const controller=new AbortController();load('',controller.signal);return()=>controller.abort();},[month,actor]);
   useEffect(()=>{
+    if(!dept?.sync||dirty||busy||editor||error)return;
+    const controller=new AbortController();
+    const refresh=async()=>{
+      if(document.hidden||lock.current||detail.current?.contains(document.activeElement)&&document.activeElement?.matches('input,textarea'))return;
+      try{
+        const value:Data=await request(endpoint+'?month='+encodeURIComponent(month),undefined,controller.signal);
+        if(!controller.signal.aborted&&!lock.current)setData(value);
+      }catch(e:any){if(!controller.signal.aborted)setError(e.message);}
+    };
+    const timer=setInterval(refresh,dept.sync.busy||dept.record.tasks.some(t=>t.pending)?5000:15000);
+    return()=>{clearInterval(timer);controller.abort();};
+  },[month,actor,selected,dept,dirty,busy,editor,error]);
+  useEffect(()=>{
     if(!dirty&&!busy)return;
     (window as any).__departmentReviewDirty=true;
     const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};
@@ -144,7 +158,7 @@ export function DepartmentOkr({actor,month}:{actor:string,month:string}){
             <span><progress max={r.size||1} value={r.count}/>{r.count} / {r.size}</span>
             <span className={r.size&&!r.valid?'dor-warn':''}>{r.size?r.weight+'%':'—'}</span>
             <strong>{numberLabel(r.total)}</strong>
-            <span><b className={'dor-pill '+(r.total!=null?'ok':r.size&&!r.valid?'warn':'')}>{r.status}</b></span>
+            <span><b className={'dor-pill '+(r.total!=null?'ok':r.size&&!r.valid?'warn':'')}>{d.sync?.locked?'已确认':d.sync?.error?'同步异常':d.record.tasks.some(t=>t.pending?.conflict)?'评分冲突':d.record.tasks.some(t=>t.pending)?'待同步':r.status}</b></span>
             <ChevronRight size={17}/></button>;
         })}
       </div>
@@ -155,10 +169,18 @@ export function DepartmentOkr({actor,month}:{actor:string,month:string}){
       <div className="dor-line dor-head">
         <div><h3>{dept.name} <small>{dept.owner} · {month}</small></h3>
         <p>上级时效、质量各占 50%，每项 0–10 分。展开任务可查阅明细，子任务不重复计分。</p></div>
-        {dept.editable&&<button disabled={blocked} onClick={()=>open({action:'import'})}><FileUp size={15}/>导入任务</button>}
+        {dept.sync?<Link url={dept.sync.sourceUrl}>打开飞书原表</Link>:dept.editable&&<button disabled={blocked} onClick={()=>open({action:'import'})}><FileUp size={15}/>导入任务</button>}
       </div>
-      {summary.size>0&&!summary.valid&&<p className="dor-warning">任务权重合计 {summary.weight}%，请核对至 100% 后再查看总分。</p>}
-      {record.tasks.length===0?<p className="dor-empty">本月尚未导入任务。{dept.editable?'可从飞书表格复制明细，点击“导入任务”。':''}</p>:
+      {dept.sync&&<div className="dor-sync" role="status">
+        <div><strong>飞书双向同步</strong> · {dept.sync.locked?'管理员已确认，分数已锁定':dept.sync.busy?'同步中…':dept.sync.error|| (dept.sync.checkedAt?'已核对 '+savedAt(dept.sync.checkedAt):'等待自动核对')}
+          <small>每分钟检查原表。每项的两列上级评分填齐后自动写回，评语仅保存在绩效系统。</small>
+        </div>
+        <div><strong>个人 OKR　{numberLabel(dept.sync.score??null)}</strong>
+          <small>{dept.sync.locked?'已确认':dept.sync.state==='pending'?'待管理员确认':dept.sync.problem?.replace(/^rec[a-zA-Z0-9_-]+：/,'')||'等待来源评分'}</small>
+        </div>
+      </div>}
+      {summary.size>0&&!summary.valid&&<p className="dor-warning">{record.tasks.some(t=>t.problem)?'部分任务待核对，请查看下方提示。':('已填权重合计 '+summary.weight+'%，请补齐每项权重并核对至 100% 后再查看总分。')}</p>}
+      {record.tasks.length===0?<p className="dor-empty">{dept.sync?'本月暂无已纳入的飞书任务。':'本月尚未导入任务。'}{dept.editable&&!dept.sync?'可从飞书表格复制明细，点击“导入任务”。':''}</p>:
         <div className="dor-table"><table>
           <thead><tr><th>任务事项</th><th>权重</th><th>自评 · 时效 / 质量</th><th>上级时效</th><th>上级质量</th><th>上级评语</th><th>加权分</th></tr></thead>
           <tbody>{record.tasks.map(t=>{
@@ -168,14 +190,21 @@ export function DepartmentOkr({actor,month}:{actor:string,month:string}){
               <tr><td><button className="dor-task" aria-expanded={active} onClick={()=>expand(prev=>{const next=new Set(prev);if(active)next.delete(t.id);else next.add(t.id);return next;})}>
                 {active?<ChevronDown size={16}/>:<ChevronRight size={16}/>}<span>{t.title}{!!children.length&&<small>{children.length} 条子任务</small>}</span>
               </button>{t.progress&&<small className="dor-text">{t.progress}</small>}</td>
-              <td>{t.weight}%</td><td>{t.time??'—'} / {t.quality??'—'}</td>
+              <td>{t.weight==null?'待填写':t.weight+'%'}</td><td>{t.time??'—'} / {t.quality??'—'}</td>
               {(['time','quality'] as const).map(field=><td key={field}>
-                <input type="number" min="0" max="10" step="0.1" inputMode="decimal" placeholder="—" disabled={!dept.editable}
+                <input type="number" min="0" max="10" step="0.1" inputMode="decimal" placeholder="—" disabled={!dept.editable||!!t.problem||!!t.pending?.conflict||!!(dept.sync&&!t.remote)}
                   aria-label={t.title+(field==='time'?' 上级时效':' 上级质量')} value={rating[field]??''}
                   onChange={e=>edit(t.id,field,e.target.value,!e.target.validity.valid)}/>
               </td>)}
-              <td><textarea aria-label={t.title+' 上级评语'} rows={2} maxLength={2000} placeholder="选填" disabled={!dept.editable} value={rating.note??''} onChange={e=>edit(t.id,'note',e.target.value)}/></td>
+              <td><textarea aria-label={t.title+' 上级评语'} rows={2} maxLength={2000} placeholder="选填" disabled={!dept.editable||!!t.problem||!!t.pending?.conflict||!!(dept.sync&&!t.remote)} value={rating.note??''} onChange={e=>edit(t.id,'note',e.target.value)}/></td>
               <td><strong>{numberLabel(contribution(t,rating))}</strong></td></tr>
+              {(t.problem||t.pending)&&<tr><td colSpan={7} className="dor-sync-note">
+                {t.problem|| (t.pending?.conflict?
+                  <><b>两端评分有变化</b>　飞书时效 / 质量为 {t.remote?.time??'—'} / {t.remote?.quality??'—'}，系统分数见上方。
+                    {dept.editable&&<><button disabled={blocked} onClick={()=>send({action:'resolve',taskId:t.id,keep:'sheet'})}>采用飞书评分</button>
+                    <button disabled={blocked} onClick={()=>send({action:'resolve',taskId:t.id,keep:'local'})}>保留系统评分并写回</button></>}</>:
+                  rating.time==null||rating.quality==null?'草稿已保存，两项填齐后写回飞书。':'评分已保存，等待飞书读回核对。')}
+              </td></tr>}
               {active&&<tr><td colSpan={7} className="dor-detail">
                 <div className="dor-line"><strong>完成情况与凭证</strong>
                   <div className="dor-actions"><Link url={url}>飞书任务记录</Link><Link url={t.projectUrl}>关联周报</Link>
@@ -202,7 +231,7 @@ export function DepartmentOkr({actor,month}:{actor:string,month:string}){
           <div><dt>工资任务项</dt><dd>{record.payrollUrl?<Link url={record.payrollUrl}>打开链接</Link>:'未关联'}
             {dept.editable&&<button className="text-button" disabled={blocked} onClick={()=>open({action:'payroll'})}>设置</button>}</dd></div>
         </dl>
-        <p>这里的分数用于部门负责人评分汇总。个人绩效单和工资数据不会自动改写。</p>
+        <p>{dept.sync?'个人 OKR 以飞书读回的百分制得分为准，管理员确认后锁定。工资数据不会自动修改。':'这里的分数用于部门负责人评分汇总。个人绩效单和工资数据不会自动改写。'}</p>
       </div>
       <div className="dor-line dor-save"><span role="status">{invalid.size?'请填写 0–10 分，最多一位小数':!dept.editable?'只读':busy?'正在保存…':error&&dirty?'保存失败，请核对提示':dirty?'有未保存的评分':dept.updatedBy==='源文件'?'已导入月度快照':dept.updatedAt?<><Check size={16}/> {dept.updatedBy} 已保存 · {savedAt(dept.updatedAt)}</>:'等待导入'}</span>
       {dept.editable&&<button disabled={busy||!dirty||invalid.size>0} className="primary" onClick={save}><Save size={15}/>保存评分</button>}</div>

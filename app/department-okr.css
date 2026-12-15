@@ -88,3 +88,8 @@
   .dor .dor-table tr:has(.dor-detail){background:#f7fbfa}
   .dor .dor-detail .dor-actions{justify-content:start}
 }
+
+.dor-sync { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin:0 0 16px; padding:14px 18px; border:1px solid #c9e1db; border-radius:10px; background:#f1f8f6; color:#155953; font-size:14px; }
+.dor-sync small { display:block; margin-top:4px; color:#475e60; line-height:1.6; }
+.dor .dor-sync-note { background:#fff9eb; color:#7b510d; font-size:13px; white-space:normal; }
+.dor-sync-note button { margin:4px 8px; }

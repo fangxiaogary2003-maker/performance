@@ -103,7 +103,7 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
    try{await writeStore(env.DB,'company',revision,s);return {result,changed:true};}catch(error){if(!conflict(error)||attempt===2)throw error;}
   }
  }
- async function sync({force=false,actorId,assessmentId}={}){
+ async function sync({force=false,actorId,assessmentId,reviewOwner,fromMonth}={}){
   ensure(!demo,'演示环境不读取真实飞书 OKR',409);
   const cfg=config();ensure(cfg.enabled,'此 OKR 来源自动同步尚未启用',409);
   if(actorId||assessmentId){const {state:s}=await company();admin(s,actorId);if(assessmentId)scopedAssessment(s,assessmentId);}
@@ -113,17 +113,17 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
   const nonce=randomUUID(),claim=sql.prepare('INSERT INTO external_okr_sync_locks(id,nonce,expires) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET nonce=excluded.nonce,expires=excluded.expires WHERE external_okr_sync_locks.expires<?').run(source.sourceId,nonce,at.getTime()+15*60000,at.getTime());
   ensure(claim.changes,'外部 OKR 正在同步，请稍后重试',409);
   const renewLock=()=>{const now=clock().getTime(),result=sql.prepare('UPDATE external_okr_sync_locks SET expires=? WHERE id=? AND nonce=? AND expires>?').run(now+15*60000,source.sourceId,nonce,now);ensure(result.changes,'外部 OKR 同步锁已失效，本次不写入，请重试',409);};
-  putState({lastAttemptAt:at.toISOString(),lastError:null});
+  if(!reviewOwner)putState({lastAttemptAt:at.toISOString(),lastError:null});
   try{
-   const data=await snapshot(renewLock),applied=await cas(s=>{renewLock();if(actorId)admin(s,actorId);if(assessmentId)scopedAssessment(s,assessmentId);return applySnapshot(s,data,cfg,data.fetchedAt);});
+   const data=await snapshot(renewLock),applied=await cas(s=>{renewLock();if(actorId)admin(s,actorId);if(assessmentId)scopedAssessment(s,assessmentId);return applySnapshot(s,data,reviewOwner?{...cfg,reviewOwner,fromMonth}:cfg,data.fetchedAt);});
    const summary={entries:data.entries.length,ready:data.entries.filter(e=>e.score!==null).length,incomplete:data.entries.filter(e=>e.score===null).length,records:data.recordCount,excludedRecords:data.excludedRecordCount,changed:applied.changed};
    if(Array.isArray(data.tables))summary.tables=data.tables;
    if(Array.isArray(data.discoveryWarnings))summary.discoveryWarnings=data.discoveryWarnings;
    const result=applied.result;
    if(result&&typeof result==='object')for(const key of ['updated','bound','unchanged','confirmed','skipped','blocked','unmatched','removed','sourceMissing'])if(typeof result[key]==='number')summary[key]=result[key];
-   putState({lastSuccessAt:clock().toISOString(),lastSuccessDate:dateInBeijing(clock()),lastError:null,lastErrorCode:null,lastSummary:summary,...(Array.isArray(data.discoveredBindings)?{discoveredBindings:data.discoveredBindings}:{})});
+   if(!reviewOwner)putState({lastSuccessAt:clock().toISOString(),lastSuccessDate:dateInBeijing(clock()),lastError:null,lastErrorCode:null,lastSummary:summary,...(Array.isArray(data.discoveredBindings)?{discoveredBindings:data.discoveredBindings}:{})});
    return {...status(),summary};
-  }catch(error){putState({lastError:safeFailure(error),lastErrorCode:String(error?.code||'EXTERNAL_OKR_SYNC_FAILED')});throw error;}
+  }catch(error){if(!reviewOwner)putState({lastError:safeFailure(error),lastErrorCode:String(error?.code||'EXTERNAL_OKR_SYNC_FAILED')});throw error;}
   finally{sql.prepare('DELETE FROM external_okr_sync_locks WHERE id=? AND nonce=?').run(source.sourceId,nonce);}
  }
  async function tick(){

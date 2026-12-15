@@ -6,6 +6,8 @@ import {readFile} from 'node:fs/promises';
 import {resolve,dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Readable} from 'node:stream';
+import {leadSources} from './review-sheets.mjs';
+import {reviewSync} from './review-sync.mjs';
 import {departmentReviews} from './department-reviews.mjs';
 import {adapters} from './adapter.mjs';
 import {resultMailService} from './result-mail.mjs';
@@ -34,7 +36,7 @@ const {origin,basePath,base}=publicConfig(process.env.APP_BASE_URL||`http://127.
 if(!demo&&(!base.startsWith('https://')||!process.env.FEISHU_APP_ID||!process.env.FEISHU_APP_SECRET))throw Error('Production requires HTTPS APP_BASE_URL, FEISHU_APP_ID and FEISHU_APP_SECRET. Use DEMO_MODE=true for a loopback-only demo.');
 if(demo&&!['127.0.0.1','::1','localhost'].includes(host))throw Error('Demo server must bind to loopback.');
 const env=await adapters(process.env.DATA_DIR||join(root,'data'));
-if(!demo)env.DEPARTMENT_REVIEWS=departmentReviews(env.sql);
+if(!demo)env.DEPARTMENT_REVIEWS=departmentReviews(env.sql,{connected:true});
 if(!demo)env.RESULT_MAIL=resultMailService({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,base,sql:env.sql});
 const sso=workbenchSso({sql:env.sql,enabled:!demo&&process.env.WORKBENCH_SSO_ENABLED==='true',secret:process.env.WORKBENCH_SSO_SECRET,expectedTenantKey:process.env.WORKBENCH_SSO_TENANT_KEY,appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,base,sanitizeReturn:value=>safeReturnTo(value,origin,basePath)});
 await readStore(env.DB,demo?'demo':'company',demo);
@@ -45,7 +47,9 @@ for(const row of env.sql.prepare('SELECT id,payload,revision FROM workspaces').a
 env.APP_MESSAGING=applicationMessaging(env.sql,{env,client:feishuClient({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET}),appId:process.env.FEISHU_APP_ID||'演示应用',base,demo});
 env.COLLABORATION=collaborationContexts(env.sql,{client:collaborationClient({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET}),appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,base,demo});
 const departmentOkrSources=createDepartmentOkrSources({warehouseOwnerOpenId:process.env.WAREHOUSE_OKR_OWNER_OPEN_ID});
-env.EXTERNAL_OKR=externalOkrRegistry(env.sql,{env,sources:[EXTERNAL_OKR_SOURCE,IP_OKR_SOURCE,...departmentOkrSources],snapshotReaders:{[IP_OKR_SOURCE.sourceId]:readIpOkrSnapshot,...Object.fromEntries(departmentOkrSources.map(source=>[source.sourceId,readDepartmentOkrSnapshot]))},appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,demo,applySnapshot:applyExternalOkrSnapshot,confirmRecord:confirmExternalOkr,unlockRecord:reopenExternalOkr});
+env.EXTERNAL_OKR=externalOkrRegistry(env.sql,{env,sources:[EXTERNAL_OKR_SOURCE,IP_OKR_SOURCE,...departmentOkrSources,...leadSources],snapshotReaders:{...Object.fromEntries(leadSources.map(s=>[s.sourceId,env.DEPARTMENT_REVIEWS?.readFormal])),[IP_OKR_SOURCE.sourceId]:readIpOkrSnapshot,...Object.fromEntries(departmentOkrSources.map(source=>[source.sourceId,readDepartmentOkrSnapshot]))},appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,demo,applySnapshot:applyExternalOkrSnapshot,confirmRecord:(s,u,a,...args)=>{env.DEPARTMENT_REVIEWS?.beforeConfirm(s,a);return confirmExternalOkr(s,u,a,...args);},unlockRecord:reopenExternalOkr});
+const leadSync=demo?null:reviewSync({reviews:env.DEPARTMENT_REVIEWS,registry:env.EXTERNAL_OKR,
+  client:feishuClient({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET})});
 const rand=()=>randomBytes(32).toString('base64url'),hash=s=>createHash('sha256').update(s).digest('hex');
 const cookies=req=>Object.fromEntries((req.headers.cookie||'').split(';').filter(x=>x.includes('=')).map(x=>{const i=x.indexOf('=');return[x.slice(0,i).trim(),x.slice(i+1)];}));
 const cookie=(name,value,seconds)=>`${name}=${value}; Path=${basePath||'/'}; HttpOnly; SameSite=Lax; Max-Age=${seconds}${demo?'':'; Secure'}`;
@@ -137,5 +141,5 @@ let collaborationTicking=false;
 async function syncCollaboration(){if(demo||collaborationTicking)return;collaborationTicking=true;try{const {state}=await readStore(env.DB,'company',false);await env.COLLABORATION.tick(state,env.APP_MESSAGING.status(state.calendar).config.formalLaunchDate);await env.COLLABORATION.tickPilots();}catch{console.error('Collaboration scheduler: sync deferred');}finally{collaborationTicking=false;}}
 let externalOkrTicking=false;
 async function syncExternalOkr(){if(externalOkrTicking)return;externalOkrTicking=true;try{const result=await env.EXTERNAL_OKR.tick();if(result.sources?.some(source=>source.failed))console.error('External OKR scheduler: source sync deferred');}catch{console.error('External OKR scheduler: sync deferred');}finally{externalOkrTicking=false;}}
-const timer=setInterval(()=>{tick();remind();syncCollaboration();syncExternalOkr();},60000);timer.unref();await tick();await remind();await syncExternalOkr();
+const timer=setInterval(()=>{tick();remind();syncCollaboration();syncExternalOkr();void leadSync?.tick();},60000);timer.unref();await tick();await remind();await syncExternalOkr();
 for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{clearInterval(timer);server.close(()=>{env.sql.close();process.exit(0);});});
