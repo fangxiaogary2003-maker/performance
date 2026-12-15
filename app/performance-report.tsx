@@ -13,7 +13,7 @@ const pct=(a:number,b:number)=>b?Math.round(a*1000/b)/10+'%':'—';
 const delta=(a:any,b:any)=>a===null||b===null||a===undefined||b===undefined?null:Math.round((a-b)*10)/10;
 function Delta({v}:{v:number|null}){if(v===null)return <small className="subtle">—</small>;return <small className={v>0?'delta up':v<0?'delta down':'delta'}>{v>0?'+':''}{v}</small>;}
 const gradeText=(g:any)=>Object.keys(g||{}).length?Object.entries(g).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>`${k} ${v}`).join(' · '):'—';
-const STATUS:any={active:'进行中',published:'已发布',archived:'已归档'};
+const STATUS:any={active:'进行中',published:'已发布',archived:'已归档',imported:'历史导入'};
 export function PerformanceReport({data}:any){
  const rep=data.reports,cycles:any[]=rep?.cycles||[];
  const latest=[...cycles].reverse().find(c=>c.records.some((r:any)=>r.status!=='active'))||cycles.at(-1);
@@ -55,7 +55,7 @@ export function PerformanceReport({data}:any){
   {shown.length>0&&r.trend.length>1&&<div className="report-block"><h4>趋势</h4><div className="report-chart"><ResponsiveContainer width="100%" height={220}><LineChart data={r.trend.slice(-24).map((x:any)=>({...x,month:monthLabel(x.month)}))} margin={{top:10,right:20,left:0,bottom:0}}><CartesianGrid strokeDasharray="3 3" stroke="#e6ece8"/><XAxis dataKey="month" tick={{fontSize:11}}/><YAxis domain={[0,100]} tick={{fontSize:11}} width={32}/><Tooltip formatter={(v:any)=>fmt(v)}/><Legend wrapperStyle={{fontSize:12}}/>{shown.map(([k,l])=><Line key={k} type="monotone" dataKey={k} name={l} stroke={COLORS[k]} strokeWidth={k==='total'?3:2} dot={{r:3}} connectNulls/>)}</LineChart></ResponsiveContainer></div></div>}
   {shown.length>0&&<details className="report-block report-more"><summary>人员明细（{r.records.length} 条）</summary><div className="table-scroll report-detail"><table className="people-table report-table"><thead><tr><th>姓名</th><th>部门</th>{multi&&<th>月份</th>}<th>状态</th>{shown.map(([k,l])=><th key={k}>{l}</th>)}<th>等级</th></tr></thead><tbody>{r.records.map((x:any)=><tr key={x.id}><td><b>{x.name}</b></td><td><small>{x.department}</small></td>{multi&&<td>{monthLabel(x.month)}</td>}<td>{STATUS[x.status]||x.status}</td>{shown.map(([k])=><td key={k}>{x.scores?fmt(x.scores[k]):'—'}</td>)}<td>{x.grade||'—'}</td></tr>)}{!r.records.length&&<tr><td colSpan={5+shown.length} className="subtle">所选范围内没有考核记录</td></tr>}</tbody></table></div></details>}
   {!shown.length&&<p className="report-note">请至少选择一个考核项目。</p>}
-  <details className="report-block report-more"><summary>统计说明</summary><ul className="report-notes"><li>{rep.scope==='company'?'范围为全公司。':'仅含你作为HRBP负责、或有权查看的人员。'}分数取自发布时冻结的结果，进行中的考核单只计入进度；多个月份时人数按人去重，均值按每张已发布考核单平均。</li><li>各项均为百分制：工作任务为HRBP录入分或OKR×10，跨部门为10分制×10；关闭的项目或仅分项展示的月份不计入总分。</li><li>部门按考核单生成时的部门归类；“前一期”为紧接所选时间段之前、相同月数的时间段{r.prevMonths.length?'（'+rangeLabel(r.prevMonths)+'）':''}{r.excluded?'；本期不考核 '+r.excluded+' 人不计入':''}。</li></ul></details>
+  <details className="report-block report-more"><summary>统计说明</summary><ul className="report-notes"><li>{rep.scope==='company'?'范围为全公司。':'仅含你作为HRBP负责、或有权查看的人员。'}“历史导入”为HRBP或管理员在“历史绩效导入”中导入的系统上线前得分，按已发布结果计入统计；同一员工同一月份有系统考核时以系统结果为准。分数取自发布时冻结的结果，进行中的考核单只计入进度；多个月份时人数按人去重，均值按每张已发布考核单平均。</li><li>各项均为百分制：工作任务为HRBP录入分或OKR×10，跨部门为10分制×10；关闭的项目或仅分项展示的月份不计入总分。</li><li>部门按考核单生成时的部门归类；“前一期”为紧接所选时间段之前、相同月数的时间段{r.prevMonths.length?'（'+rangeLabel(r.prevMonths)+'）':''}{r.excluded?'；本期不考核 '+r.excluded+' 人不计入':''}。</li></ul></details>
  </section>;
 }
 // Department comparison: department rows first, click to show the people of that department.

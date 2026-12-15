@@ -1,15 +1,15 @@
 {
-  "application_version": "0.21.0",
+  "application_version": "0.22.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 633,
+  "tests_passed": 636,
   "frontend_sha256": {
     "selfhost/public/app.css": "1b3fd13db427884bb3400de942412cd3ced19933f97ea50fd4bd759138aca7d5",
-    "selfhost/public/app.js": "2ced80d5d3fd3ffb3675050acc7659d7920ee77dae871c54b00e650248454397",
+    "selfhost/public/app.js": "c93dd006c8c094d78cd15b4918d2eaf3a3eda6499fc73da115bef2b51e838329",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-15-department-reviews",
-  "change_scope": "department_lead_monthly_okr_reviews_and_private_snapshot_import",
-  "backup_source_commit": "76866bbac5fee28038ba0dbb8c68bbfcddf39275",
-  "backup_branch": "backup/before-department-review-20261215",
+  "ui_revision": "2026-12-15-history-import",
+  "change_scope": "hrbp_history_score_import_in_reports",
+  "backup_source_commit": "003b1f006405ef8d24786e8000caf193e77b3331",
+  "backup_branch": "backup/before-history-import-20261215",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
