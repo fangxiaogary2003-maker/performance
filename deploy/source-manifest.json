@@ -1,15 +1,15 @@
 {
-  "application_version": "0.22.0",
+  "application_version": "0.23.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 643,
+  "tests_passed": 646,
   "frontend_sha256": {
     "selfhost/public/app.css": "62515f9516441255fa53006f96ed7fe427c4db5e3ab75ea86d9e2b5f1e444d14",
-    "selfhost/public/app.js": "9c4caaea86aa20a79a08d6aa667fd27a18558b3a63f94ea8d6745ff59ef0342e",
+    "selfhost/public/app.js": "ef1d470813c9d8f3d160a98b327c55494513a7f927bc946207e361ebbbbd9c3a",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
   "ui_revision": "2026-12-15-department-okr-sync",
-  "change_scope": "scoped_department_lead_okr_bidirectional_sync_with_confirmed_score_lock",
-  "backup_source_commit": "003b1f006405ef8d24786e8000caf193e77b3331",
-  "backup_branch": "backup/before-department-bidirectional-20261215",
+  "change_scope": "department_lead_okr_bidirectional_sync_with_confirmed_score_lock_and_history_import",
+  "backup_source_commit": "0081a1c1948b37ebcbdc82f80a534ff093b9901b",
+  "backup_branch": "backup/before-department-sync-integration-20261215",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

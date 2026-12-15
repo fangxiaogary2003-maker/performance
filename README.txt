@@ -1,7 +1,8 @@
-绩效工作台 v0.19.2 — 飞书自建应用月度绩效系统
+绩效工作台 v0.23.0 — 飞书自建应用月度绩效系统
 交付日期：2026-12-10
 入口：https://129.204.171.195/performance/
 
+v0.22.0 新增“历史绩效导入”：HRBP / 管理员导入员工过往月度得分，导入后在绩效报告中查看（见 deploy/HISTORY-IMPORT.txt）。
 v0.19.2 客服统一OKR表读取所有明确月份，解除固定11月视图筛选（见 deploy/CUSTOMER-AUTO-MONTHS.txt）。
 v0.19.1 知识产权后续月份表自动识别与跨年校验，已识别绑定持久保存（见 deploy/IP-AUTO-MONTHS.txt）。
 v0.19.0 知识产权法务部多维表格OKR同步，按员工和月份关联，管理员确认后锁定（见 deploy/IP-OKR-SYNC.txt）。

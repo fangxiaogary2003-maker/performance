@@ -1,0 +1,68 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {emptyState,mutate,view} from '../lib/performance.mjs';
+import {historyPeople,matchHistoryRows,normalizeMonth,historyTemplateRows,HISTORY_HEADERS} from '../lib/history-import.mjs';
+import {buildReport} from '../lib/performance-report.mjs';
+import {workspaceAccess} from '../lib/workspace-access.mjs';
+
+function fixture(){
+ const s=emptyState();s.assessmentScope='hrbp_okr';
+ const P=(id,name,roles=[],extra={})=>({id,name,dept:'客服组',departmentPath:'品牌事业部 > 客服组',roles,active:true,managerId:'m',hrbpId:'h1',hrdId:null,...extra});
+ s.people=[P('admin','管理员',['admin'],{managerId:null,hrbpId:null,dept:'总经办',departmentPath:'总经办'}),P('m','主管',['manager'],{managerId:'admin'}),
+  P('h1','HRBP一',['hrbp'],{managerId:'admin',hrbpId:null,dept:'人力',departmentPath:'人力'}),P('h2','HRBP二',['hrbp'],{managerId:'admin',hrbpId:null,dept:'人力',departmentPath:'人力'}),
+  P('e1','张三'),P('e2','李四'),P('e3','王五',[],{hrbpId:'h2',dept:'设计部',departmentPath:'产品中心 > 设计部'}),P('e4','李四',[],{dept:'客服二组',departmentPath:'品牌事业部 > 客服二组'})];
+ s.cycles=[{id:'c11',month:'2026-11',due:'2026-12-07'}];mutate(s,s.people[0],'enrollCycle',{cycleId:'c11'});
+ const who=id=>s.people.find(p=>p.id===id);return {s,who};
+}
+const table=rows=>[HISTORY_HEADERS,...rows];
+
+test('HRBP只能导入自己负责的员工；模板列出本人负责的在职员工',()=>{
+ const {s,who}=fixture();
+ assert.deepEqual(historyPeople(s,who('h1')).map(p=>p.id).sort(),['e1','e2','e4','m']);
+ assert.deepEqual(historyPeople(s,who('h2')).map(p=>p.id),['e3']);
+ assert.equal(historyPeople(s,who('e1')).length,0);
+ assert.equal(historyTemplateRows(historyPeople(s,who('h2')))[1][1],'王五');
+ assert(workspaceAccess(s,who('h1')).pages.includes('history'));assert(workspaceAccess(s,who('admin')).pages.includes('history'));assert(!workspaceAccess(s,who('m')).pages.includes('history'));
+});
+
+test('识别导入表：月份格式、同名需部门或ID、系统已有考核月份拒绝、重复行与超范围分数',()=>{
+ const {s,who}=fixture(),people=historyPeople(s,who('h1'));
+ assert.equal(normalizeMonth('2026/5/1'),'2026-05');assert.equal(normalizeMonth('2026年5月'),'2026-05');assert.equal(normalizeMonth('46143'),'2026-05');
+ const rows=matchHistoryRows(table([
+  ['','张三','','2026-05','88.5','90','85','80','B',''],
+  ['','李四','','2026-05','80','','','','',''],
+  ['','李四','品牌事业部 > 客服二组','2026-05','81','','','','',''],
+  ['','张三','','2026-11','70','','','','',''],
+  ['','张三','','2026-05','70','','','','',''],
+  ['','王五','','2026-05','70','','','','',''],
+  ['','张三','','2026-06','160','','','','',''],
+  ['','张三','','2099-01','70','','','','',''],
+  ['','张三','','','','','','','',''],
+ ]),people,{s,today:'2026-12-15T00:00:00Z'});
+ assert.deepEqual(rows.map(r=>r.problem||'ok'),['ok','有同名员工，请填写员工ID','ok','该月已有系统考核记录，以系统结果为准','与前面的行重复（同一员工同一月份）','不在你可导入的人员范围内','总分须为 0—150 的数字','不能导入未来月份','未填写月份和总分，跳过']);
+ assert.deepEqual(rows[0].scores,{total:88.5,work:90,quality:85,collaboration:80});assert.equal(rows[2].personId,'e4');
+});
+
+test('导入后绩效报告可查（含历史月份），HRBP只看到本人负责范围；重复导入替换并保留旧值；可删除',()=>{
+ const {s,who}=fixture();
+ const items=[{personId:'e1',month:'2026-05',scores:{total:88.5,work:90,quality:85,collaboration:80},grade:'B',note:'线下表'},{personId:'e2',month:'2026-06',scores:{total:72}}];
+ mutate(s,who('h1'),'importHistoryScores',{items});
+ assert.equal(s.historyScores.length,2);
+ assert.throws(()=>mutate(s,who('h2'),'importHistoryScores',{items:[{personId:'e1',month:'2026-07',scores:{total:80}}]}),/不是你负责的员工/);
+ assert.throws(()=>mutate(s,who('h1'),'importHistoryScores',{items:[{personId:'e1',month:'2026-11',scores:{total:80}}]}),/已有系统考核记录/);
+ assert.throws(()=>mutate(s,who('h1'),'importHistoryScores',{items:[{personId:'e1',month:'2026-08',scores:{total:80}},{personId:'e1',month:'2026-08',scores:{total:81}}]}),/重复导入/);
+ assert.equal(s.historyScores.length,2,'all-or-nothing');
+ const rep=view(s,who('admin')).reports;
+ assert.deepEqual(rep.cycles.map(c=>c.month),['2026-05','2026-06','2026-11']);
+ const may=rep.cycles[0].records[0];assert.equal(may.status,'imported');assert.deepEqual(may.path,['品牌事业部','客服组']);assert.equal(may.scores.total,88.5);
+ const r=buildReport(rep,{from:'2026-05',to:'2026-06'});assert.equal(r.published,2);assert.equal(r.total.avg,80.3);assert.equal(r.items.work,90);
+ assert.equal(view(s,who('h2')).reports.cycles.filter(c=>c.history).length,0,'h2 sees none of h1 people');
+ assert.equal(view(s,who('h1')).history.records.length,2);
+ // Re-import replaces and keeps the old version.
+ mutate(s,who('admin'),'importHistoryScores',{items:[{personId:'e1',month:'2026-05',scores:{total:90}}]});
+ const e=s.historyScores.find(e=>e.employeeId==='e1');assert.equal(e.scores.total,90);assert.equal(e.replacedVersions[0].scores.total,88.5);
+ assert.equal(s.audit.at(-1).details.count,1);assert(!('items' in s.audit.at(-1).details));
+ assert.throws(()=>mutate(s,who('h2'),'deleteHistoryScores',{ids:[e.id]}),/无权删除/);
+ mutate(s,who('h1'),'deleteHistoryScores',{ids:[e.id]});assert.equal(s.historyScores.length,1);
+ assert(!view(s,who('admin')).reports.cycles.some(c=>c.month==='2026-05'));
+});
