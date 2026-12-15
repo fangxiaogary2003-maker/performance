@@ -1,0 +1,90 @@
+.dor{--dor-line:#dfe8e6;--dor-tone:#0c7169;display:grid;gap:20px;min-width:0;font-variant-numeric:tabular-nums;padding-bottom:54px}
+.dor .panel{min-width:0;margin:0;overflow:visible}
+.dor .dor-head{padding:20px 24px}
+.dor .dor-line,.dor .dor-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dor .dor-line{justify-content:space-between}
+.dor .dor-actions{justify-content:flex-end}
+.dor h3{font-size:17px;margin:0}
+.dor small,.dor p{color:#566e76;font-size:13px;line-height:1.65}
+.dor h3 small{font-weight:400;margin-left:8px}
+.dor p{margin:5px 0 0}
+.dor a{display:inline-flex;align-items:center;gap:5px;color:var(--dor-tone);text-decoration:underline;text-underline-offset:3px}
+.dor a svg,.dor .dor-task svg{flex:none}
+.dor .dor-columns{display:grid;width:100%;grid-template-columns:1.35fr 1.3fr 1fr 1fr 1fr 20px;align-items:center;min-height:0;text-align:left;gap:12px;padding:12px 24px;font-size:14px;line-height:1.55;border:0;border-top:1px solid var(--dor-line);border-radius:0;background:transparent;color:var(--ui-ink);box-shadow:none;font-weight:400;white-space:normal}
+.dor .dor-columns:first-child{color:#566e76;font-size:13px;background:#f6f8fa}
+.dor button.dor-columns:hover{background:#f7fbfa}
+.dor .dor-columns:last-child{border-radius:0 0 12px 12px}
+.dor .dor-columns[aria-pressed=true]{background:#eaf6f3;box-shadow:inset 4px 0 var(--dor-tone);color:#115c55}
+.dor .dor-columns>span{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dor progress{width:46%;height:7px;border:0;border-radius:8px;overflow:hidden;accent-color:var(--dor-tone)}
+.dor progress::-webkit-progress-bar{background:#d8e5e2}
+.dor progress::-webkit-progress-value{background:var(--dor-tone)}
+.dor .dor-pill{padding:3px 9px;border-radius:6px;background:#eef1f5;font-size:12px;font-weight:500;color:#3d566a}
+.dor .dor-pill.ok{background:#d9f2e8;color:#126346}
+.dor .dor-warning,.dor .dor-pill.warn{background:#fff2d9;color:#855311}
+.dor .dor-warning,.dor .dor-error{padding:12px 18px;margin:0}
+.dor .dor-error{background:#fff1ee;color:#952820}
+.dor .dor-warn{color:#98590c;font-weight:600}
+.dor .dor-review{scroll-margin-top:92px}
+.dor .dor-table{overflow:auto}
+.dor table{width:100%;min-width:850px;table-layout:fixed;border-collapse:collapse;text-align:left}
+.dor th,.dor td{font-size:14px;padding:12px 10px;border:0;border-bottom:1px solid var(--dor-line);vertical-align:middle;line-height:1.55;overflow-wrap:anywhere;white-space:normal}
+.dor th{font-size:13px;background:#f5f8fa;color:#47606d}
+.dor th:first-child{width:27%}
+.dor th:nth-child(2){width:7%}
+.dor th:nth-child(3){width:15%}
+.dor th:nth-child(4),.dor th:nth-child(5){width:11%}
+.dor th:nth-child(7){width:10%}
+.dor td:first-child,.dor th:first-child{padding-left:20px}
+.dor .dor-task{background:none;box-shadow:none;border:0;color:var(--dor-tone);line-height:1.5;font-weight:600;font-size:14px;min-height:32px;padding:0;text-align:left;white-space:normal}
+.dor .dor-task small,.dor .dor-text{display:block;font-weight:400}
+.dor .dor-text{margin-left:22px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dor td :is(input,textarea){box-sizing:border-box;width:100%;min-width:0;min-height:40px;font-size:14px;padding:7px 8px}
+.dor td textarea{resize:vertical;display:block}
+.dor td input:invalid{border-color:#bb3d22}
+.dor .dor-detail{background:#f7fbfa;padding:18px 24px}
+.dor .dor-detail p{white-space:pre-wrap;font-size:14px}
+.dor ol{padding-left:22px;margin:10px 0 0}
+.dor li{padding:9px 0;border-top:1px solid var(--dor-line);line-height:1.6}
+.dor details{margin:16px 20px}
+.dor .dor-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:15px;margin:14px 0;background:#f3f8f7;border-radius:10px;padding:16px}
+.dor .dor-results dt{font-size:13px;color:#566e76}
+.dor .dor-results dd{margin:6px 0 0;font-size:19px;font-weight:600;color:var(--dor-tone)}
+.dor .dor-results dd:last-child a{font-size:14px}
+.dor .dor-results>div:last-child dd{font-size:14px}
+.dor .dor-save{position:sticky;bottom:0;z-index:2;background:white;padding:12px 20px;border-top:1px solid var(--dor-line);box-shadow:0 -4px 14px #17363008;border-radius:0 0 12px 12px}
+.dor .dor-save span{display:flex;align-items:center;gap:5px;color:#47606d}
+.dor-empty{text-align:center;padding:30px}
+.dor .dor-dialog{margin:auto;width:min(540px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:22px;border:none;border-radius:14px;color:var(--ui-ink)}
+.dor-dialog::backdrop{background:#112a3a60}
+.dor-dialog label{display:grid;gap:6px;margin:16px 0;font-weight:500}
+.dor-dialog label.dor-check{display:flex;align-items:center}
+.dor-dialog label :is(input:not([type=checkbox]),select,textarea){display:block;width:100%;min-width:0}
+.dor-dialog label small{font-weight:400}
+.dor-dialog .dor-actions{margin-top:18px}
+@media(max-width:760px){
+  .dor .dor-columns:first-child{display:none}
+  .dor button.dor-columns{padding:12px 14px;grid-template-columns:1fr 1fr auto;gap:8px;font-size:13px}
+  .dor .dor-columns>span:first-child{grid-column:1/3}
+  .dor .dor-columns>span:nth-child(5){grid-area:1/3;justify-content:end}
+  .dor .dor-columns>span:nth-child(3):before{content:'权重'}
+  .dor .dor-columns>strong:before{content:'总分 ';font-weight:400}
+  .dor .dor-columns svg{display:none}
+  .dor .dor-head,.dor .dor-save{padding:14px}
+  .dor .dor-table table,.dor .dor-table tbody{display:block;min-width:0}
+  .dor .dor-table thead{display:none}
+  .dor .dor-table tr{display:grid;grid-template-columns:1fr 1fr 1fr;padding:14px;gap:10px;border-top:1px solid var(--dor-line)}
+  .dor .dor-table td{display:block;border:none;padding:0}
+  .dor .dor-table td:is(:first-child,:nth-child(6)){grid-column:1/-1}
+  .dor .dor-table td:nth-child(3){grid-column:2/-1}
+  .dor .dor-table td:nth-child(7){grid-area:3/3}
+  .dor .dor-table td:before{display:block;color:#526978;font-size:12px;margin-bottom:4px}
+  .dor td:nth-child(2):before{content:'权重'}
+  .dor td:nth-child(3):before{content:'自评 · 时效 / 质量'}
+  .dor td:nth-child(4):before{content:'上级时效'}
+  .dor td:nth-child(5):before{content:'上级质量'}
+  .dor td:nth-child(6):before{content:'上级评语'}
+  .dor td:nth-child(7):before{content:'加权分'}
+  .dor .dor-table tr:has(.dor-detail){background:#f7fbfa}
+  .dor .dor-detail .dor-actions{justify-content:start}
+}

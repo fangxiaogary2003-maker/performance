@@ -1,15 +1,15 @@
 {
-  "application_version": "0.20.0",
+  "application_version": "0.21.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 626,
+  "tests_passed": 633,
   "frontend_sha256": {
-    "selfhost/public/app.css": "97e69cedbd421aaf8adaa4b5c0546839f8cfd356508c1b49292812fd24453d1b",
-    "selfhost/public/app.js": "5b06acd0aed3468cf6c09ff8ba5a67ad6cfac56811441b1c48a75e8089370dc8",
+    "selfhost/public/app.css": "1b3fd13db427884bb3400de942412cd3ced19933f97ea50fd4bd759138aca7d5",
+    "selfhost/public/app.js": "2ced80d5d3fd3ffb3675050acc7659d7920ee77dae871c54b00e650248454397",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-11-seven-department-okr",
-  "change_scope": "register_seven_readonly_department_okr_sources_and_activate_only_verified_profiles",
-  "backup_source_commit": "f15ca2890c1226ff02baa98f9dfdab13c90906c9",
-  "backup_branch": "backup/before-seven-okr-sources-20261211",
+  "ui_revision": "2026-12-15-department-reviews",
+  "change_scope": "department_lead_monthly_okr_reviews_and_private_snapshot_import",
+  "backup_source_commit": "76866bbac5fee28038ba0dbb8c68bbfcddf39275",
+  "backup_branch": "backup/before-department-review-20261215",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
