@@ -1,15 +1,15 @@
 {
-  "application_version": "0.27.2",
+  "application_version": "0.28.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 667,
+  "tests_passed": 669,
   "frontend_sha256": {
-    "selfhost/public/app.css": "4ad3166cad264dd454ed27d8b4c7c58e813cd405f033d0b73eba6174e5c0195c",
-    "selfhost/public/app.js": "ec2e6a7aac468f5611972910194f2f2edf35ed021914122a964741810e50e2a4",
+    "selfhost/public/app.css": "c8176caccdea2d3c702db90f92334c0d22814643fc74292eef0385adbfb18ceb",
+    "selfhost/public/app.js": "3c67baf1f0b709489b7182324d299a708954a40db66f077591422d0ec2180386",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-17-sheet-anon-reviewers",
-  "change_scope": "assessment_sheet_hide_cross_department_reviewers",
-  "backup_source_commit": "ea31917358da6595a5ac745e45d12cc92494fe21",
-  "backup_branch": "backup/before-sheet-anon-reviewers-20261217",
+  "ui_revision": "2026-12-17-completed-results",
+  "change_scope": "progress_completed_results_panel",
+  "backup_source_commit": "e52801614bdcf11e22b1735c86da676cce20e71c",
+  "backup_branch": "backup/before-completed-results-20261217",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

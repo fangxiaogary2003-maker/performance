@@ -1009,3 +1009,26 @@ details.hint>div .setting-row{padding:12px 0}
 .assessment-context:has(.sheet-export){display:flow-root}.assessment-context .sheet-export{float:right;margin:-4px 0 0 12px}
 .assessment-context .sheet-export button{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px}
 .sheet-export-error{display:block;color:#9b3326;font-size:11px;margin-top:2px}
+/* 考核进度与汇总 → 已完成考核 */
+.completed-toggle{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+.completed-toggle:hover{background:none}
+.completed-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,2fr);gap:10px;margin-bottom:12px}
+.completed-summary>div{border:1px solid #e3ebe6;border-radius:10px;background:#fbfdfc;padding:12px 14px;min-width:0}
+.completed-summary span{display:block;font-size:12px;color:#6d8877}
+.completed-summary b{display:block;font-size:22px;font-weight:600;color:#173d2d;margin-top:4px;font-variant-numeric:tabular-nums}
+.completed-summary b small{font-size:12px;font-weight:400;color:#6d8877;margin-left:2px}
+.completed-grades p{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.completed-grades em,.completed-grade{font-style:normal;font-size:12px;padding:2px 8px;border-radius:999px;background:#edf1f5;color:#465d73;white-space:nowrap}
+.completed-grades i{font-style:normal;color:#8da4ae;font-size:13px}
+.completed-grades .is-top,.completed-grade.is-top{background:#e3f3ea;color:#1f7a4d}
+.completed-grades .is-ok,.completed-grade.is-ok{background:#eaf2fb;color:#2f5f8f}
+.completed-grades .is-warn,.completed-grade.is-warn{background:#fdf3e1;color:#9a6512}
+.completed-grades .is-low,.completed-grade.is-low{background:#fbe9e7;color:#a8382b}
+.completed-results .segmented{display:inline-flex;border:1px solid #dfe8e3;border-radius:8px;overflow:hidden;flex:none}
+.completed-results .segmented button{border:0;border-radius:0;background:#fff;padding:7px 14px;color:#38594a;cursor:pointer}
+.completed-results .segmented button+button{border-left:1px solid #dfe8e3}
+.completed-results .segmented button.active{background:#1d6b5c;color:#fff}
+.completed-table th.num,.completed-table td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.completed-table td{vertical-align:middle}
+.completed-date{display:block;color:#8da4ae;font-size:12px;margin-top:2px}
+@media (max-width:900px){.completed-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.completed-grades{grid-column:1/-1}}
