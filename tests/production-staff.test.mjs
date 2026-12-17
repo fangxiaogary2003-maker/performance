@@ -95,3 +95,14 @@ test('保存人员配置：打开弹窗后无人改动才保存；改成试用�
  mutate(f.s,f.admin,'savePerson',body('regular',personFingerprint(p)));assert.equal(p.employmentType,'regular');
  assert.equal(retryable('/performance/api/savePerson'),true);
 });
+
+test('试用期员工：评分未齐、尚未定级时，考核表分档标准也按试用期显示',async()=>{
+ const {scoreExplanation}=await import('../lib/score-explain.mjs');
+ const band=p=>scoreExplanation({p,rule:{},finalScore:null,grade:null,redline:null}).rows.find(r=>r[0]==='分档标准')[2];
+ assert.match(band({employmentType:'probation',staffCategory:'staff'}),/^试用期员工只看总分：80分及以上达到转正分数线/);
+ assert.match(band({employmentType:'regular',staffCategory:'staff'}),/^90分及以上优秀/);
+ assert.match(band({employmentType:'probation',staffCategory:'production'}),/^产线员工只看总分/);
+ const f=fixture(100,70);f.s.people[0].employmentType='probation';delete f.a.qualityEvaluations?.hrbp;
+ const rows=assessmentSheet(f.s,f.admin,f.a.id).sheets.find(([n])=>n==='计算依据')[1];
+ assert.match(rows.find(r=>r[0]==='分档标准')[2],/^试用期员工只看总分/);
+});
