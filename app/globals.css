@@ -931,3 +931,12 @@ details.hint>div .setting-row{padding:12px 0}
 .external-okr-review-dialog .external-okr-entry{margin:0}
 .external-okr-review-dialog :is(button,a,textarea):focus-visible{outline:2px solid var(--ui-accent);outline-offset:3px}
 @media(max-width:600px){.external-okr-review-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 20px)}.external-okr-review-dialog .modal-content{padding:12px}.external-okr-review-dialog .drawer-top h3{font-size:17px}.external-okr-review-dialog .external-okr-entry{padding:14px}.external-okr-review-dialog .external-okr-entry .sheet-section-title{align-items:flex-start;flex-wrap:wrap}.external-okr-review-dialog .modal-footer button{width:100%;min-height:44px}.progress-tree .progress-okr-action{white-space:normal}}
+
+/* 历史绩效导入 · 单条在线录入 */
+.history-single-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px 16px;margin:4px 0 8px}
+.history-single-grid .field{display:flex;flex-direction:column;gap:6px;margin:0}
+.history-single-grid .field.wide{grid-column:1/-1}
+.history-single-grid .history-who{display:flex;flex-direction:column;gap:6px}
+.history-single-grid input,.history-single-grid select{width:100%}
+.history-single .modal-footer{display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.history-single .modal-footer .subtle{margin-right:auto}

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {emptyState,mutate,view} from '../lib/performance.mjs';
-import {historyPeople,matchHistoryRows,normalizeMonth,historyTemplateRows,HISTORY_HEADERS} from '../lib/history-import.mjs';
+import {historyPeople,matchHistoryRows,normalizeMonth,historyTemplateRows,prepareSingleEntry,HISTORY_HEADERS} from '../lib/history-import.mjs';
 import {buildReport} from '../lib/performance-report.mjs';
 import {workspaceAccess} from '../lib/workspace-access.mjs';
 
@@ -88,4 +88,15 @@ test('预览中删除单行：该行不导入，其余行重新校验（删除�
  assert.deepEqual(matchHistoryRows(t,people,{s,today}).map(r=>r.problem||'ok'),['ok','与前面的行重复（同一员工同一月份）','ok']);
  const after=matchHistoryRows(t,people,{s,today,removed:[2]});
  assert.deepEqual(after.map(r=>[r.line,r.problem||'ok',r.scores?.total]),[[3,'ok',88],[4,'ok',80]]);
+});
+
+test('单条在线录入：与文件导入同样校验，可保存并在报告中查看；重复录入提示替换',()=>{
+ const {s,who}=fixture(),people=historyPeople(s,who('h1')),today='2026-12-17T00:00:00Z';
+ const prep=e=>prepareSingleEntry({personId:'e1',month:'2026-05',total:'88',work:'',quality:'',collaboration:'',grade:'B',note:'',...e},people,{s,today});
+ assert.equal(prep({personId:''}).problem,'请选择员工');assert.equal(prep({total:''}).problem,'请填写总分');assert.equal(prep({total:'200'}).problem,'总分须为 0—150 的数字');
+ assert.equal(prep({work:'abc'}).problem,'分数须为数字');assert.equal(prep({month:'2026-11'}).problem,'该月系统考核正在进行，不能导入');assert.equal(prep({personId:'e3'}).problem,'请选择员工','not in this HRBP scope');
+ const ok=prep({work:'90'});assert.deepEqual(ok.item,{personId:'e1',month:'2026-05',scores:{total:88,work:90,quality:null,collaboration:null},grade:'B',note:''});assert.equal(ok.previous,null);
+ mutate(s,who('h1'),'importHistoryScores',{items:[ok.item]});
+ assert.equal(prepareSingleEntry({personId:'e1',month:'2026-05',total:'90'},people,{s,today}).previous,88);
+ assert(view(s,who('h1')).reports.cycles.find(c=>c.month==='2026-05').records.some(r=>r.employeeId==='e1'&&r.scores.total===88));
 });

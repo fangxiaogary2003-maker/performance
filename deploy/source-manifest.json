@@ -1,15 +1,15 @@
 {
-  "application_version": "0.23.3",
+  "application_version": "0.24.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 649,
+  "tests_passed": 650,
   "frontend_sha256": {
-    "selfhost/public/app.css": "62515f9516441255fa53006f96ed7fe427c4db5e3ab75ea86d9e2b5f1e444d14",
-    "selfhost/public/app.js": "9e93885a8cf66a3adbf3deaa57657126c9e91023c7153fcc1d5d857400c8f7e2",
+    "selfhost/public/app.css": "62f242af9860ae082fa29575248c93237cabc546d1b8fee3eef9af4f2d9b27ba",
+    "selfhost/public/app.js": "aa64ff2ba0dca2abf22ce2aa3f48582ce3a21c5210c95222b60ca58ab72c17e1",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-17-history-row-delete",
-  "change_scope": "history_import_preview_row_delete",
-  "backup_source_commit": "5eeae14cebdf3ef7e7eddb469cb3fc5210039fa5",
-  "backup_branch": "backup/before-history-row-delete-20261217",
+  "ui_revision": "2026-12-17-history-single-entry",
+  "change_scope": "history_import_single_online_entry",
+  "backup_source_commit": "088f883d1644b431cf39d41d65be0dca4ab025ec",
+  "backup_branch": "backup/before-history-single-entry-20261217",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

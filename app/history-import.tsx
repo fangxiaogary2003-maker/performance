@@ -1,7 +1,7 @@
 'use client';
 import React,{useState} from 'react';
-import {Upload,Download,Trash2,Search} from 'lucide-react';
-import {historyTemplateRows,matchHistoryRows,HISTORY_ITEMS} from '../lib/history-import.mjs';
+import {Upload,Download,Trash2,Search,PencilLine} from 'lucide-react';
+import {historyTemplateRows,matchHistoryRows,prepareSingleEntry,HISTORY_ITEMS} from '../lib/history-import.mjs';
 import {parseTableText} from '../lib/hrbp-okr-import.mjs';
 import {readFirstSheet} from '../lib/xlsx-read.mjs';
 import {sheetsWorkbookBytes,download} from '../lib/exports.mjs';
@@ -10,15 +10,44 @@ import {Hint} from './hint';
 // 历史绩效导入: HRBPs (their own people) and admins import past monthly scores; they then show in 绩效报告 as “历史导入”.
 const monthLabel=(m:string)=>m?`${m.slice(0,4)}年${Number(m.slice(5))}月`:'—';
 const fmt=(v:any)=>v===null||v===undefined?'—':String(v);
+const fmtIn=(v:any)=>v===null||v===undefined?'':String(v);
+const EMPTY={personId:'',month:'',total:'',work:'',quality:'',collaboration:'',grade:'',note:''};
+// 单条在线录入: pick one employee and month, type the scores, save. 修改 in the list below fills this form.
+function SingleEntry({people,checkState,today,onAction,busy,entry,setEntry}:any){
+ const [who,W]=useState(''),[msg,MS]=useState(''),[err,ER]=useState('');
+ const set=(k:string,v:string)=>{setEntry({...entry,[k]:v});ER('');MS('');};
+ const q=who.trim().toLowerCase(),options=people.filter((p:any)=>p.id===entry.personId||!q||(p.name+' '+p.department).toLowerCase().includes(q));
+ const groups=new Map<string,any[]>();for(const p of options){const d=p.department||'未设置部门';if(!groups.has(d))groups.set(d,[]);groups.get(d)!.push(p);}
+ const ready=prepareSingleEntry(entry,people,{s:checkState,today});
+ async function save(){const r=prepareSingleEntry(entry,people,{s:checkState,today});if(r.problem){ER(r.problem);return;}
+  if(r.previous!=null&&!window.confirm(`${r.person.name} ${r.item.month} 已导入过（总分 ${r.previous}），确认用新数据替换？旧数据会保留在记录中。`))return;
+  if(await onAction('importHistoryScores',{items:[r.item]},false)){MS(`已保存：${r.person.name} ${monthLabel(r.item.month)} 总分 ${r.item.scores.total}。`);setEntry({...EMPTY});W('');}}
+ return <section className="panel history-single" id="history-single"><div className="panel-head"><h3><PencilLine size={16}/> 单条在线录入</h3></div>
+  {msg&&<p className="notice-inline" role="status">{msg}</p>}
+  <div className="history-single-grid">
+   <label className="field">员工<span className="history-who"><input placeholder="搜索姓名或部门" value={who} onChange={e=>W(e.target.value)}/>
+    <select aria-label="选择员工" value={entry.personId} onChange={e=>set('personId',e.target.value)}><option value="">请选择员工{q?`（匹配 ${options.length} 人）`:''}</option>{[...groups].map(([d,list])=><optgroup key={d} label={d}>{list.map((p:any)=><option key={p.id} value={p.id}>{p.name}{p.active?'':'（已停用）'}</option>)}</optgroup>)}</select></span></label>
+   <label className="field">考核月份<input type="month" aria-label="考核月份" value={entry.month} max={today.slice(0,7)} onChange={e=>set('month',e.target.value)}/></label>
+   <label className="field">总分（必填，0—150）<input inputMode="decimal" aria-label="总分" value={entry.total} onChange={e=>set('total',e.target.value)}/></label>
+   {HISTORY_ITEMS.slice(1).map(([k,l])=><label className="field" key={k}>{l}（选填，0—100）<input inputMode="decimal" aria-label={l} value={entry[k]} onChange={e=>set(k,e.target.value)}/></label>)}
+   <label className="field">等级（选填）<input aria-label="等级" maxLength={20} value={entry.grade} onChange={e=>set('grade',e.target.value)}/></label>
+   <label className="field wide">备注（选填）<input aria-label="备注" maxLength={500} value={entry.note} onChange={e=>set('note',e.target.value)}/></label>
+  </div>
+  {err&&<p className="notice-inline" role="alert">{err}</p>}
+  <div className="modal-footer"><span className="subtle">{entry.personId&&entry.month&&entry.total?(ready.problem?<span className="badge returned"><i/>{ready.problem}</span>:ready.previous!=null?<span className="badge planned"><i/>已导入过（总分 {ready.previous}），保存后替换</span>:<span className="badge accepted"><i/>可保存</span>):'选择员工、月份并填写总分后保存。'}</span>
+   <button type="button" onClick={()=>{setEntry({...EMPTY});W('');ER('');MS('');}}>清空</button><button className="primary" disabled={busy||!entry.personId||!entry.month||!entry.total} onClick={save}>保存这条得分</button></div>
+ </section>;
+}
 export function HistoryImport({data,onAction,busy}:any){
  const h=data.history;
  const [table,TB]=useState<any[][]|null>(null),[removed,RM]=useState<number[]>([]),[paste,P]=useState(''),[error,E]=useState(''),[fileName,F]=useState(''),[done,D]=useState('');
- const [month,M]=useState(''),[query,Q]=useState(''),[picked,K]=useState<string[]>([]);
+ const [month,M]=useState(''),[query,Q]=useState(''),[picked,K]=useState<string[]>([]),[entry,setEntry]=useState<any>(EMPTY);
  const people=h?.people||[],records:any[]=h?.records||[];
  const today=new Date().toISOString();
  // The preview checks against the forms this user can see; the server re-checks every row against all data.
  const match=(table:any[][])=>matchHistoryRows(table,people,{s:{cycles:data.cycles||[],assessments:data.assessments||[],historyScores:records},today,removed});
  const rows=table?match(table):null,R=(x:any[][]|null)=>{TB(x);RM([]);};
+ const checkState={cycles:data.cycles||[],assessments:data.assessments||[],historyScores:records};
  const checked=rows||[],okRows=checked.filter(r=>!r.problem),badRows=checked.filter(r=>r.problem&&!r.skip),skipped=checked.filter(r=>r.skip);
  const months=[...new Set(records.map(r=>r.month))].sort().reverse();
  const q=query.trim().toLowerCase(),shown=records.filter(r=>(!month||r.month===month)&&(!q||(r.name+' '+r.department).toLowerCase().includes(q)));
@@ -34,7 +63,9 @@ export function HistoryImport({data,onAction,busy}:any){
  }
  async function remove(ids:string[]){if(!ids.length||!window.confirm(`确认删除 ${ids.length} 条历史得分？删除后绩效报告中不再显示。`))return;if(await onAction('deleteHistoryScores',{ids},false))K([]);}
  const toggle=(id:string)=>K(picked.includes(id)?picked.filter(x=>x!==id):[...picked,id]);
+ const edit=(r:any)=>{setEntry({personId:r.employeeId,month:r.month,total:fmtIn(r.scores?.total),work:fmtIn(r.scores?.work),quality:fmtIn(r.scores?.quality),collaboration:fmtIn(r.scores?.collaboration),grade:r.grade||'',note:r.note||''});document.getElementById('history-single')?.scrollIntoView({behavior:'smooth',block:'start'});};
  return <>
+  <SingleEntry people={people} checkState={checkState} today={today} onAction={onAction} busy={busy} entry={entry} setEntry={setEntry}/>
   <section className="panel history-import">
    <div className="panel-head"><h3>导入历史绩效得分</h3><Hint>用于导入系统上线前的月度绩效结果。{data.user.roles.includes('admin')?'管理员可导入全部人员。':'只能导入你作为HRBP负责的员工。'}同一员工同一月份的系统考核已发布时以系统结果为准，不能导入；系统未完成考核的过往月份（如测试期间的 2026年10月）可以导入，报告中以导入结果为准；当前考核月份正在进行时不能导入；同一员工同一月份重复导入时，用新数据替换旧数据。导入后在“绩效报告”中显示为“历史导入”，不影响考核单、评分和发布。</Hint></div>
    {done&&<p className="notice-inline" role="status">{done}</p>}
@@ -61,6 +92,6 @@ export function HistoryImport({data,onAction,busy}:any){
     head={['员工','月份',...HISTORY_ITEMS.map(([,l])=>l),'等级','导入','']}
     unit="条" summary={(list:any[])=>new Set(list.map((r:any)=>r.employeeId)).size+' 名员工'}
     renderRow={(r:any)=><tr key={r.id}><td><label className="history-pick"><input type="checkbox" aria-label={'选择 '+r.name+' '+r.month} checked={picked.includes(r.id)} onChange={()=>toggle(r.id)}/><b>{r.name}</b></label>{r.note&&<small>{r.note}</small>}</td><td>{monthLabel(r.month)}</td>{HISTORY_ITEMS.map(([k])=><td key={k}>{fmt(r.scores?.[k])}</td>)}<td>{r.grade||'—'}</td>
-     <td><small>{r.importedByName} · {new Date(r.importedAt).toLocaleDateString('zh-CN')}{r.replacedCount>0?` · 已替换 ${r.replacedCount} 次`:''}</small></td><td><button className="text-button" disabled={busy} onClick={()=>remove([r.id])}>删除</button></td></tr>}/>
+     <td><small>{r.importedByName} · {new Date(r.importedAt).toLocaleDateString('zh-CN')}{r.replacedCount>0?` · 已替换 ${r.replacedCount} 次`:''}</small></td><td><button className="text-button" disabled={busy} onClick={()=>edit(r)}>修改</button> <button className="text-button" disabled={busy} onClick={()=>remove([r.id])}>删除</button></td></tr>}/>
   </section></>;
 }
