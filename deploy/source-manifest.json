@@ -1,15 +1,15 @@
 {
-  "application_version": "0.30.0",
+  "application_version": "0.30.1",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
   "tests_passed": 681,
   "frontend_sha256": {
     "selfhost/public/app.css": "48e4ebbee4e8ef4cb70ee26e29469589bffb6eab7224ae946ed809d5850a376c",
-    "selfhost/public/app.js": "01e974ac1ec00ad49b78deb44796cba2e0d2a1b2d6e5e3d4ac1b4b86bee5d0a1",
+    "selfhost/public/app.js": "8bd50ee55db0813c2d0cdf3569e0be5aa17d5964308a7cfe85859b2dcca4f8ac",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-17-employee-sheet-link",
-  "change_scope": "employee_own_sheet_view_and_save_person_retry",
-  "backup_source_commit": "6edfd77fdedbb96bdd34a30e15c8dc8009f3276a",
-  "backup_branch": "backup/before-employee-sheet-link-20261217",
+  "ui_revision": "2026-12-17-attention-any-item-75",
+  "change_scope": "report_attention_any_item_below_75",
+  "backup_source_commit": "ec16cc2821d7735c2b506032eebead6af263ae42",
+  "backup_branch": "backup/before-attention-any-item-20261217",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

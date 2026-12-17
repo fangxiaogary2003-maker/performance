@@ -36,9 +36,13 @@ test('员工选择与时间段：只统计所选员工、所选月份',()=>{
  assert.ok(r.records.every(x=>x.employeeId==='u1'));
  const none=buildReport(rep,{from:'2026-12',to:'2026-12'});assert.equal(none.forms,0);assert.equal(none.prev,null);
 });
-test('需关注名单：总分低于70分的人次',()=>{
+test('需关注名单：职员任何一项低于75分（总分、工作任务、综合素质、跨部门），按最低项从低到高',()=>{
  const r=buildReport(rep,{from:'2026-10',to:'2026-11'});
- assert.deepEqual(r.attention.map(x=>x.id),['b2']);assert.equal(r.top[0].id,'b1');
+ assert.deepEqual(r.attention.map(x=>x.id),['b2','a2']);assert.equal(r.top[0].id,'b1');
+ assert.deepEqual(r.attention[0].low.map(x=>x.label),['总分','工作任务得分','综合素质得分','跨部门得分']);
+ assert.ok(r.attention[1].low.length>=1&&r.attention[1].low.every(x=>x.score<75));
+ assert.ok(r.records.filter(x=>x.scores&&!r.attention.some(a=>a.id===x.id)).every(x=>Object.values(x.scores).every(v=>typeof v!=='number'||v>=75)));
+ assert.deepEqual(buildReport(rep,{from:'2026-10',to:'2026-11',attentionBelow:70}).attention.map(x=>x.id),['b2'],'产线：只看总分阈值');
 });
 
 test('月份选择只显示到当前考核月份：12月工作要到1月才出现；已选中的月份保留',async()=>{
