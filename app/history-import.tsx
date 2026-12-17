@@ -35,7 +35,7 @@ export function HistoryImport({data,onAction,busy}:any){
  const toggle=(id:string)=>K(picked.includes(id)?picked.filter(x=>x!==id):[...picked,id]);
  return <>
   <section className="panel history-import">
-   <div className="panel-head"><h3>导入历史绩效得分</h3><Hint>用于导入系统上线前的月度绩效结果。{data.user.roles.includes('admin')?'管理员可导入全部人员。':'只能导入你作为HRBP负责的员工。'}同一员工同一月份如已有系统考核记录，以系统结果为准，不能导入；同一员工同一月份重复导入时，用新数据替换旧数据。导入后在“绩效报告”中显示为“历史导入”，不影响考核单、评分和发布。</Hint></div>
+   <div className="panel-head"><h3>导入历史绩效得分</h3><Hint>用于导入系统上线前的月度绩效结果。{data.user.roles.includes('admin')?'管理员可导入全部人员。':'只能导入你作为HRBP负责的员工。'}同一员工同一月份的系统考核已发布时以系统结果为准，不能导入；系统未完成考核的过往月份（如测试期间的 2026年10月）可以导入，报告中以导入结果为准；当前考核月份正在进行时不能导入；同一员工同一月份重复导入时，用新数据替换旧数据。导入后在“绩效报告”中显示为“历史导入”，不影响考核单、评分和发布。</Hint></div>
    {done&&<p className="notice-inline" role="status">{done}</p>}
    <ol className="okr-import-steps">
     <li><b>下载模板</b>：已列出你可导入的 {people.filter((p:any)=>p.active).length} 名在职员工（离职员工可自行补行并填写员工ID）。<button type="button" onClick={template}><Download size={14}/>下载导入模板（Excel）</button></li>

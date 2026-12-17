@@ -39,7 +39,7 @@ test('识别导入表：月份格式、同名需部门或ID、系统已有考核
   ['','张三','','2099-01','70','','','','',''],
   ['','张三','','','','','','','',''],
  ]),people,{s,today:'2026-12-15T00:00:00Z'});
- assert.deepEqual(rows.map(r=>r.problem||'ok'),['ok','有同名员工，请填写员工ID','ok','该月已有系统考核记录，以系统结果为准','与前面的行重复（同一员工同一月份）','不在你可导入的人员范围内','总分须为 0—150 的数字','不能导入未来月份','未填写月份和总分，跳过']);
+ assert.deepEqual(rows.map(r=>r.problem||'ok'),['ok','有同名员工，请填写员工ID','ok','该月系统考核正在进行，不能导入','与前面的行重复（同一员工同一月份）','不在你可导入的人员范围内','总分须为 0—150 的数字','不能导入未来月份','未填写月份和总分，跳过']);
  assert.deepEqual(rows[0].scores,{total:88.5,work:90,quality:85,collaboration:80});assert.equal(rows[2].personId,'e4');
 });
 
@@ -49,7 +49,6 @@ test('导入后绩效报告可查（含历史月份），HRBP只看到本人负�
  mutate(s,who('h1'),'importHistoryScores',{items});
  assert.equal(s.historyScores.length,2);
  assert.throws(()=>mutate(s,who('h2'),'importHistoryScores',{items:[{personId:'e1',month:'2026-07',scores:{total:80}}]}),/不是你负责的员工/);
- assert.throws(()=>mutate(s,who('h1'),'importHistoryScores',{items:[{personId:'e1',month:'2026-11',scores:{total:80}}]}),/已有系统考核记录/);
  assert.throws(()=>mutate(s,who('h1'),'importHistoryScores',{items:[{personId:'e1',month:'2026-08',scores:{total:80}},{personId:'e1',month:'2026-08',scores:{total:81}}]}),/重复导入/);
  assert.equal(s.historyScores.length,2,'all-or-nothing');
  const rep=view(s,who('admin')).reports;
@@ -65,4 +64,20 @@ test('导入后绩效报告可查（含历史月份），HRBP只看到本人负�
  assert.throws(()=>mutate(s,who('h2'),'deleteHistoryScores',{ids:[e.id]}),/无权删除/);
  mutate(s,who('h1'),'deleteHistoryScores',{ids:[e.id]});assert.equal(s.historyScores.length,1);
  assert(!view(s,who('admin')).reports.cycles.some(c=>c.month==='2026-05'));
+});
+
+test('系统未完成考核的过往月份（如测试用的2026年10月）可以导入，报告以导入结果代替进行中的考核单；已发布月份仍不能导入',()=>{
+ const {s,who}=fixture();const admin=who('admin');
+ s.cycles.push({id:'c10',month:'2026-10',due:'2026-11-06'});mutate(s,admin,'enrollCycle',{cycleId:'c10'});
+ const oct=id=>s.assessments.find(a=>a.cycleId==='c10'&&a.employeeId===id);assert(oct('e1')&&oct('e1').status==='active');
+ oct('e2').status='published';
+ const at='2026-12-17T02:00:00.000Z';
+ const rows=matchHistoryRows([HISTORY_HEADERS,['','张三','','2026-10','85','','','','',''],['','李四','品牌事业部 > 客服组','2026-10','80','','','','','']],historyPeople(s,who('h1')),{s,today:at});
+ assert.deepEqual(rows.map(r=>r.problem||'ok'),['ok','该月系统考核已发布，以系统结果为准']);
+ mutate(s,who('h1'),'importHistoryScores',{items:[{personId:'e1',month:'2026-10',scores:{total:85}}]});
+ assert.throws(()=>mutate(s,who('h1'),'importHistoryScores',{items:[{personId:'e2',month:'2026-10',scores:{total:80}}]}),/已发布/);
+ const c=view(s,admin).reports.cycles.find(c=>c.month==='2026-10');
+ const e1=c.records.filter(r=>r.employeeId==='e1');assert.deepEqual(e1.map(r=>r.status),['imported'],'imported replaces the unfinished October form');assert.equal(e1[0].scores.total,85);
+ assert(c.records.some(r=>r.employeeId==='e2'&&r.status==='published'));
+ assert.equal(oct('e1').status,'active','the October form itself is untouched');
 });
