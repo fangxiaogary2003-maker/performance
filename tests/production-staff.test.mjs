@@ -1,0 +1,65 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+
+import {emptyState,mutate,view} from '../lib/performance.mjs';
+import {FORM_TEMPLATE,formPreview} from '../lib/form-engine.mjs';
+import {assessmentSheet,canExportAssessmentSheet} from '../lib/assessment-sheet.mjs';
+import {sheetsWorkbookBytes} from '../lib/exports.mjs';
+import {singleSheetWorkbookBytes,singleSheetLayout} from '../lib/single-sheet-xlsx.mjs';
+// 产线员工：员工类别、产线定级标准、绩效报告分开统计。
+const values=(items,value)=>Object.fromEntries(items.map(i=>[i.key,value]));
+function fixture(work=100,quality=63,month='2026-11'){
+ const s=emptyState();s.people=[{id:'employee',name:'试用期测试员工',dept:'测试部门',managerId:'manager',hrbpId:'hb',hrdId:'hrd',roles:[],active:true},{id:'manager',name:'测试上级',roles:['manager'],active:true},{id:'admin',name:'测试管理员',roles:['admin','hrbp'],active:true},{id:'hrd',name:'测试HRD',roles:['hrd'],active:true},{id:'hb',name:'负责HRBP',roles:['hrbp'],active:true},{id:'hb2',name:'其他HRBP',roles:['hrbp'],active:true}];
+ const [employee,manager,admin,hrd]=s.people;
+ mutate(s,admin,'openCycle',{month});const c=s.cycles[0],a=s.assessments[0];a.collaborationMode='task';
+ mutate(s,admin,'saveFormRule',{name:'本地测试规则',approvalReference:'本地测试',weights:{...FORM_TEMPLATE.referenceWeights},collaborationScorer:'reviewers',qualityScorer:'manager_hrbp',crossAggregation:'equal',noCross:'okr_only',bonusEnabled:true,gateEnabled:false,gateOutcome:'needs_improvement',gradeOrder:'total_first',confirmed:true});
+ const rule=s.rules[0];mutate(s,admin,'bindRule',{cycleId:c.id,ruleId:rule.id});mutate(s,admin,'confirmCalendar',{cycleId:c.id});
+ mutate(s,employee,'createTask',{assessmentId:a.id,title:'任务',objective:'O1',description:'说明',standard:'标准',due:month+'-25',weight:100,cross:false});const task=s.tasks[0];
+ mutate(s,manager,'approveGoals',{id:a.id});mutate(s,employee,'confirmGoals',{id:a.id});mutate(s,employee,'submit',{id:task.id,result:'成果',selfTimeliness:8,selfQuality:8});mutate(s,manager,'review',{id:task.id,decision:'accepted',comment:'验收'});mutate(s,manager,'scoreTask',{id:task.id,timeliness:work/10,quality:work/10,comment:'评分'});
+ mutate(s,employee,'saveQualityCases',{id:a.id,cases:values(FORM_TEMPLATE.quality,'事例')});mutate(s,manager,'scoreQuality',{id:a.id,kind:'manager',values:values(FORM_TEMPLATE.quality,quality/10),comment:'评价'});mutate(s,s.people[4],'scoreQuality',{id:a.id,kind:'hrbp',values:values(FORM_TEMPLATE.quality,quality/10),comment:'评价'});
+ return {s,a,c,rule,employee,manager,admin,hb:s.people[4],hb2:s.people[5]};
+}
+
+const row=(sheets,name,key)=>sheets.find(([n])=>n===name)[1].find(r=>r[0]===key)?.[1];
+
+import {evaluateProductionGrade,PRODUCTION_BANDS} from '../lib/grade-policy.mjs';
+import {performanceReports,reportFor,buildReport} from '../lib/performance-report.mjs';
+
+test('产线分档：≥98 优秀，95 良好，90 合格，<90 不合格；红线为不合格',()=>{
+ const g=t=>evaluateProductionGrade({total:t}).grade;
+ assert.deepEqual([100,98,97.99,95,94.99,90,89.99,0].map(g),['优秀','优秀','良好','良好','合格','合格','不合格','不合格']);
+ assert.equal(evaluateProductionGrade({total:99,redline:true}).grade,'不合格');
+ assert.equal(evaluateProductionGrade({total:null}).grade,null);
+ assert.deepEqual(PRODUCTION_BANDS.map(b=>b.minimum),[98,95,90,0]);
+});
+
+test('产线员工只看总分、不执行双门槛；试用期产线员工也按产线标准',()=>{
+ const f=fixture(100,70);
+ assert.equal(formPreview(f.s,f.a,f.rule).grade,'待改进','职员：核心素质70分触发双门槛');
+ mutate(f.s,f.hb,'setStaffCategory',{personIds:['employee'],category:'production'});
+ let p=formPreview(f.s,f.a,f.rule);assert.equal(p.finalScore,91);assert.equal(p.grade,'合格');assert.equal(p.staffCategory,'production');assert.match(p.gradeReason,/产线员工/);
+ mutate(f.s,f.hb,'setEmploymentType',{personIds:['employee'],type:'probation'});
+ p=formPreview(f.s,f.a,f.rule);assert.equal(p.grade,'合格','产线标准优先于试用期标准');
+ const g=fixture(100,90);mutate(g.s,g.admin,'setStaffCategory',{personIds:['employee'],category:'production'});assert.equal(formPreview(g.s,g.a,g.rule).grade,'良好');
+ const h=fixture(100,63);mutate(h.s,h.admin,'setStaffCategory',{personIds:['employee'],category:'production'});assert.equal(formPreview(h.s,h.a,h.rule).grade,'不合格');
+});
+
+test('员工类别只能由管理员或该员工的HRBP设置，改回职员后恢复职员标准',()=>{
+ const f=fixture(100,70);
+ assert.throws(()=>mutate(f.s,f.hb2,'setStaffCategory',{personIds:['employee'],category:'production'}),/HRBP/);
+ assert.throws(()=>mutate(f.s,f.manager,'setStaffCategory',{personIds:['employee'],category:'production'}));
+ assert.throws(()=>mutate(f.s,f.admin,'setStaffCategory',{personIds:['employee'],category:'x'}),/类别/);
+ mutate(f.s,f.hb,'setStaffCategory',{personIds:['employee'],category:'production'});assert.equal(f.s.people[0].staffCategory,'production');
+ mutate(f.s,f.hb,'setStaffCategory',{personIds:['employee'],category:'staff'});assert.equal(formPreview(f.s,f.a,f.rule).grade,'待改进');
+});
+
+test('绩效报告：产线员工按发布时类别归入产线报告，不进入职员报告和高绩效名单',()=>{
+ const f=fixture(100,100);mutate(f.s,f.admin,'setStaffCategory',{personIds:['employee'],category:'production'});mutate(f.s,f.admin,'publish',{id:f.a.id});
+ assert.equal(f.a.calculationSnapshot.staffCategory,'production');assert.equal(f.a.grade,'优秀');
+ const rep=performanceReports(f.s,f.admin),rec=rep.cycles[0].records[0];assert.equal(rec.category,'production');
+ assert.equal(buildReport(reportFor(rep,'staff')).top.length,0);assert.equal(buildReport(reportFor(rep,'staff')).records.length,0);
+ assert.deepEqual(buildReport(reportFor(rep,'production')).top.map(x=>x.name),['试用期测试员工']);
+ // 发布后改回职员：已发布结果仍按发布时的产线类别统计。
+ mutate(f.s,f.admin,'setStaffCategory',{personIds:['employee'],category:'staff'});assert.equal(performanceReports(f.s,f.admin).cycles[0].records[0].category,'production');
+ assert.equal(buildReport(reportFor(rep,'production'),{attentionBelow:101}).attention.length,1);
+});

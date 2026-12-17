@@ -1032,3 +1032,11 @@ details.hint>div .setting-row{padding:12px 0}
 .completed-table td{vertical-align:middle}
 .completed-date{display:block;color:#8da4ae;font-size:12px;margin-top:2px}
 @media (max-width:900px){.completed-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.completed-grades{grid-column:1/-1}}
+/* 绩效报告：职员 / 产线员工 */
+.report-population{display:inline-flex;border:1px solid #dfe8e3;border-radius:9px;overflow:hidden;align-self:center}
+.report-population button{border:0;border-radius:0;background:#fff;padding:7px 14px;color:#38594a;cursor:pointer;display:flex;gap:6px;align-items:baseline}
+.report-population button+button{border-left:1px solid #dfe8e3}
+.report-population button small{font-size:11px;color:#8da4ae}
+.report-population button.is-on{background:#1d6b5c;color:#fff}
+.report-population button.is-on small{color:#d4ebe3}
+.etype-tag.is-production{background:#e8f0fb;color:#2f5f8f;border-color:#c9daf1}

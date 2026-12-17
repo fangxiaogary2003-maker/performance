@@ -1,7 +1,8 @@
-绩效工作台 v0.28.0 — 飞书自建应用月度绩效系统
+绩效工作台 v0.29.0 — 飞书自建应用月度绩效系统
 交付日期：2026-12-10
 入口：https://129.204.171.195/performance/
 
+v0.29.0 区分产线员工：产线定级标准，绩效报告职员与产线分开（见 deploy/PRODUCTION-STAFF.txt）。
 v0.28.0 考核进度与汇总新增“已完成考核”模块（见 deploy/COMPLETED-RESULTS.txt）。
 v0.27.2 导出的考核表不显示跨部门评分人姓名（见 deploy/ASSESSMENT-SHEET-EXPORT.txt）。
 v0.27.1 导出的员工绩效考核表整合为一张工作表（见 deploy/ASSESSMENT-SHEET-EXPORT.txt）。

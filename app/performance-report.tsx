@@ -3,7 +3,7 @@ import React,{useMemo,useState} from 'react';
 import {ResponsiveContainer,LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip,Legend} from 'recharts';
 import {Printer,ChevronRight,ChevronDown,RotateCcw,Building2,UserRound,Activity,ListOrdered} from 'lucide-react';
 import {EmployeeArea,AverageArea,ItemArea,Bars} from './report-areas';
-import {buildReport,departmentOptions,deptKey,REPORT_ITEMS,DEPT_LEVELS} from '../lib/performance-report.mjs';
+import {buildReport,departmentOptions,deptKey,REPORT_ITEMS,DEPT_LEVELS,REPORT_POPULATIONS,reportFor} from '../lib/performance-report.mjs';
 // Performance report with a chosen scope: department level, employees, month range and assessment items.
 // Layout: shared filters · key figures · four areas (tabs): 部门报告 · 员工报告 · 均值分析 · 单项得分 · notes.
 const AREAS:any[]=[['dept','部门报告','部门对比、分数段与名单',Building2],['person','员工报告','个人得分、排名与趋势',UserRound],['avg','均值分析','月度均值、部门×月份',Activity],['item','单项得分','分布、部门均值与排名',ListOrdered]];
@@ -17,7 +17,9 @@ function Delta({v}:{v:number|null}){if(v===null)return <small className="subtle"
 const gradeText=(g:any)=>Object.keys(g||{}).length?Object.entries(g).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>`${k} ${v}`).join(' · '):'—';
 const STATUS:any={active:'进行中',published:'已发布',archived:'已归档',imported:'历史导入'};
 export function PerformanceReport({data}:any){
- const rep=data.reports,cycles:any[]=rep?.cycles||[];
+ // 职员与产线员工分开出报告：产线员工有单独的定级标准，不进入职员的统计和“高绩效”名单。
+ const [pop,Pop]=useState('staff'),full=data.reports,rep=useMemo(()=>reportFor(full,pop),[full,pop]),cycles:any[]=rep?.cycles||[];
+ const popCount=(k:string)=>new Set((full?.cycles||[]).flatMap((c:any)=>c.records.filter((r:any)=>(r.category||'staff')===k).map((r:any)=>r.employeeId))).size;
  const latest=[...cycles].reverse().find(c=>c.records.some((r:any)=>r.status!=='active'))||cycles.at(-1);
  const [from,Fr]=useState<string>(latest?.month||''),[to,To]=useState<string>(latest?.month||''),[level,Lv]=useState(0),[dept,D]=useState(''),[employees,E]=useState<string[]>([]),[items,I]=useState<string[]>(REPORT_ITEMS.map(([k])=>k)),[who,W]=useState(''),[area,A]=useState('dept'),[person,Pp]=useState('');
  const months=cycles.map(c=>c.month),lo=from&&to&&from>to?to:from,hi=from&&to&&from>to?from:to;
@@ -25,21 +27,22 @@ export function PerformanceReport({data}:any){
  const deptOptions=useMemo(()=>departmentOptions(inRange,level),[inRange,level]),activeDept=level>0&&deptOptions.includes(dept)?dept:'';
  const people=useMemo(()=>{const m=new Map<string,any>();for(const r of inRange)if(level<=0||!activeDept||deptKey(r.path,level)===activeDept)m.set(r.employeeId,{id:r.employeeId,name:r.name,dept:r.path.join(' > ')});return [...m.values()].sort((a,b)=>a.dept.localeCompare(b.dept,'zh-CN')||a.name.localeCompare(b.name,'zh-CN'));},[inRange,level,activeDept]);
  const chosen=employees.filter(id=>people.some(p=>p.id===id));
- const r=useMemo(()=>buildReport(rep,{from:lo,to:hi,level,dept:activeDept,employees:chosen}),[rep,lo,hi,level,activeDept,chosen.join(',')]);
+ const production=pop==='production',r=useMemo(()=>buildReport(rep,{from:lo,to:hi,level,dept:activeDept,employees:chosen,attentionBelow:production?90:70}),[rep,lo,hi,level,activeDept,chosen.join(','),production]);
  // Employee area compares with the whole visible population, not only the filtered people.
  const allRecords=useMemo(()=>buildReport(rep,{from:lo,to:hi}).records,[rep,lo,hi]);
  const pick=(id:string)=>{Pp(id);A('person');document.querySelector('.ra-tabs')?.scrollIntoView({behavior:'smooth',block:'start'});};
  if(!rep)return null;
- if(!cycles.length)return <section className="panel"><div className="empty"><b>还没有考核周期。</b></div></section>;
+ if(!(full?.cycles||[]).length)return <section className="panel"><div className="empty"><b>还没有考核周期。</b></div></section>;
  const shown=REPORT_ITEMS.filter(([k])=>items.includes(k)),showTotal=items.includes('total'),single=r.months.length===1;
- const scopeText=[rep.scope==='company'?'全公司':'我负责的人员',level>0?(activeDept||'全部'+DEPT_LEVELS[level][1]):'公司级',chosen.length?'指定员工 '+chosen.length+' 人':'全部员工'].join(' · ');
+ const scopeText=[rep.scope==='company'?'全公司':'我负责的人员',production?'产线员工':'职员',level>0?(activeDept||'全部'+DEPT_LEVELS[level][1]):'公司级',chosen.length?'指定员工 '+chosen.length+' 人':'全部员工'].join(' · ');
  const reset=()=>{Fr(latest?.month||'');To(latest?.month||'');Lv(0);D('');E([]);I(REPORT_ITEMS.map(([k])=>k));W('');};
  const deptRows=r.departments.filter((d:any)=>d.forms>0),subName=(DEPT_LEVELS[r.subLevel]||[0,'下级部门'])[1];
  const q=who.trim().toLowerCase(),visiblePeople=people.filter(p=>!q||(p.name+' '+p.dept).toLowerCase().includes(q));
  const bandText=r.bands.filter((b:any)=>b.count).map((b:any)=>b.label+' '+b.count+' 人次').join(' · ')||'—';
  const multi=r.months.length>1;
  return <section className="panel report-panel report-lite">
-  <div className="report-top"><div><h3>绩效报告 · {rangeLabel(r.months)}</h3><p className="subtle">{scopeText}</p></div>
+  <div className="report-top"><div><h3>{production?'产线员工绩效报告':'绩效报告'} · {rangeLabel(r.months)}</h3><p className="subtle">{scopeText}</p></div>
+   <div className="report-population no-print" role="tablist" aria-label="报告人员范围">{REPORT_POPULATIONS.map(([k,l])=><button key={k} type="button" role="tab" aria-selected={pop===k} className={pop===k?'is-on':''} onClick={()=>{Pop(k);D('');E([]);Pp('');}}>{l}<small>{popCount(k)} 人</small></button>)}</div>
    <button className="no-print" onClick={()=>window.print()}><Printer size={14}/>打印 / 导出PDF</button></div>
   <div className="report-filters no-print">
    <select aria-label="部门层级" value={level} onChange={e=>{Lv(Number(e.target.value));D('');E([]);}}>{DEPT_LEVELS.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
@@ -59,15 +62,15 @@ export function PerformanceReport({data}:any){
   {area==='avg'&&<AverageArea records={r.records} report={r} level={r.subLevel-1} subName={r.subLevel<=3?subName:'下级部门'}/>}
   {area==='item'&&<ItemArea records={r.records} level={r.subLevel-1} subName={r.subLevel<=3?subName:'下级部门'} onPick={pick}/>}
   {area==='dept'&&<>
-  {!r.published&&<p className="report-note">所选范围内尚无已发布的结果。</p>}
+  {!r.published&&<p className="report-note">{production&&!popCount('production')?'还没有标记为产线员工的人员：可在人员管理 → 本期考核名单中勾选员工并“设为产线员工”。':'所选范围内尚无已发布的结果。'}</p>}
   {showTotal&&r.published>0&&<p className="report-line"><b>分数段</b>{bandText}<b>等级</b>{gradeText(r.grades)}{r.total.scored>0&&<><b>中位数</b>{fmt(r.total.median)}（最高 {fmt(r.total.max)} · 最低 {fmt(r.total.min)}）</>}</p>}
-  {showTotal&&(r.top.length>0||r.attention.length>0)&&<p className="report-line"><b>高绩效</b>{r.top.length?r.top.map((p:any)=>p.name+' '+fmt(p.scores.total)+(multi?'（'+Number(p.month.slice(5))+'月）':'')).join('、'):'—'}<b>需关注（&lt;70）</b>{r.attention.length?r.attention.map((p:any)=>p.name+' '+fmt(p.scores.total)+(multi?'（'+Number(p.month.slice(5))+'月）':'')).join('、'):'无'}</p>}
+  {showTotal&&(r.top.length>0||r.attention.length>0)&&<p className="report-line">{!production&&<><b>高绩效</b>{r.top.length?r.top.map((p:any)=>p.name+' '+fmt(p.scores.total)+(multi?'（'+Number(p.month.slice(5))+'月）':'')).join('、'):'—'}</>}<b>{production?'需关注（<90 不合格）':'需关注（<70）'}</b>{r.attention.length?r.attention.map((p:any)=>p.name+' '+fmt(p.scores.total)+(multi?'（'+Number(p.month.slice(5))+'月）':'')).join('、'):'无'}</p>}
   {shown.length>0&&deptRows.length>0&&<div className="report-block"><h4>部门对比 <small>{r.subLevel<=3?subName:'下级部门'} · 点击部门查看人员</small></h4><DepartmentTable rows={deptRows} items={shown} multi={multi} onPick={pick} key={r.months.join()+activeDept+level}/></div>}
   {showTotal&&deptRows.length>1&&<div className="report-block"><h4>{r.subLevel<=3?subName:'下级部门'}平均总分 <small>从高到低</small></h4><Bars rows={deptRows.map((d:any)=>({name:d.name,value:d.items.total,note:d.published+' 人次'})).sort((a:any,b:any)=>(b.value??-1)-(a.value??-1))}/></div>}
   {shown.length>0&&<details className="report-block report-more"><summary>人员明细（{r.records.length} 条）</summary><div className="table-scroll report-detail"><table className="people-table report-table"><thead><tr><th>姓名</th><th>部门</th>{multi&&<th>月份</th>}<th>状态</th>{shown.map(([k,l])=><th key={k}>{l}</th>)}<th>等级</th></tr></thead><tbody>{r.records.map((x:any)=><tr key={x.id}><td><b>{x.name}</b></td><td><small>{x.department}</small></td>{multi&&<td>{monthLabel(x.month)}</td>}<td>{STATUS[x.status]||x.status}</td>{shown.map(([k])=><td key={k}>{x.scores?fmt(x.scores[k]):'—'}</td>)}<td>{x.grade||'—'}</td></tr>)}{!r.records.length&&<tr><td colSpan={5+shown.length} className="subtle">所选范围内没有考核记录</td></tr>}</tbody></table></div></details>}
   {!shown.length&&<p className="report-note">请至少选择一个考核项目。</p>}
   </>}
-  <details className="report-block report-more"><summary>统计说明</summary><ul className="report-notes"><li>{rep.scope==='company'?'范围为全公司。':'仅含你作为HRBP负责、或有权查看的人员。'}“历史导入”为HRBP或管理员在“历史绩效导入”中导入的系统上线前得分，按已发布结果计入统计；同一员工同一月份的系统考核已发布时以系统结果为准；系统未完成的过往月份以导入结果为准。分数取自发布时冻结的结果，进行中的考核单只计入进度；多个月份时人数按人去重，均值按每张已发布考核单平均。</li><li>各项均为百分制：工作任务为HRBP录入分或OKR×10，跨部门为10分制×10；关闭的项目或仅分项展示的月份不计入总分。</li><li>四个区域共用上方的时间段和部门筛选；“员工报告”的部门均值、全员均值和排名按你可查看的全部人员计算，均值与排名只统计已出结果（已发布、已归档、历史导入）的考核。</li><li>部门按考核单生成时的部门归类；“前一期”为紧接所选时间段之前、相同月数的时间段{r.prevMonths.length?'（'+rangeLabel(r.prevMonths)+'）':''}{r.excluded?'；本期不考核 '+r.excluded+' 人不计入':''}。</li></ul></details>
+  <details className="report-block report-more"><summary>统计说明</summary><ul className="report-notes"><li>职员与产线员工分开统计：产线员工按产线标准定级（≥98 优秀，95 良好，90 合格，&lt;90 不合格），只在“产线员工”报告中列出，不进入职员报告和“高绩效”名单。已发布结果按发布时的员工类别归类。</li><li>{rep.scope==='company'?'范围为全公司。':'仅含你作为HRBP负责、或有权查看的人员。'}“历史导入”为HRBP或管理员在“历史绩效导入”中导入的系统上线前得分，按已发布结果计入统计；同一员工同一月份的系统考核已发布时以系统结果为准；系统未完成的过往月份以导入结果为准。分数取自发布时冻结的结果，进行中的考核单只计入进度；多个月份时人数按人去重，均值按每张已发布考核单平均。</li><li>各项均为百分制：工作任务为HRBP录入分或OKR×10，跨部门为10分制×10；关闭的项目或仅分项展示的月份不计入总分。</li><li>四个区域共用上方的时间段和部门筛选；“员工报告”的部门均值、全员均值和排名按你可查看的全部人员计算，均值与排名只统计已出结果（已发布、已归档、历史导入）的考核。</li><li>部门按考核单生成时的部门归类；“前一期”为紧接所选时间段之前、相同月数的时间段{r.prevMonths.length?'（'+rangeLabel(r.prevMonths)+'）':''}{r.excluded?'；本期不考核 '+r.excluded+' 人不计入':''}。</li></ul></details>
  </section>;
 }
 // Department comparison: department rows first, click to show the people of that department.

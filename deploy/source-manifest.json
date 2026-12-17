@@ -1,15 +1,15 @@
 {
-  "application_version": "0.28.0",
+  "application_version": "0.29.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 669,
+  "tests_passed": 673,
   "frontend_sha256": {
-    "selfhost/public/app.css": "c8176caccdea2d3c702db90f92334c0d22814643fc74292eef0385adbfb18ceb",
-    "selfhost/public/app.js": "3c67baf1f0b709489b7182324d299a708954a40db66f077591422d0ec2180386",
+    "selfhost/public/app.css": "61229ed1822027eaee660e74584379d6729d167c184b6a5f3befcd7f9f72baad",
+    "selfhost/public/app.js": "d3e4a9b6bc94a1fb56b861c8e86c72997a4919e27f60801d5691e79572404153",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-17-completed-results",
-  "change_scope": "progress_completed_results_panel",
-  "backup_source_commit": "e52801614bdcf11e22b1735c86da676cce20e71c",
-  "backup_branch": "backup/before-completed-results-20261217",
+  "ui_revision": "2026-12-17-production-staff",
+  "change_scope": "production_staff_category_grading_and_reports",
+  "backup_source_commit": "3ee62c67b4938b807b5694e5c0088a59668d9ec3",
+  "backup_branch": "backup/before-production-staff-20261217",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
