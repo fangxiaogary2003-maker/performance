@@ -70,3 +70,13 @@ test('导出中的时间戳显示为北京时间',()=>{
  const f=fixture(),out=assessmentSheet(f.s,f.hb,f.a.id),all=JSON.stringify(out.sheets);
  assert(!/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(all),'no raw ISO timestamps');
 });
+
+test('考核表不写跨部门评分人姓名和评分时间，直属上级照常显示',()=>{
+ const f=fixture(),t=f.s.tasks[0],v=values(FORM_TEMPLATE.collaboration,8);
+ t.collaborationEvaluations={r1:{kind:'reviewer',actorId:'hb2',values:v,comment:'配合好',at:'2026-11-20T02:00:00Z'},r2:{kind:'reviewer',actorId:'hrd',values:v,comment:'及时',at:'2026-11-21T02:00:00Z'},m:{kind:'manager',actorId:'manager',values:v,comment:'上级',at:'2026-11-22T02:00:00Z'}};
+ const out=assessmentSheet(f.s,f.hb,f.a.id),all=JSON.stringify(out.sheets),table=out.sheets.find(([n])=>n==='协作五项评价')[1];
+ for(const n of ['其他HRBP','测试HRD'])assert(!all.includes(n),n+' must not appear');
+ assert(!table[0].includes('提交时间'));assert(!all.includes('2026-11-20'));
+ assert.deepEqual(table.slice(1).map(r=>r[2]).sort(),['测试上级','跨部门评分人1','跨部门评分人2']);
+ assert(table.slice(1).some(r=>r.includes('配合好')),'scores and comments stay');
+});
