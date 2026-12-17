@@ -1,7 +1,8 @@
-绩效工作台 v0.26.0 — 飞书自建应用月度绩效系统
+绩效工作台 v0.27.0 — 飞书自建应用月度绩效系统
 交付日期：2026-12-10
 入口：https://129.204.171.195/performance/
 
+v0.27.0 HRBP / 管理员可导出单个员工的绩效考核表（考核内容与打分明细，见 deploy/ASSESSMENT-SHEET-EXPORT.txt）。
 v0.26.0 员工分为正式员工 / 试用期员工；试用期员工按当月总分单独定级（见 deploy/PROBATION-GRADE.txt）。
 v0.25.0 绩效报告分为部门报告、员工报告、均值分析、单项得分四个区域（见 deploy/REPORT-AREAS.txt）。
 v0.24.0 历史绩效导入新增单条在线录入，已导入记录可“修改”（见 deploy/HISTORY-IMPORT.txt）。

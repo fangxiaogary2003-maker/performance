@@ -1,0 +1,48 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+
+import {emptyState,mutate,view} from '../lib/performance.mjs';
+import {FORM_TEMPLATE,formPreview} from '../lib/form-engine.mjs';
+import {assessmentSheet,canExportAssessmentSheet} from '../lib/assessment-sheet.mjs';
+import {sheetsWorkbookBytes} from '../lib/exports.mjs';
+// 单个员工绩效考核表导出：内容、明细与权限。
+const values=(items,value)=>Object.fromEntries(items.map(i=>[i.key,value]));
+function fixture(work=100,quality=63,month='2026-11'){
+ const s=emptyState();s.people=[{id:'employee',name:'试用期测试员工',dept:'测试部门',managerId:'manager',hrbpId:'hb',hrdId:'hrd',roles:[],active:true},{id:'manager',name:'测试上级',roles:['manager'],active:true},{id:'admin',name:'测试管理员',roles:['admin','hrbp'],active:true},{id:'hrd',name:'测试HRD',roles:['hrd'],active:true},{id:'hb',name:'负责HRBP',roles:['hrbp'],active:true},{id:'hb2',name:'其他HRBP',roles:['hrbp'],active:true}];
+ const [employee,manager,admin,hrd]=s.people;
+ mutate(s,admin,'openCycle',{month});const c=s.cycles[0],a=s.assessments[0];a.collaborationMode='task';
+ mutate(s,admin,'saveFormRule',{name:'本地测试规则',approvalReference:'本地测试',weights:{...FORM_TEMPLATE.referenceWeights},collaborationScorer:'reviewers',qualityScorer:'manager_hrbp',crossAggregation:'equal',noCross:'okr_only',bonusEnabled:true,gateEnabled:false,gateOutcome:'needs_improvement',gradeOrder:'total_first',confirmed:true});
+ const rule=s.rules[0];mutate(s,admin,'bindRule',{cycleId:c.id,ruleId:rule.id});mutate(s,admin,'confirmCalendar',{cycleId:c.id});
+ mutate(s,employee,'createTask',{assessmentId:a.id,title:'任务',objective:'O1',description:'说明',standard:'标准',due:month+'-25',weight:100,cross:false});const task=s.tasks[0];
+ mutate(s,manager,'approveGoals',{id:a.id});mutate(s,employee,'confirmGoals',{id:a.id});mutate(s,employee,'submit',{id:task.id,result:'成果',selfTimeliness:8,selfQuality:8});mutate(s,manager,'review',{id:task.id,decision:'accepted',comment:'验收'});mutate(s,manager,'scoreTask',{id:task.id,timeliness:work/10,quality:work/10,comment:'评分'});
+ mutate(s,employee,'saveQualityCases',{id:a.id,cases:values(FORM_TEMPLATE.quality,'事例')});mutate(s,manager,'scoreQuality',{id:a.id,kind:'manager',values:values(FORM_TEMPLATE.quality,quality/10),comment:'评价'});mutate(s,s.people[4],'scoreQuality',{id:a.id,kind:'hrbp',values:values(FORM_TEMPLATE.quality,quality/10),comment:'评价'});
+ return {s,a,c,rule,employee,manager,admin,hb:s.people[4],hb2:s.people[5]};
+}
+
+const row=(sheets,name,key)=>sheets.find(([n])=>n===name)[1].find(r=>r[0]===key)?.[1];
+
+test('HRBP 导出进行中的考核表：概览标注未发布测算，含考核内容与各项打分明细',()=>{
+ const f=fixture(100,63),out=assessmentSheet(f.s,f.hb,f.a.id,new Date('2026-12-17T08:00:00Z'));
+ assert.equal(out.fileName,'2026-11_试用期测试员工_绩效考核表（未发布）.xlsx');
+ const names=out.sheets.map(([n])=>n);assert.deepEqual(names.slice(0,2),['考核表概览','原表OKR明细']);for(const n of ['核心素质六项','加分与审批','计算依据'])assert(names.includes(n),n);
+ assert.match(row(out.sheets,'考核表概览','考核状态'),/进行中/);assert.equal(row(out.sheets,'考核表概览','总分'),88.9);assert.equal(row(out.sheets,'考核表概览','等级'),'不合格');
+ assert.equal(row(out.sheets,'考核表概览','员工类型'),'正式员工');assert.equal(row(out.sheets,'考核表概览','HRBP'),'负责HRBP');assert.equal(row(out.sheets,'考核表概览','导出人'),'负责HRBP');
+ const tasks=out.sheets.find(([n])=>n==='原表OKR明细')[1];assert.equal(tasks[1][1],'任务');assert.equal(tasks[1][6],'成果');assert.equal(tasks[1][12],'评分');
+ const quality=out.sheets.find(([n])=>n==='核心素质六项')[1];assert.deepEqual(quality[1].slice(3),['事例','未采集',6.3,6.3]);
+ assert.equal(f.a.calculationSnapshot,undefined,'exporting must not write into the live form');
+ assert(sheetsWorkbookBytes(out.sheets,true).length>1000);
+});
+
+test('已发布的考核表使用发布时冻结的结果，文件名不带“未发布”',()=>{
+ const f=fixture(100,72);mutate(f.s,f.admin,'publish',{id:f.a.id});const out=assessmentSheet(f.s,f.admin,f.a.id);
+ assert.equal(out.fileName,'2026-11_试用期测试员工_绩效考核表.xlsx');assert.equal(row(out.sheets,'考核表概览','考核状态'),'已发布');
+ assert.equal(row(out.sheets,'考核表概览','总分'),91.6);assert.equal(row(out.sheets,'考核表概览','等级'),'待改进');assert.equal(row(out.sheets,'计算依据','最终得分'),91.6);
+});
+
+test('只有管理员和该员工的HRBP能导出；HRBP 不能导出本人的考核表',()=>{
+ const f=fixture();
+ assert.equal(canExportAssessmentSheet(f.s,f.admin,f.a),true);assert.equal(canExportAssessmentSheet(f.s,f.hb,f.a),true);
+ for(const u of [f.hb2,f.employee,f.manager])assert.throws(()=>assessmentSheet(f.s,u,f.a.id),/仅管理员或该员工的HRBP/);
+ assert.equal(canExportAssessmentSheet(f.s,f.hb,{employeeId:'hb',hrbpId:'hb'}),false);
+ assert.throws(()=>assessmentSheet(f.s,f.admin,'missing'),/仅管理员或该员工的HRBP/);
+});

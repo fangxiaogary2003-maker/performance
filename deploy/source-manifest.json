@@ -1,15 +1,15 @@
 {
-  "application_version": "0.26.0",
+  "application_version": "0.27.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 660,
+  "tests_passed": 663,
   "frontend_sha256": {
-    "selfhost/public/app.css": "160d0888100b5ebb970601937f163c4f2adaf589df24675f0442f6fca013c9c6",
-    "selfhost/public/app.js": "5c6843a962c8c1bfe074b771a0adfa52a018a6af2147264db7e925ed834c3a09",
+    "selfhost/public/app.css": "4ad3166cad264dd454ed27d8b4c7c58e813cd405f033d0b73eba6174e5c0195c",
+    "selfhost/public/app.js": "e538dd8df10bba793c7209896357d1d162a122b66ab3032e1bef07db174fd5e4",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-17-probation-grade",
-  "change_scope": "employment_type_and_probation_grade",
-  "backup_source_commit": "5ca31225017310ff190555377d3b8c1cae6d1cc0",
-  "backup_branch": "backup/before-probation-grade-20261217",
+  "ui_revision": "2026-12-17-assessment-sheet-export",
+  "change_scope": "single_employee_assessment_sheet_export",
+  "backup_source_commit": "b7fe2eb2e1681ca2d712991108941bb81d8df140",
+  "backup_branch": "backup/before-assessment-sheet-20261217",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

@@ -1004,3 +1004,8 @@ details.hint>div .setting-row{padding:12px 0}
 .etype-bar button{display:inline-flex;align-items:center;gap:5px}
 .roster-panel td .etype-switch{display:flex;margin-top:4px;white-space:nowrap}
 .roster-panel td .etype-name b{white-space:nowrap}
+
+/* 导出单个员工绩效考核表 */
+.assessment-context:has(.sheet-export){display:flow-root}.assessment-context .sheet-export{float:right;margin:-4px 0 0 12px}
+.assessment-context .sheet-export button{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px}
+.sheet-export-error{display:block;color:#9b3326;font-size:11px;margin-top:2px}
