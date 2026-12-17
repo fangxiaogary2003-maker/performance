@@ -994,3 +994,13 @@ details.hint>div .setting-row{padding:12px 0}
 .dept-person-name.text-button{padding:0;font-weight:500}
 @media (max-width:900px){.ra-tabs{grid-template-columns:repeat(2,minmax(0,1fr));position:static}.ra-two,.ra-person{grid-template-columns:1fr}.ra-person-list{position:static}.ra-person-scroll{max-height:240px}}
 @media print{.ra-print-title{display:block;margin:8px 0}.ra-person-list{display:none}.ra-person{grid-template-columns:1fr}.ra-rank{max-height:none}}
+
+/* 本期考核名单 · 员工类型 */
+.etype-name{display:inline-flex;align-items:center;gap:6px}
+.etype-name input[type=checkbox]{width:15px;height:15px;margin:0}
+.etype-tag{font-style:normal;font-size:11px;padding:1px 7px;border-radius:999px;background:#fbf0d9;color:#8a5a0b;border:1px solid #f0dcae}
+.etype-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:8px 12px;border:1px dashed #d7e3dc;border-radius:8px;background:#fbfdfc;font-size:13px;color:#38594a}
+.etype-bar>span{margin-right:auto}
+.etype-bar button{display:inline-flex;align-items:center;gap:5px}
+.roster-panel td .etype-switch{display:flex;margin-top:4px;white-space:nowrap}
+.roster-panel td .etype-name b{white-space:nowrap}

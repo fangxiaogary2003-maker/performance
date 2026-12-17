@@ -1,15 +1,15 @@
 {
-  "application_version": "0.25.0",
+  "application_version": "0.26.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 655,
+  "tests_passed": 660,
   "frontend_sha256": {
-    "selfhost/public/app.css": "a172192415ca984164807ebd36841db36cc8aa6a597b85f2b93bc3091905ed97",
-    "selfhost/public/app.js": "6ab4d9e2416166f1c3ed0274ce734b682485072b79b97ebda2cc0c79324e0f5a",
+    "selfhost/public/app.css": "160d0888100b5ebb970601937f163c4f2adaf589df24675f0442f6fca013c9c6",
+    "selfhost/public/app.js": "5c6843a962c8c1bfe074b771a0adfa52a018a6af2147264db7e925ed834c3a09",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-17-report-areas",
-  "change_scope": "performance_report_four_areas",
-  "backup_source_commit": "044ba1b9a429cccc4c485036063e98dcfb7056c1",
-  "backup_branch": "backup/before-report-areas-20261217",
+  "ui_revision": "2026-12-17-probation-grade",
+  "change_scope": "employment_type_and_probation_grade",
+  "backup_source_commit": "5ca31225017310ff190555377d3b8c1cae6d1cc0",
+  "backup_branch": "backup/before-probation-grade-20261217",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
