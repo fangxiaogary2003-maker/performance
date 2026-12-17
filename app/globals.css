@@ -1043,3 +1043,10 @@ details.hint>div .setting-row{padding:12px 0}
 /* 人员与组织关系：员工类别批量设置 */
 .people-category-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border:1px solid #e3ebe6;border-radius:10px;background:#fbfdfc}
 .people-category-bar span{color:#38594a;font-size:13px;margin-right:auto}
+/* 人员管理右上角：员工类型如何设置 */
+.etype-help{position:relative}
+.etype-help summary{list-style:none;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid #dfe8e3;border-radius:8px;background:#fff;color:#1d6b5c;cursor:pointer;font-size:13px;white-space:nowrap}
+.etype-help summary::-webkit-details-marker{display:none}
+.etype-help[open] summary{background:#eef6f2}
+.etype-help-body{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(440px,86vw);padding:14px 16px;background:#fff;border:1px solid #dfe8e3;border-radius:10px;box-shadow:0 10px 28px rgba(20,50,35,.14);font-size:13px;line-height:1.65;color:#2d4a3c}
+.etype-help-body p{margin:0 0 8px}.etype-help-body ul{margin:0 0 8px;padding-left:18px}.etype-help-body li{margin-bottom:4px}

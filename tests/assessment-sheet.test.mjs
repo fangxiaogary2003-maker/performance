@@ -50,7 +50,7 @@ test('只有管理员和该员工的HRBP能导出；HRBP 不能导出本人的�
 
 test('导出文件只有一张工作表：标题、各部分依次排列，项目—内容与明细表都在同一页',()=>{
  const f=fixture(100,63),out=assessmentSheet(f.s,f.hb,f.a.id,new Date('2026-12-17T08:00:00Z'));
- assert.equal(out.title,'试用期测试员工 · 2026年11月 绩效考核表');assert.match(out.note,/测试部门 · 职员 · 正式员工 · 进行中/);
+ assert.equal(out.title,'试用期测试员工 · 2026年11月 绩效考核表');assert.match(out.note,/测试部门 · 正式员工 · 进行中/);
  const bytes=singleSheetWorkbookBytes({title:out.title,note:out.note,sections:out.sheets}),text=new TextDecoder().decode(bytes);
  assert.equal((text.match(/<sheet name=/g)||[]).length,1);assert(!text.includes('xl/worksheets/sheet2.xml'));
  const {rows,merges,cols}=singleSheetLayout({title:out.title,note:out.note,sections:out.sheets}),all=rows.join('');

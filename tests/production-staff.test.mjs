@@ -75,3 +75,12 @@ test('人员与组织关系：编辑人员时可设员工类别，CSV 导入名�
  mutate(f.s,f.admin,'importPeople',{people});const after=f.s.people.find(x=>x.id==='employee');
  assert.equal(after.staffCategory,'production');assert.equal(after.employmentType,'probation');
 });
+
+test('编辑人员时只选一个员工类型：正式员工 / 试用期员工 / 产线员工',()=>{
+ const f=fixture(100,70),p=f.s.people[0],save=type=>mutate(f.s,f.admin,'savePerson',{personId:'employee',name:p.name,dept:p.dept,managerId:'manager',hrbpId:'hb',hrdId:'hrd',roles:[],active:true,personType:type});
+ save('probation');assert.equal(p.employmentType,'probation');assert.equal(p.staffCategory||'staff','staff');assert.equal(formPreview(f.s,f.a,f.rule).grade,'达到转正分数线');
+ save('production');assert.equal(p.staffCategory,'production');assert.equal(p.employmentType,'regular');assert.equal(formPreview(f.s,f.a,f.rule).grade,'合格');
+ save('regular');assert.equal(p.staffCategory,'staff');assert.equal(p.employmentType,'regular');assert.equal(formPreview(f.s,f.a,f.rule).grade,'待改进');
+ assert.throws(()=>save('x'),/员工类型/);
+ assert.match(assessmentSheet(f.s,f.admin,f.a.id).note,/ · 正式员工 · /);save('production');assert.match(assessmentSheet(f.s,f.admin,f.a.id).note,/ · 产线员工 · /);
+});
