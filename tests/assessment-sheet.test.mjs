@@ -5,6 +5,7 @@ import {emptyState,mutate,view} from '../lib/performance.mjs';
 import {FORM_TEMPLATE,formPreview} from '../lib/form-engine.mjs';
 import {assessmentSheet,canExportAssessmentSheet} from '../lib/assessment-sheet.mjs';
 import {sheetsWorkbookBytes} from '../lib/exports.mjs';
+import {singleSheetWorkbookBytes,singleSheetLayout} from '../lib/single-sheet-xlsx.mjs';
 // 单个员工绩效考核表导出：内容、明细与权限。
 const values=(items,value)=>Object.fromEntries(items.map(i=>[i.key,value]));
 function fixture(work=100,quality=63,month='2026-11'){
@@ -45,4 +46,27 @@ test('只有管理员和该员工的HRBP能导出；HRBP 不能导出本人的�
  for(const u of [f.hb2,f.employee,f.manager])assert.throws(()=>assessmentSheet(f.s,u,f.a.id),/仅管理员或该员工的HRBP/);
  assert.equal(canExportAssessmentSheet(f.s,f.hb,{employeeId:'hb',hrbpId:'hb'}),false);
  assert.throws(()=>assessmentSheet(f.s,f.admin,'missing'),/仅管理员或该员工的HRBP/);
+});
+
+test('导出文件只有一张工作表：标题、各部分依次排列，项目—内容与明细表都在同一页',()=>{
+ const f=fixture(100,63),out=assessmentSheet(f.s,f.hb,f.a.id,new Date('2026-12-17T08:00:00Z'));
+ assert.equal(out.title,'试用期测试员工 · 2026年11月 绩效考核表');assert.match(out.note,/测试部门 · 正式员工 · 进行中/);
+ const bytes=singleSheetWorkbookBytes({title:out.title,note:out.note,sections:out.sheets}),text=new TextDecoder().decode(bytes);
+ assert.equal((text.match(/<sheet name=/g)||[]).length,1);assert(!text.includes('xl/worksheets/sheet2.xml'));
+ const {rows,merges,cols}=singleSheetLayout({title:out.title,note:out.note,sections:out.sheets}),all=rows.join('');
+ for(const name of ['考核表概览','原表OKR明细','核心素质六项','加分与审批','计算依据'])assert(all.includes('>'+name+'<'),name);
+ for(const v of ['试用期测试员工 · 2026年11月 绩效考核表','核心素质 63','整体目标导向','成果'])assert(all.includes(v)||all.includes(v.replace(/&/g,'&amp;')),v);
+ // every merge is a valid range within the 12 printable columns, and no cell is merged twice
+ const seen=new Set();for(const m of merges){const [a,b]=m.split(':'),[ca,ra]=[a.charCodeAt(0)-65,+a.slice(1)],[cb,rb]=[b.charCodeAt(0)-65,+b.slice(1)];assert(ra===rb&&ca<cb&&cb<cols,m);for(let c=ca;c<=cb;c++){const k=c+':'+ra;assert(!seen.has(k),'overlap '+m);seen.add(k);}}
+ assert(bytes.length>3000);
+});
+
+test('单页布局不截断宽表：OKR 明细 15 列全部保留（含评分人、备注）',()=>{
+ const f=fixture(),out=assessmentSheet(f.s,f.hb,f.a.id),{rows,cols}=singleSheetLayout({title:out.title,sections:out.sheets});
+ assert.equal(cols,15);const all=rows.join('');for(const h of ['上级评分依据','评分人','备注'])assert(all.includes('>'+h+'<'),h);
+});
+
+test('导出中的时间戳显示为北京时间',()=>{
+ const f=fixture(),out=assessmentSheet(f.s,f.hb,f.a.id),all=JSON.stringify(out.sheets);
+ assert(!/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(all),'no raw ISO timestamps');
 });
