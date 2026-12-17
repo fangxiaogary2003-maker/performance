@@ -1,7 +1,8 @@
-绩效工作台 v0.29.2 — 飞书自建应用月度绩效系统
+绩效工作台 v0.29.3 — 飞书自建应用月度绩效系统
 交付日期：2026-12-10
 入口：https://129.204.171.195/performance/
 
+v0.29.3 考核表去掉概览与计算依据的重复内容，工作任务得分单独列出（见 deploy/ASSESSMENT-SHEET-EXPORT.txt）。
 v0.29.2 员工类别（职员 / 产线员工）改在“人员与组织关系”中设置；CSV 导入保留员工类型和类别（见 deploy/PRODUCTION-STAFF.txt）。
 v0.29.1 考核表：各项10分制、总分写计算公式、等级依据写“分数，等级”、计算依据简化（见 deploy/ASSESSMENT-SHEET-EXPORT.txt）。
 v0.29.0 区分产线员工：产线定级标准，绩效报告职员与产线分开（见 deploy/PRODUCTION-STAFF.txt）。

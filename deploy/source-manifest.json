@@ -1,15 +1,15 @@
 {
-  "application_version": "0.29.2",
+  "application_version": "0.29.3",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
   "tests_passed": 675,
   "frontend_sha256": {
     "selfhost/public/app.css": "6d46bbff021ee24a5f41777ccc1184ce09a567c6b211ba0bf70f1b4efdbd889f",
-    "selfhost/public/app.js": "7d6acd728907edd855a9bbb6017845859fecd266ff1e380c3662013f84a8de03",
+    "selfhost/public/app.js": "6e30ff5f6e484e8302e2724c229a29889341add8d2eb76b3497836464202c866",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-17-category-in-people",
-  "change_scope": "staff_category_in_people_panel",
-  "backup_source_commit": "0cd54327dabbe60739b4d88e1f159b4d261a02ee",
-  "backup_branch": "backup/before-category-in-people-20261217",
+  "ui_revision": "2026-12-17-sheet-task-score",
+  "change_scope": "assessment_sheet_dedupe_and_task_score",
+  "backup_source_commit": "f1e5eaf545764f23f9c3fdb3bbd32ce1a88861e6",
+  "backup_branch": "backup/before-sheet-task-score-20261217",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
