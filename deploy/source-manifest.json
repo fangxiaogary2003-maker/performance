@@ -1,15 +1,15 @@
 {
-  "application_version": "0.30.2",
+  "application_version": "0.31.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 682,
+  "tests_passed": 684,
   "frontend_sha256": {
     "selfhost/public/app.css": "48e4ebbee4e8ef4cb70ee26e29469589bffb6eab7224ae946ed809d5850a376c",
-    "selfhost/public/app.js": "fb68f702e383e0953b080e3bf4015674551ce379ba20c7310b7e59706b0d62f6",
+    "selfhost/public/app.js": "e99683b6e15b5583c4577fede14bc42cde6ad20cdaed761ad791a7c2eec004b0",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-17-probation-bands",
-  "change_scope": "probation_band_text_before_grading",
-  "backup_source_commit": "944f0257b78b7b2bf36d1a9a5a042904151a6c1f",
-  "backup_branch": "backup/before-probation-bands-20261217",
+  "ui_revision": "2026-12-17-type-regrade",
+  "change_scope": "regrade_published_current_month_on_type_change",
+  "backup_source_commit": "535bfd059fd562119f91c221eeaa166619cc590a",
+  "backup_branch": "backup/before-type-regrade-20261217",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

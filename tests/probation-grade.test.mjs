@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {assessmentMonthNow} from '../lib/assessment-period.mjs';
 import {evaluateProbationGrade,evaluateGrade} from '../lib/grade-policy.mjs';
 import {emptyState,mutate,view} from '../lib/performance.mjs';
 import {FORM_TEMPLATE,formPreview} from '../lib/form-engine.mjs';
@@ -28,13 +29,15 @@ test('连续两个月“基本符合需改进”时在等级说明中提示HRBP�
  assert.doesNotMatch(evaluateProbationGrade({total:78,previousTotal:82}).gradeReason,/连续两个月/);assert.doesNotMatch(evaluateProbationGrade({total:85,previousTotal:77}).gradeReason,/连续两个月/);
 });
 
-test('同一份考核：正式员工执行双门槛，设为试用期后按总分定级；发布后冻结，再改员工类型不影响已发布结果',()=>{
- const f=fixture(100,63);let p=formPreview(f.s,f.a,f.rule);
+test('同一份考核：正式员工执行双门槛，设为试用期后按总分定级；发布后在正在考核的月份内改回正式员工，已发布结果按正式员工重新定级（总分不变）',()=>{
+ const f=fixture(100,63,assessmentMonthNow());let p=formPreview(f.s,f.a,f.rule);
  assert.equal(p.finalScore,88.9);assert.equal(p.grade,'不合格','regular keeps the dual threshold');assert.equal(p.employmentType,'regular');
  mutate(f.s,f.hb,'setEmploymentType',{personIds:['employee'],type:'probation'});assert.equal(employmentType(f.s.people[0]),'probation');
  p=formPreview(f.s,f.a,f.rule);assert.equal(p.grade,'达到转正分数线');assert.equal(p.employmentType,'probation');assert.match(p.gradeReason,/试用期员工/);
  mutate(f.s,f.admin,'publish',{id:f.a.id});assert.equal(f.a.grade,'达到转正分数线');assert.equal(f.a.calculationSnapshot.employmentType,'probation');
- mutate(f.s,f.admin,'setEmploymentType',{personIds:['employee'],type:'regular'});assert.equal(f.a.grade,'达到转正分数线');assert.equal(view(f.s,f.admin,false).assessments[0].grade,'达到转正分数线');
+ mutate(f.s,f.admin,'setEmploymentType',{personIds:['employee'],type:'regular'});assert.equal(f.a.finalScore,88.9);assert.equal(f.a.grade,'不合格');assert.equal(view(f.s,f.admin,false).assessments[0].grade,'不合格');
+ assert.equal(f.a.typeRegrade.fromGrade,'达到转正分数线');assert.equal(f.a.typeRegrade.toType,'正式员工');
+ f.a.status='archived';mutate(f.s,f.admin,'setEmploymentType',{personIds:['employee'],type:'probation'});assert.equal(f.a.grade,'不合格','已归档的结果不再变');
 });
 
 test('试用期 72 分模块不触发双门槛；总分低于75 评定为试用期不合格',()=>{

@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {assessmentMonthNow} from '../lib/assessment-period.mjs';
 
 import {emptyState,mutate,view} from '../lib/performance.mjs';
 import {FORM_TEMPLATE,formPreview} from '../lib/form-engine.mjs';
@@ -53,14 +54,14 @@ test('员工类别只能由管理员或该员工的HRBP设置，改回职员后�
  mutate(f.s,f.hb,'setStaffCategory',{personIds:['employee'],category:'staff'});assert.equal(formPreview(f.s,f.a,f.rule).grade,'待改进');
 });
 
-test('绩效报告：产线员工按发布时类别归入产线报告，不进入职员报告和高绩效名单',()=>{
- const f=fixture(100,100);mutate(f.s,f.admin,'setStaffCategory',{personIds:['employee'],category:'production'});mutate(f.s,f.admin,'publish',{id:f.a.id});
+test('绩效报告：产线员工归入产线报告，不进入职员报告和高绩效名单；正在考核月份内改回职员则随之重新归类',()=>{
+ const f=fixture(100,100,assessmentMonthNow());mutate(f.s,f.admin,'setStaffCategory',{personIds:['employee'],category:'production'});mutate(f.s,f.admin,'publish',{id:f.a.id});
  assert.equal(f.a.calculationSnapshot.staffCategory,'production');assert.equal(f.a.grade,'优秀');
  const rep=performanceReports(f.s,f.admin),rec=rep.cycles[0].records[0];assert.equal(rec.category,'production');
  assert.equal(buildReport(reportFor(rep,'staff')).top.length,0);assert.equal(buildReport(reportFor(rep,'staff')).records.length,0);
  assert.deepEqual(buildReport(reportFor(rep,'production')).top.map(x=>x.name),['试用期测试员工']);
- // 发布后改回职员：已发布结果仍按发布时的产线类别统计。
- mutate(f.s,f.admin,'setStaffCategory',{personIds:['employee'],category:'staff'});assert.equal(performanceReports(f.s,f.admin).cycles[0].records[0].category,'production');
+ // 发布后（正在考核的月份、未归档）改回职员：按职员重新定级并归入职员报告。
+ mutate(f.s,f.admin,'setStaffCategory',{personIds:['employee'],category:'staff'});assert.equal(performanceReports(f.s,f.admin).cycles[0].records[0].category,'staff');assert.equal(f.a.calculationSnapshot.staffCategory,'staff');
  assert.equal(buildReport(reportFor(rep,'production'),{attentionBelow:101}).attention.length,1);
 });
 
@@ -105,4 +106,29 @@ test('试用期员工：评分未齐、尚未定级时，考核表分档标准�
  const f=fixture(100,70);f.s.people[0].employmentType='probation';delete f.a.qualityEvaluations?.hrbp;
  const rows=assessmentSheet(f.s,f.admin,f.a.id).sheets.find(([n])=>n==='计算依据')[1];
  assert.match(rows.find(r=>r[0]==='分档标准')[2],/^试用期员工只看总分/);
+});
+
+test('员工类型调整后：正在考核月份已发布、未归档的结果按新类型重新定级（总分不变）；可改回；归档与更早月份不变',()=>{
+ const f=fixture(100,72,assessmentMonthNow()),p=f.s.people[0];mutate(f.s,f.admin,'publish',{id:f.a.id});
+ const total=f.a.finalScore,staffGrade=f.a.grade;
+ // 模拟试用期功能上线前发布的结果：快照里没有员工类型和正式员工口径等级。
+ for(const k of ['employmentType','staffCategory','baseGrade','baseGradeReason','baseGateStatus'])delete f.a.calculationSnapshot[k];
+ const save=type=>mutate(f.s,f.admin,'savePerson',{personId:'employee',name:p.name,dept:p.dept,managerId:'manager',hrbpId:'hb',hrdId:'hrd',roles:[],active:true,personType:type});
+ // 人员类型已是试用期（之前已改过），再保存一次也会补做重新定级。
+ p.employmentType='probation';save('probation');
+ assert.equal(f.a.finalScore,total);assert.equal(f.a.grade,'达到转正分数线');assert.equal(f.a.calculationSnapshot.employmentType,'probation');
+ assert.equal(f.a.typeRegrade.fromGrade,staffGrade);assert.equal(f.a.typeRegrade.toType,'试用期员工');
+ const sheet=assessmentSheet(f.s,f.admin,f.a.id).sheets;
+ assert.equal(row(sheet,'考核表概览','员工类型'),'试用期员工');assert.equal(row(sheet,'考核表概览','等级'),'达到转正分数线');
+ assert.match(row(sheet,'考核表概览','说明'),/因员工类型由正式员工调整为试用期员工，按新类型重新定级/);
+ assert.match(sheet.find(([n])=>n==='计算依据')[1].find(r=>r[0]==='分档标准')[2],/^试用期员工只看总分/);
+ save('probation');assert.equal(f.a.typeRegrades.length,1,'类型未变不重复定级');
+ save('regular');assert.equal(f.a.grade,staffGrade);assert.equal(f.a.calculationSnapshot.employmentType,'regular');
+ f.a.status='archived';save('production');assert.equal(f.a.grade,staffGrade,'已归档不变');
+});
+
+test('更早月份（不是正在考核的月份）已发布的结果，改员工类型后不变',()=>{
+ const f=fixture(100,72,'2025-06'),p=f.s.people[0];mutate(f.s,f.admin,'publish',{id:f.a.id});const g=f.a.grade;
+ mutate(f.s,f.admin,'savePerson',{personId:'employee',name:p.name,dept:p.dept,managerId:'manager',hrbpId:'hb',hrdId:'hrd',roles:[],active:true,personType:'probation'});
+ assert.equal(f.a.grade,g);assert.equal(f.a.typeRegrade,undefined);
 });
