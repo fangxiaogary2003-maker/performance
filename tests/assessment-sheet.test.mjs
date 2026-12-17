@@ -43,7 +43,8 @@ test('已发布的考核表使用发布时冻结的结果，文件名不带“�
 test('只有管理员和该员工的HRBP能导出；HRBP 不能导出本人的考核表',()=>{
  const f=fixture();
  assert.equal(canExportAssessmentSheet(f.s,f.admin,f.a),true);assert.equal(canExportAssessmentSheet(f.s,f.hb,f.a),true);
- for(const u of [f.hb2,f.employee,f.manager])assert.throws(()=>assessmentSheet(f.s,u,f.a.id),/仅管理员或该员工的HRBP/);
+ for(const u of [f.hb2,f.manager])assert.throws(()=>assessmentSheet(f.s,u,f.a.id),/仅管理员或该员工的HRBP/);
+ assert.throws(()=>assessmentSheet(f.s,f.employee,f.a.id),/考核结果发布后才能查看本人考核表/);
  assert.equal(canExportAssessmentSheet(f.s,f.hb,{employeeId:'hb',hrbpId:'hb'}),false);
  assert.throws(()=>assessmentSheet(f.s,f.admin,'missing'),/仅管理员或该员工的HRBP/);
 });
@@ -93,4 +94,30 @@ test('考核表：各项为10分制，总分写出百分制换算公式，等级
  const prod=assessmentSheet(g.s,g.admin,g.a.id);assert.equal(row(prod.sheets,'考核表概览','等级判定依据'),'97分，良好');assert.match(prod.sheets.find(([n])=>n==='计算依据')[1].find(r=>r[0]==='分档标准')[2],/产线员工/);
  const task=out.sheets.find(([n])=>n==='工作任务得分');assert.equal(task[2],'说明：评分来源于部门负责人根据您本考核周期的实际工作任务结果评分。');assert.equal(task[1][1][2],10);
  const names=out.sheets.map(([n])=>n);assert(names.indexOf('工作任务得分')<names.indexOf('协作五项评价'),'listed next to the collaboration scores');
+});
+
+test('员工本人：结果发布后可查看、下载自己的考核表；他人不能看；上级评分人保留姓名',()=>{
+ const f=fixture(100,72);assert.throws(()=>assessmentSheet(f.s,f.employee,f.a.id),/发布后才能查看/);
+ mutate(f.s,f.admin,'publish',{id:f.a.id});const out=assessmentSheet(f.s,f.employee,f.a.id);
+ assert.equal(row(out.sheets,'考核表概览','总分（百分制）'),91.6);assert.equal(row(out.sheets,'考核表概览','导出人'),'试用期测试员工');
+ assert.equal(out.sheets.find(([n])=>n==='原表OKR明细')[1][1][13],'测试上级');
+ for(const u of [f.manager,f.hb2])assert.throws(()=>assessmentSheet(f.s,u,f.a.id),/仅管理员或该员工的HRBP/);
+ const r=view(f.s,f.employee).results.find(x=>x.id===f.a.id);assert.equal(r.sheet,true);
+ f.a.status='archived';assert.ok(assessmentSheet(f.s,f.employee,f.a.id));
+});
+test('原表OKR明细里非上级、非HRBP的评分人也匿名',()=>{
+ const f=fixture(100,72);mutate(f.s,f.admin,'publish',{id:f.a.id});
+ const tk=f.s.tasks[0];assert.equal(tk.managerEvaluation.actorId,'manager');tk.managerEvaluation.actorId='hrd';
+ const okr=assessmentSheet(f.s,f.employee,f.a.id).sheets.find(([n])=>n==='原表OKR明细')[1];
+ assert.ok(!JSON.stringify(okr).includes('测试HRD'),'cross scorer leaked');assert.equal(okr[1][13],'跨部门评分人1');
+});
+test('发布结果邮件与飞书卡片的链接直接打开本人考核表',async()=>{
+ const {resultMailContent}=await import('../lib/result-publishing.mjs');const f=fixture(100,72);mutate(f.s,f.admin,'publish',{id:f.a.id});
+ const m=resultMailContent(f.s,f.a,{base:'https://example.test/performance',publisher:'管理员'});
+ assert.match(m.text,new RegExp('查看本月绩效考核表：https://example.test/performance/\\?page=mine.*sheet='+f.a.id));assert.match(m.html,/查看本月绩效考核表/);
+});
+test('飞书“结果已发布”卡片按钮直接打开本人考核表',async()=>{
+ const {appMessageCard}=await import('../lib/app-events.mjs');const f=fixture(100,72);mutate(f.s,f.admin,'publish',{id:f.a.id});
+ const card=appMessageCard(f.s,{kind:'result_published',assessmentId:f.a.id,recipientId:'employee'},'https://example.test/performance');
+ const btn=card.elements[1].actions[0];assert.equal(btn.text.content,'查看我的考核表');assert.match(btn.url,new RegExp('page=mine.*sheet='+f.a.id));
 });

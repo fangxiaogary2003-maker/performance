@@ -1,15 +1,15 @@
 {
-  "application_version": "0.29.5",
+  "application_version": "0.30.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 676,
+  "tests_passed": 681,
   "frontend_sha256": {
-    "selfhost/public/app.css": "8ddf61ee3fc1b650a150ee8f3d345db36928d0e1ec229594f79282038b2240b9",
-    "selfhost/public/app.js": "f7c120df5fe5a2e60977177ab0378943b274728b2d6ebe1f14cd9d7164663e28",
+    "selfhost/public/app.css": "48e4ebbee4e8ef4cb70ee26e29469589bffb6eab7224ae946ed809d5850a376c",
+    "selfhost/public/app.js": "01e974ac1ec00ad49b78deb44796cba2e0d2a1b2d6e5e3d4ac1b4b86bee5d0a1",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-17-type-help-beside-title",
-  "change_scope": "people_page_type_help_position",
-  "backup_source_commit": "03333e33895e5bf6f1c210e82b1a8e4f6b27a7a5",
-  "backup_branch": "backup/before-type-help-position-20261217",
+  "ui_revision": "2026-12-17-employee-sheet-link",
+  "change_scope": "employee_own_sheet_view_and_save_person_retry",
+  "backup_source_commit": "6edfd77fdedbb96bdd34a30e15c8dc8009f3276a",
+  "backup_branch": "backup/before-employee-sheet-link-20261217",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

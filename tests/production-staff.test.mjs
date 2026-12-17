@@ -84,3 +84,14 @@ test('编辑人员时只选一个员工类型：正式员工 / 试用期员工 /
  assert.throws(()=>save('x'),/员工类型/);
  assert.match(assessmentSheet(f.s,f.admin,f.a.id).note,/ · 正式员工 · /);save('production');assert.match(assessmentSheet(f.s,f.admin,f.a.id).note,/ · 产线员工 · /);
 });
+
+test('保存人员配置：打开弹窗后无人改动才保存；改成试用期后，未发布的本月考核表立即按试用期显示',async()=>{
+ const {personFingerprint}=await import('../lib/person-fingerprint.mjs');const {retryable}=await import('../lib/page-revision.mjs');
+ const f=fixture(100,70),p=f.s.people[0],body=(type,expected)=>({personId:'employee',name:p.name,dept:p.dept,managerId:'manager',hrbpId:'hb',hrdId:'hrd',roles:[],active:true,personType:type,expected});
+ const opened=personFingerprint(p);
+ mutate(f.s,f.admin,'savePerson',body('probation',opened));assert.equal(p.employmentType,'probation');
+ assert.equal(row(assessmentSheet(f.s,f.admin,f.a.id).sheets,'考核表概览','员工类型'),'试用期员工');
+ assert.throws(()=>mutate(f.s,f.admin,'savePerson',body('regular',opened)),/刚被其他人修改/);assert.equal(p.employmentType,'probation');
+ mutate(f.s,f.admin,'savePerson',body('regular',personFingerprint(p)));assert.equal(p.employmentType,'regular');
+ assert.equal(retryable('/performance/api/savePerson'),true);
+});

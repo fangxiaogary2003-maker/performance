@@ -4,6 +4,7 @@ import {reviewerLabel} from '../lib/reviewer-privacy.mjs';
 import {DepartmentGroups} from './department-groups';
 import {Plus,Check,Users,AlertCircle,Download} from 'lucide-react';
 import {personType} from '../lib/employment-type.mjs';
+import {personFingerprint} from '../lib/person-fingerprint.mjs';
 import {appPath,workspaceHeaders} from '../lib/app-path.mjs';
 import {DirectorySync} from './directory-sync';
 import {managerQualityPending,managerQualityReady,qualityEvaluationComplete} from '../lib/quality-review.mjs';
@@ -53,7 +54,7 @@ export function PeoplePanel({data,cycleId,onAction,onRefresh,busy}:Any){
  const [selected,S]=useState<Any>(null),[f,F]=useState<Any>({}),[pending,PN]=useState<Any[]>([]),[requestsError,RE]=useState(''),[binding,BD]=useState<Any>({}),[csv,CSV]=useState('');
  const load=()=>fetch(appPath('/api/access-requests'),{headers:workspaceHeaders(data.user.id)}).then(async r=>{const x=await r.json();if(!r.ok)throw Error(x.error);PN(x.requests);RE('');}).catch(e=>RE(e.message));
  useEffect(()=>{load();},[data.revision]);
- const edit=(p:Any)=>{S(p.id);F({...p,position:p.position||'',hrdId:p.hrdId||'',personType:personType(p)});};
+ const edit=(p:Any)=>{S(p.id);F({...p,position:p.position||'',hrdId:p.hrdId||'',personType:personType(p),expected:personFingerprint(p)});};
  const change=(key:string,v:Any)=>F((x:Any)=>({...x,[key]:v}));
  const personSelect=(key:string,label:string,role?:string)=><label className="field">{label}<select value={f[key]||''} onChange={e=>change(key,e.target.value)}><option value="">未指定</option>{data.people.filter((p:Any)=>p.active&&(!role||p.roles.includes(role))&&(key!=='managerId'||p.id!==f.personId)).map((p:Any)=><option key={p.id} value={p.id}>{p.name} · {p.dept}</option>)}</select></label>;
  const importCsv=()=>{try{const lines=csv.trim().split(/\r?\n/).map(line=>line.split(','));const head=lines.shift()||[];const rows=lines.map(v=>Object.fromEntries(head.map((h,i)=>[h.trim(),(v[i]||'').trim()])));const people=rows.map((r:Any)=>({...r,roles:r.roles?r.roles.split('|'):[],active:r.active!=='false'}));onAction('importPeople',{people},false);}catch{RE('CSV格式无效，请使用模板字段。');}};
