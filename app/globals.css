@@ -1040,3 +1040,6 @@ details.hint>div .setting-row{padding:12px 0}
 .report-population button.is-on{background:#1d6b5c;color:#fff}
 .report-population button.is-on small{color:#d4ebe3}
 .etype-tag.is-production{background:#e8f0fb;color:#2f5f8f;border-color:#c9daf1}
+/* 人员与组织关系：员工类别批量设置 */
+.people-category-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border:1px solid #e3ebe6;border-radius:10px;background:#fbfdfc}
+.people-category-bar span{color:#38594a;font-size:13px;margin-right:auto}

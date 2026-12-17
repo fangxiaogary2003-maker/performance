@@ -63,3 +63,15 @@ test('绩效报告：产线员工按发布时类别归入产线报告，不进�
  mutate(f.s,f.admin,'setStaffCategory',{personIds:['employee'],category:'staff'});assert.equal(performanceReports(f.s,f.admin).cycles[0].records[0].category,'production');
  assert.equal(buildReport(reportFor(rep,'production'),{attentionBelow:101}).attention.length,1);
 });
+
+test('人员与组织关系：编辑人员时可设员工类别，CSV 导入名单不会清掉员工类型和类别',()=>{
+ const f=fixture(100,70),p=f.s.people[0];
+ mutate(f.s,f.admin,'savePerson',{personId:'employee',name:p.name,dept:p.dept,managerId:'manager',hrbpId:'hb',hrdId:'hrd',roles:[],active:true,staffCategory:'production'});
+ assert.equal(p.staffCategory,'production');assert.equal(formPreview(f.s,f.a,f.rule).grade,'合格');
+ assert.throws(()=>mutate(f.s,f.admin,'savePerson',{personId:'employee',name:p.name,dept:p.dept,roles:[],active:true,staffCategory:'x'}),/类别/);
+ mutate(f.s,f.admin,'savePerson',{personId:'employee',name:p.name,dept:p.dept,managerId:'manager',hrbpId:'hb',hrdId:'hrd',roles:[],active:true});assert.equal(p.staffCategory,'production','omitted category keeps the current one');
+ mutate(f.s,f.admin,'setEmploymentType',{personIds:['employee'],type:'probation'});
+ const people=f.s.people.map(x=>({id:x.id,name:x.name,dept:x.dept||'测试部门',managerId:x.managerId,hrbpId:x.hrbpId,hrdId:x.hrdId,roles:x.roles,active:x.active}));
+ mutate(f.s,f.admin,'importPeople',{people});const after=f.s.people.find(x=>x.id==='employee');
+ assert.equal(after.staffCategory,'production');assert.equal(after.employmentType,'probation');
+});
