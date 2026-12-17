@@ -1,10 +1,12 @@
 'use client';
 import React,{useMemo,useState} from 'react';
 import {ResponsiveContainer,LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip,Legend} from 'recharts';
-import {Printer,ChevronRight,ChevronDown,RotateCcw} from 'lucide-react';
+import {Printer,ChevronRight,ChevronDown,RotateCcw,Building2,UserRound,Activity,ListOrdered} from 'lucide-react';
+import {EmployeeArea,AverageArea,ItemArea,Bars} from './report-areas';
 import {buildReport,departmentOptions,deptKey,REPORT_ITEMS,DEPT_LEVELS} from '../lib/performance-report.mjs';
 // Performance report with a chosen scope: department level, employees, month range and assessment items.
-// Layout: filters · key figures · score bands / grades / highlights in two lines · department table · trend (2+ months) · collapsible details and notes.
+// Layout: shared filters · key figures · four areas (tabs): 部门报告 · 员工报告 · 均值分析 · 单项得分 · notes.
+const AREAS:any[]=[['dept','部门报告','部门对比、分数段与名单',Building2],['person','员工报告','个人得分、排名与趋势',UserRound],['avg','均值分析','月度均值、部门×月份',Activity],['item','单项得分','分布、部门均值与排名',ListOrdered]];
 const COLORS:any={total:'#1f6f50',work:'#2f6fb5',quality:'#c27c1a',collaboration:'#8a4fb3',prev:'#b9c7bf'};
 const monthLabel=(m:string)=>m?`${m.slice(0,4)}年${Number(m.slice(5))}月`:'—';
 const rangeLabel=(ms:string[])=>!ms.length?'—':ms.length===1?monthLabel(ms[0]):monthLabel(ms[0])+' — '+monthLabel(ms.at(-1)!);
@@ -17,13 +19,16 @@ const STATUS:any={active:'进行中',published:'已发布',archived:'已归档',
 export function PerformanceReport({data}:any){
  const rep=data.reports,cycles:any[]=rep?.cycles||[];
  const latest=[...cycles].reverse().find(c=>c.records.some((r:any)=>r.status!=='active'))||cycles.at(-1);
- const [from,Fr]=useState<string>(latest?.month||''),[to,To]=useState<string>(latest?.month||''),[level,Lv]=useState(0),[dept,D]=useState(''),[employees,E]=useState<string[]>([]),[items,I]=useState<string[]>(REPORT_ITEMS.map(([k])=>k)),[who,W]=useState('');
+ const [from,Fr]=useState<string>(latest?.month||''),[to,To]=useState<string>(latest?.month||''),[level,Lv]=useState(0),[dept,D]=useState(''),[employees,E]=useState<string[]>([]),[items,I]=useState<string[]>(REPORT_ITEMS.map(([k])=>k)),[who,W]=useState(''),[area,A]=useState('dept'),[person,Pp]=useState('');
  const months=cycles.map(c=>c.month),lo=from&&to&&from>to?to:from,hi=from&&to&&from>to?from:to;
  const inRange=useMemo(()=>cycles.filter(c=>(!lo||c.month>=lo)&&(!hi||c.month<=hi)).flatMap(c=>c.records),[cycles,lo,hi]);
  const deptOptions=useMemo(()=>departmentOptions(inRange,level),[inRange,level]),activeDept=level>0&&deptOptions.includes(dept)?dept:'';
  const people=useMemo(()=>{const m=new Map<string,any>();for(const r of inRange)if(level<=0||!activeDept||deptKey(r.path,level)===activeDept)m.set(r.employeeId,{id:r.employeeId,name:r.name,dept:r.path.join(' > ')});return [...m.values()].sort((a,b)=>a.dept.localeCompare(b.dept,'zh-CN')||a.name.localeCompare(b.name,'zh-CN'));},[inRange,level,activeDept]);
  const chosen=employees.filter(id=>people.some(p=>p.id===id));
  const r=useMemo(()=>buildReport(rep,{from:lo,to:hi,level,dept:activeDept,employees:chosen}),[rep,lo,hi,level,activeDept,chosen.join(',')]);
+ // Employee area compares with the whole visible population, not only the filtered people.
+ const allRecords=useMemo(()=>buildReport(rep,{from:lo,to:hi}).records,[rep,lo,hi]);
+ const pick=(id:string)=>{Pp(id);A('person');document.querySelector('.ra-tabs')?.scrollIntoView({behavior:'smooth',block:'start'});};
  if(!rep)return null;
  if(!cycles.length)return <section className="panel"><div className="empty"><b>还没有考核周期。</b></div></section>;
  const shown=REPORT_ITEMS.filter(([k])=>items.includes(k)),showTotal=items.includes('total'),single=r.months.length===1;
@@ -48,21 +53,28 @@ export function PerformanceReport({data}:any){
    <div><small>参与 / 已发布</small><b>{r.people}</b><span>已发布 {r.published}{multi?' 人次':' 人'} · {pct(r.published,r.forms)}</span></div>
    {shown.map(([k,l])=>{const v=k==='total'?r.total.avg:r.items[k],p=k==='total'?r.prev?.total?.avg:r.prev?.items?.[k];return <div key={k}><small>{l}均值</small><b>{fmt(v)}</b><span>较前一期 <Delta v={delta(v,p)}/></span></div>;})}
   </div>
+  <div className="ra-tabs no-print" role="tablist" aria-label="报告区域">{AREAS.map(([k,l,d,Icon])=><button type="button" role="tab" key={k} aria-selected={area===k} className={area===k?'is-on':''} onClick={()=>A(k)}><Icon size={18}/><span><b>{l}</b><small>{d}</small></span></button>)}</div>
+  <h4 className="ra-print-title">{(AREAS.find(x=>x[0]===area)||AREAS[0])[1]}</h4>
+  {area==='person'&&<EmployeeArea records={r.records} allRecords={allRecords} picked={person} onPick={Pp}/>}
+  {area==='avg'&&<AverageArea records={r.records} report={r} level={r.subLevel-1} subName={r.subLevel<=3?subName:'下级部门'}/>}
+  {area==='item'&&<ItemArea records={r.records} level={r.subLevel-1} subName={r.subLevel<=3?subName:'下级部门'} onPick={pick}/>}
+  {area==='dept'&&<>
   {!r.published&&<p className="report-note">所选范围内尚无已发布的结果。</p>}
   {showTotal&&r.published>0&&<p className="report-line"><b>分数段</b>{bandText}<b>等级</b>{gradeText(r.grades)}{r.total.scored>0&&<><b>中位数</b>{fmt(r.total.median)}（最高 {fmt(r.total.max)} · 最低 {fmt(r.total.min)}）</>}</p>}
   {showTotal&&(r.top.length>0||r.attention.length>0)&&<p className="report-line"><b>高绩效</b>{r.top.length?r.top.map((p:any)=>p.name+' '+fmt(p.scores.total)+(multi?'（'+Number(p.month.slice(5))+'月）':'')).join('、'):'—'}<b>需关注（&lt;70）</b>{r.attention.length?r.attention.map((p:any)=>p.name+' '+fmt(p.scores.total)+(multi?'（'+Number(p.month.slice(5))+'月）':'')).join('、'):'无'}</p>}
-  {shown.length>0&&deptRows.length>0&&<div className="report-block"><h4>部门对比 <small>{r.subLevel<=3?subName:'下级部门'} · 点击部门查看人员</small></h4><DepartmentTable rows={deptRows} items={shown} multi={multi} key={r.months.join()+activeDept+level}/></div>}
-  {shown.length>0&&r.trend.length>1&&<div className="report-block"><h4>趋势</h4><div className="report-chart"><ResponsiveContainer width="100%" height={220}><LineChart data={r.trend.slice(-24).map((x:any)=>({...x,month:monthLabel(x.month)}))} margin={{top:10,right:20,left:0,bottom:0}}><CartesianGrid strokeDasharray="3 3" stroke="#e6ece8"/><XAxis dataKey="month" tick={{fontSize:11}}/><YAxis domain={[0,100]} tick={{fontSize:11}} width={32}/><Tooltip formatter={(v:any)=>fmt(v)}/><Legend wrapperStyle={{fontSize:12}}/>{shown.map(([k,l])=><Line key={k} type="monotone" dataKey={k} name={l} stroke={COLORS[k]} strokeWidth={k==='total'?3:2} dot={{r:3}} connectNulls/>)}</LineChart></ResponsiveContainer></div></div>}
+  {shown.length>0&&deptRows.length>0&&<div className="report-block"><h4>部门对比 <small>{r.subLevel<=3?subName:'下级部门'} · 点击部门查看人员</small></h4><DepartmentTable rows={deptRows} items={shown} multi={multi} onPick={pick} key={r.months.join()+activeDept+level}/></div>}
+  {showTotal&&deptRows.length>1&&<div className="report-block"><h4>{r.subLevel<=3?subName:'下级部门'}平均总分 <small>从高到低</small></h4><Bars rows={deptRows.map((d:any)=>({name:d.name,value:d.items.total,note:d.published+' 人次'})).sort((a:any,b:any)=>(b.value??-1)-(a.value??-1))}/></div>}
   {shown.length>0&&<details className="report-block report-more"><summary>人员明细（{r.records.length} 条）</summary><div className="table-scroll report-detail"><table className="people-table report-table"><thead><tr><th>姓名</th><th>部门</th>{multi&&<th>月份</th>}<th>状态</th>{shown.map(([k,l])=><th key={k}>{l}</th>)}<th>等级</th></tr></thead><tbody>{r.records.map((x:any)=><tr key={x.id}><td><b>{x.name}</b></td><td><small>{x.department}</small></td>{multi&&<td>{monthLabel(x.month)}</td>}<td>{STATUS[x.status]||x.status}</td>{shown.map(([k])=><td key={k}>{x.scores?fmt(x.scores[k]):'—'}</td>)}<td>{x.grade||'—'}</td></tr>)}{!r.records.length&&<tr><td colSpan={5+shown.length} className="subtle">所选范围内没有考核记录</td></tr>}</tbody></table></div></details>}
   {!shown.length&&<p className="report-note">请至少选择一个考核项目。</p>}
-  <details className="report-block report-more"><summary>统计说明</summary><ul className="report-notes"><li>{rep.scope==='company'?'范围为全公司。':'仅含你作为HRBP负责、或有权查看的人员。'}“历史导入”为HRBP或管理员在“历史绩效导入”中导入的系统上线前得分，按已发布结果计入统计；同一员工同一月份的系统考核已发布时以系统结果为准；系统未完成的过往月份以导入结果为准。分数取自发布时冻结的结果，进行中的考核单只计入进度；多个月份时人数按人去重，均值按每张已发布考核单平均。</li><li>各项均为百分制：工作任务为HRBP录入分或OKR×10，跨部门为10分制×10；关闭的项目或仅分项展示的月份不计入总分。</li><li>部门按考核单生成时的部门归类；“前一期”为紧接所选时间段之前、相同月数的时间段{r.prevMonths.length?'（'+rangeLabel(r.prevMonths)+'）':''}{r.excluded?'；本期不考核 '+r.excluded+' 人不计入':''}。</li></ul></details>
+  </>}
+  <details className="report-block report-more"><summary>统计说明</summary><ul className="report-notes"><li>{rep.scope==='company'?'范围为全公司。':'仅含你作为HRBP负责、或有权查看的人员。'}“历史导入”为HRBP或管理员在“历史绩效导入”中导入的系统上线前得分，按已发布结果计入统计；同一员工同一月份的系统考核已发布时以系统结果为准；系统未完成的过往月份以导入结果为准。分数取自发布时冻结的结果，进行中的考核单只计入进度；多个月份时人数按人去重，均值按每张已发布考核单平均。</li><li>各项均为百分制：工作任务为HRBP录入分或OKR×10，跨部门为10分制×10；关闭的项目或仅分项展示的月份不计入总分。</li><li>四个区域共用上方的时间段和部门筛选；“员工报告”的部门均值、全员均值和排名按你可查看的全部人员计算，均值与排名只统计已出结果（已发布、已归档、历史导入）的考核。</li><li>部门按考核单生成时的部门归类；“前一期”为紧接所选时间段之前、相同月数的时间段{r.prevMonths.length?'（'+rangeLabel(r.prevMonths)+'）':''}{r.excluded?'；本期不考核 '+r.excluded+' 人不计入':''}。</li></ul></details>
  </section>;
 }
 // Department comparison: department rows first, click to show the people of that department.
-function DepartmentTable({rows,items,multi}:any){
+function DepartmentTable({rows,items,multi,onPick}:any){
  const [open,O]=useState<Record<string,boolean>>({});
  return <div className="table-scroll"><table className="people-table report-table dept-groups"><thead><tr>{['部门 / 人员','参与人数','已发布',...items.map(([,l]:any)=>l),'等级'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map((d:any)=>{const expanded=!!open[d.name];return <React.Fragment key={d.name}>
   <tr className={'dept-row'+(expanded?' is-open':'')} onClick={()=>O({...open,[d.name]:!expanded})}><td><div className="dept-row-inner">{expanded?<ChevronDown size={15}/>:<ChevronRight size={15}/>}<b>{d.name}</b></div></td><td>{d.people.length?new Set(d.people.map((p:any)=>p.employeeId)).size:0}</td><td>{d.published}</td>{items.map(([k]:any)=><td key={k}><b>{fmt(d.items[k])}</b></td>)}<td>{gradeText(d.grades)}</td></tr>
-  {expanded&&d.people.map((p:any)=><tr key={p.id} className="dept-person"><td><span className="dept-person-name">{p.name}</span><small>{p.department}{multi?' · '+monthLabel(p.month):''}</small></td><td colSpan={2}><span className={'badge '+(p.status==='active'?'planned':'accepted')}><i/>{STATUS[p.status]||p.status}</span></td>{items.map(([k]:any)=><td key={k}>{p.scores?fmt(p.scores[k]):'—'}</td>)}<td>{p.grade||'—'}</td></tr>)}
+  {expanded&&d.people.map((p:any)=><tr key={p.id} className="dept-person"><td><button type="button" className="text-button dept-person-name" title="查看员工报告" onClick={()=>onPick(p.employeeId)}>{p.name}</button><small>{p.department}{multi?' · '+monthLabel(p.month):''}</small></td><td colSpan={2}><span className={'badge '+(p.status==='active'?'planned':'accepted')}><i/>{STATUS[p.status]||p.status}</span></td>{items.map(([k]:any)=><td key={k}>{p.scores?fmt(p.scores[k]):'—'}</td>)}<td>{p.grade||'—'}</td></tr>)}
  </React.Fragment>;})}{!rows.length&&<tr><td colSpan={4+items.length} className="subtle">所选范围内没有考核记录</td></tr>}</tbody></table></div>;
 }
