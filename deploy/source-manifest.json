@@ -1,15 +1,15 @@
 {
-  "application_version": "0.23.2",
+  "application_version": "0.23.3",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 648,
+  "tests_passed": 649,
   "frontend_sha256": {
     "selfhost/public/app.css": "62515f9516441255fa53006f96ed7fe427c4db5e3ab75ea86d9e2b5f1e444d14",
-    "selfhost/public/app.js": "47012d9fcc46670c5f10954a4f682dd6a867462836d536c4fb920be353f48dc8",
+    "selfhost/public/app.js": "9e93885a8cf66a3adbf3deaa57657126c9e91023c7153fcc1d5d857400c8f7e2",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-17-history-unfinished-month",
-  "change_scope": "history_import_allows_unfinished_past_months",
-  "backup_source_commit": "965f8128fbbfa35f55c81a4c334487e11a6a7037",
-  "backup_branch": "backup/before-history-unfinished-month-20261217",
+  "ui_revision": "2026-12-17-history-row-delete",
+  "change_scope": "history_import_preview_row_delete",
+  "backup_source_commit": "5eeae14cebdf3ef7e7eddb469cb3fc5210039fa5",
+  "backup_branch": "backup/before-history-row-delete-20261217",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

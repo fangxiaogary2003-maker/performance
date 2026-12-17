@@ -12,19 +12,20 @@ const monthLabel=(m:string)=>m?`${m.slice(0,4)}年${Number(m.slice(5))}月`:'—
 const fmt=(v:any)=>v===null||v===undefined?'—':String(v);
 export function HistoryImport({data,onAction,busy}:any){
  const h=data.history;
- const [rows,R]=useState<any[]|null>(null),[paste,P]=useState(''),[error,E]=useState(''),[fileName,F]=useState(''),[done,D]=useState('');
+ const [table,TB]=useState<any[][]|null>(null),[removed,RM]=useState<number[]>([]),[paste,P]=useState(''),[error,E]=useState(''),[fileName,F]=useState(''),[done,D]=useState('');
  const [month,M]=useState(''),[query,Q]=useState(''),[picked,K]=useState<string[]>([]);
  const people=h?.people||[],records:any[]=h?.records||[];
  const today=new Date().toISOString();
  // The preview checks against the forms this user can see; the server re-checks every row against all data.
- const match=(table:any[][])=>matchHistoryRows(table,people,{s:{cycles:data.cycles||[],assessments:data.assessments||[],historyScores:records},today});
+ const match=(table:any[][])=>matchHistoryRows(table,people,{s:{cycles:data.cycles||[],assessments:data.assessments||[],historyScores:records},today,removed});
+ const rows=table?match(table):null,R=(x:any[][]|null)=>{TB(x);RM([]);};
  const checked=rows||[],okRows=checked.filter(r=>!r.problem),badRows=checked.filter(r=>r.problem&&!r.skip),skipped=checked.filter(r=>r.skip);
  const months=[...new Set(records.map(r=>r.month))].sort().reverse();
  const q=query.trim().toLowerCase(),shown=records.filter(r=>(!month||r.month===month)&&(!q||(r.name+' '+r.department).toLowerCase().includes(q)));
  if(!h)return null;
  function template(){download(sheetsWorkbookBytes([['历史绩效导入',historyTemplateRows(people)]]),'历史绩效导入模板.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}
- async function file(f:File){E('');D('');F(f.name);try{const table=/\.xlsx$/i.test(f.name)?await readFirstSheet(await f.arrayBuffer()):parseTableText(await f.text());R(match(table));}catch(e:any){R(null);E(e.message||'无法读取文件，请使用导入模板（.xlsx）或 CSV');}}
- function fromPaste(){E('');D('');F('');R(match(parseTableText(paste)));}
+ async function file(f:File){E('');D('');F(f.name);try{const table=/\.xlsx$/i.test(f.name)?await readFirstSheet(await f.arrayBuffer()):parseTableText(await f.text());R(table);}catch(e:any){R(null);E(e.message||'无法读取文件，请使用导入模板（.xlsx）或 CSV');}}
+ function fromPaste(){E('');D('');F('');R(parseTableText(paste));}
  async function confirm(){
   if(!okRows.length)return;const replaced=okRows.filter(r=>r.previous!=null).length;
   if(!window.confirm(`确认导入 ${okRows.length} 条历史绩效得分？${replaced?`\n其中 ${replaced} 条同一员工同一月份已导入过，将被新数据替换（旧数据保留在记录中）。`:''}${badRows.length?`\n有问题的 ${badRows.length} 行不会导入。`:''}`))return;
@@ -45,10 +46,10 @@ export function HistoryImport({data,onAction,busy}:any){
       <textarea placeholder={'或粘贴，例如：\n姓名\t考核月份\t总分\n张三\t2026-05\t88'} value={paste} onChange={e=>P(e.target.value)}/><button type="button" disabled={!paste.trim()} onClick={fromPaste}>识别粘贴内容</button></div></li>
    </ol>
    {error&&<p className="notice-inline" role="alert">{error}</p>}
-   {rows&&<div className="okr-import-preview"><p><b className="ok">{okRows.length}</b> 条可导入{badRows.length>0&&<>，<b className="warn">{badRows.length}</b> 行有问题不会导入</>}{skipped.length>0&&<>，{skipped.length} 行未填写已跳过</>}。</p>
-    <div className="table-scroll"><table className="people-table"><thead><tr><th>行</th><th>员工</th><th>月份</th>{HISTORY_ITEMS.map(([k,l])=><th key={k}>{l}</th>)}<th>等级</th><th>结果</th></tr></thead>
+   {rows&&<div className="okr-import-preview"><p><b className="ok">{okRows.length}</b> 条可导入{badRows.length>0&&<>，<b className="warn">{badRows.length}</b> 行有问题不会导入</>}{skipped.length>0&&<>，{skipped.length} 行未填写已跳过</>}{removed.length>0&&<>，已删除 {removed.length} 行 <button type="button" className="text-button" onClick={()=>RM([])}>恢复已删除的行</button></>}。数据不对的行可点该行的“删除”，不导入这一行。</p>
+    <div className="table-scroll"><table className="people-table"><thead><tr><th>行</th><th>员工</th><th>月份</th>{HISTORY_ITEMS.map(([k,l])=><th key={k}>{l}</th>)}<th>等级</th><th>结果</th><th></th></tr></thead>
      <tbody>{checked.filter(r=>!r.skip).map(r=><tr key={r.line} className={r.problem?'is-bad':''}><td>{r.line}</td><td><b>{r.name||'—'}</b>{r.department&&<small>{r.department}</small>}</td><td>{r.month||'—'}</td>{HISTORY_ITEMS.map(([k])=><td key={k}>{r.scores?fmt(r.scores[k]):k==='total'?r.input||'—':'—'}</td>)}<td>{r.grade||'—'}</td>
-      <td>{r.problem?<span className="badge returned"><i/>{r.problem}</span>:<span className="badge accepted"><i/>{r.previous!=null?'将替换已导入的 '+r.previous+' 分':'可导入'}</span>}</td></tr>)}</tbody></table></div>
+      <td>{r.problem?<span className="badge returned"><i/>{r.problem}</span>:<span className="badge accepted"><i/>{r.previous!=null?'将替换已导入的 '+r.previous+' 分':'可导入'}</span>}</td><td><button type="button" className="text-button" aria-label={'删除第 '+r.line+' 行'} onClick={()=>RM([...removed,r.line])}>删除</button></td></tr>)}</tbody></table></div>
     <div className="modal-footer"><button onClick={()=>{R(null);F('');}}>取消</button><button className="primary" disabled={busy||!okRows.length} onClick={confirm}>导入 {okRows.length} 条历史得分</button></div></div>}
   </section>
   <section className="panel">

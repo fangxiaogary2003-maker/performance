@@ -81,3 +81,11 @@ test('系统未完成考核的过往月份（如测试用的2026年10月）可�
  assert(c.records.some(r=>r.employeeId==='e2'&&r.status==='published'));
  assert.equal(oct('e1').status,'active','the October form itself is untouched');
 });
+
+test('预览中删除单行：该行不导入，其余行重新校验（删除前一行后，原“重复”行变为可导入）',()=>{
+ const {s,who}=fixture(),people=historyPeople(s,who('h1')),today='2026-12-17T00:00:00Z';
+ const t=table([['','张三','','2026-05','60','','','','',''],['','张三','','2026-05','88','','','','',''],['','李四','品牌事业部 > 客服组','2026-05','80','','','','','']]);
+ assert.deepEqual(matchHistoryRows(t,people,{s,today}).map(r=>r.problem||'ok'),['ok','与前面的行重复（同一员工同一月份）','ok']);
+ const after=matchHistoryRows(t,people,{s,today,removed:[2]});
+ assert.deepEqual(after.map(r=>[r.line,r.problem||'ok',r.scores?.total]),[[3,'ok',88],[4,'ok',80]]);
+});
