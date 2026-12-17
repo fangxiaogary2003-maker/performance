@@ -1,15 +1,15 @@
 {
-  "application_version": "0.29.4",
+  "application_version": "0.29.5",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
   "tests_passed": 676,
   "frontend_sha256": {
-    "selfhost/public/app.css": "4c9a374531f59874e450fd24c8a52f564a9cc46ceb4806de1b923f60820a0791",
-    "selfhost/public/app.js": "b53f30ba38bab8483c6913d5b9fae659636acd367dae98ee8426a75b887c0cf1",
+    "selfhost/public/app.css": "8ddf61ee3fc1b650a150ee8f3d345db36928d0e1ec229594f79282038b2240b9",
+    "selfhost/public/app.js": "f7c120df5fe5a2e60977177ab0378943b274728b2d6ebe1f14cd9d7164663e28",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-17-single-person-type",
-  "change_scope": "single_person_type_in_edit_dialog",
-  "backup_source_commit": "6a6d9b2fb53b4cfe4f3d058473278969f740cf7b",
-  "backup_branch": "backup/before-single-person-type-20261217",
+  "ui_revision": "2026-12-17-type-help-beside-title",
+  "change_scope": "people_page_type_help_position",
+  "backup_source_commit": "03333e33895e5bf6f1c210e82b1a8e4f6b27a7a5",
+  "backup_branch": "backup/before-type-help-position-20261217",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
