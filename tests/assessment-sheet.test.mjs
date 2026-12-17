@@ -26,7 +26,7 @@ test('HRBP 导出进行中的考核表：概览标注未发布测算，含考核
  const f=fixture(100,63),out=assessmentSheet(f.s,f.hb,f.a.id,new Date('2026-12-17T08:00:00Z'));
  assert.equal(out.fileName,'2026-11_试用期测试员工_绩效考核表（未发布）.xlsx');
  const names=out.sheets.map(([n])=>n);assert.deepEqual(names.slice(0,2),['考核表概览','原表OKR明细']);for(const n of ['核心素质六项','加分与审批','计算依据'])assert(names.includes(n),n);
- assert.match(row(out.sheets,'考核表概览','考核状态'),/进行中/);assert.equal(row(out.sheets,'考核表概览','总分'),88.9);assert.equal(row(out.sheets,'考核表概览','等级'),'不合格');
+ assert.match(row(out.sheets,'考核表概览','考核状态'),/进行中/);assert.equal(row(out.sheets,'考核表概览','总分（百分制）'),88.9);assert.equal(row(out.sheets,'考核表概览','等级'),'不合格');
  assert.equal(row(out.sheets,'考核表概览','员工类型'),'正式员工');assert.equal(row(out.sheets,'考核表概览','HRBP'),'负责HRBP');assert.equal(row(out.sheets,'考核表概览','导出人'),'负责HRBP');
  const tasks=out.sheets.find(([n])=>n==='原表OKR明细')[1];assert.equal(tasks[1][1],'任务');assert.equal(tasks[1][6],'成果');assert.equal(tasks[1][12],'评分');
  const quality=out.sheets.find(([n])=>n==='核心素质六项')[1];assert.deepEqual(quality[1].slice(3),['事例','未采集',6.3,6.3]);
@@ -37,7 +37,7 @@ test('HRBP 导出进行中的考核表：概览标注未发布测算，含考核
 test('已发布的考核表使用发布时冻结的结果，文件名不带“未发布”',()=>{
  const f=fixture(100,72);mutate(f.s,f.admin,'publish',{id:f.a.id});const out=assessmentSheet(f.s,f.admin,f.a.id);
  assert.equal(out.fileName,'2026-11_试用期测试员工_绩效考核表.xlsx');assert.equal(row(out.sheets,'考核表概览','考核状态'),'已发布');
- assert.equal(row(out.sheets,'考核表概览','总分'),91.6);assert.equal(row(out.sheets,'考核表概览','等级'),'待改进');assert.equal(row(out.sheets,'计算依据','最终得分'),91.6);
+ assert.equal(row(out.sheets,'考核表概览','总分（百分制）'),91.6);assert.equal(row(out.sheets,'考核表概览','等级'),'待改进');assert.match(row(out.sheets,'计算依据','总分（百分制）'),/= 91.6 分$/);
 });
 
 test('只有管理员和该员工的HRBP能导出；HRBP 不能导出本人的考核表',()=>{
@@ -55,7 +55,7 @@ test('导出文件只有一张工作表：标题、各部分依次排列，项�
  assert.equal((text.match(/<sheet name=/g)||[]).length,1);assert(!text.includes('xl/worksheets/sheet2.xml'));
  const {rows,merges,cols}=singleSheetLayout({title:out.title,note:out.note,sections:out.sheets}),all=rows.join('');
  for(const name of ['考核表概览','原表OKR明细','核心素质六项','加分与审批','计算依据'])assert(all.includes('>'+name+'<'),name);
- for(const v of ['试用期测试员工 · 2026年11月 绩效考核表','核心素质 63','整体目标导向','成果'])assert(all.includes(v)||all.includes(v.replace(/&/g,'&amp;')),v);
+ for(const v of ['试用期测试员工 · 2026年11月 绩效考核表','核心素质 6.3 分','整体目标导向','成果'])assert(all.includes(v)||all.includes(v.replace(/&/g,'&amp;')),v);
  // every merge is a valid range within the 12 printable columns, and no cell is merged twice
  const seen=new Set();for(const m of merges){const [a,b]=m.split(':'),[ca,ra]=[a.charCodeAt(0)-65,+a.slice(1)],[cb,rb]=[b.charCodeAt(0)-65,+b.slice(1)];assert(ra===rb&&ca<cb&&cb<cols,m);for(let c=ca;c<=cb;c++){const k=c+':'+ra;assert(!seen.has(k),'overlap '+m);seen.add(k);}}
  assert(bytes.length>3000);
@@ -79,4 +79,16 @@ test('考核表不写跨部门评分人姓名和评分时间，直属上级照�
  assert(!table[0].includes('提交时间'));assert(!all.includes('2026-11-20'));
  assert.deepEqual(table.slice(1).map(r=>r[2]).sort(),['测试上级','跨部门评分人1','跨部门评分人2']);
  assert(table.slice(1).some(r=>r.includes('配合好')),'scores and comments stay');
+});
+
+test('考核表：各项为10分制，总分写出百分制换算公式，等级依据写成“分数，等级”',()=>{
+ const f=fixture(100,63),out=assessmentSheet(f.s,f.hb,f.a.id);
+ assert.equal(row(out.sheets,'考核表概览','核心素质（10分制）'),6.3);assert.equal(row(out.sheets,'考核表概览','工作事项（10分制）'),10);
+ assert.equal(row(out.sheets,'考核表概览','总分计算'),'（工作事项 × 70% + 核心素质 × 30%）× 10 + 加分 = （10 × 70% + 6.3 × 30%）× 10 + 0 = 88.9 分');
+ assert.equal(row(out.sheets,'考核表概览','等级判定依据'),'88.9分，不合格（核心素质 6.3 分，低于7分，定为不合格）');
+ const basis=out.sheets.find(([n])=>n==='计算依据')[1];assert.deepEqual(basis[0],['项目','怎么算']);
+ assert(!JSON.stringify(basis).match(/权重：|manager_hrbp|gate_first|批准依据|规则名称/),'no rule parameter dump');
+ assert.match(row(out.sheets,'计算依据','核心素质（10分制）'),/直属上级评分 × 60% \+ HRBP评分 × 40% = 6\.3 × 60% \+ 6\.3 × 40% = 6\.3 分/);
+ const g=fixture(100,90);mutate(g.s,g.admin,'setStaffCategory',{personIds:['employee'],category:'production'});
+ const prod=assessmentSheet(g.s,g.admin,g.a.id);assert.equal(row(prod.sheets,'考核表概览','等级判定依据'),'97分，良好');assert.match(row(prod.sheets,'计算依据','分档标准'),/产线员工/);
 });

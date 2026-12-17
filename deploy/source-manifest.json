@@ -1,15 +1,15 @@
 {
-  "application_version": "0.29.0",
+  "application_version": "0.29.1",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 673,
+  "tests_passed": 674,
   "frontend_sha256": {
     "selfhost/public/app.css": "61229ed1822027eaee660e74584379d6729d167c184b6a5f3befcd7f9f72baad",
-    "selfhost/public/app.js": "d3e4a9b6bc94a1fb56b861c8e86c72997a4919e27f60801d5691e79572404153",
+    "selfhost/public/app.js": "713354a1d7973f5c83da74e26ba02f16a5b80aaede8c515d32b95e06fcd0f782",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-17-production-staff",
-  "change_scope": "production_staff_category_grading_and_reports",
-  "backup_source_commit": "3ee62c67b4938b807b5694e5c0088a59668d9ec3",
-  "backup_branch": "backup/before-production-staff-20261217",
+  "ui_revision": "2026-12-17-sheet-plain-basis",
+  "change_scope": "assessment_sheet_plain_score_basis",
+  "backup_source_commit": "b869c4599be72f7c5c58f8633901dade04c175e2",
+  "backup_branch": "backup/before-sheet-plain-basis-20261217",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
