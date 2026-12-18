@@ -1,15 +1,15 @@
 {
-  "application_version": "0.32.0",
+  "application_version": "0.32.1",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 685,
+  "tests_passed": 687,
   "frontend_sha256": {
-    "selfhost/public/app.css": "71d25247db766d9f96033215bff0119b3c2520f24915c01045224e4dbcda9d0c",
-    "selfhost/public/app.js": "e39f68d396834067bd44ba17f47aacf98298648cdab528ecb21257ad1e6ee3ab",
+    "selfhost/public/app.css": "a182747ea919f2ebe2e9bc86b002e190fdcae17a7a2b19a62b823bafd4c0b9fe",
+    "selfhost/public/app.js": "0199074632e7c9129127bbf80ae3aadbbaa5219c5e27d8f3606408d48c3e77f5",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-18-production-import",
-  "change_scope": "history_import_production_staff_total_only",
-  "backup_source_commit": "1a1933cc24f9a2e7beff5b4d77963256ad9b2e12",
-  "backup_branch": "backup/before-production-import-20261218",
+  "ui_revision": "2026-12-18-ui-layout-gate",
+  "change_scope": "ui_layout_polish_and_staff_dual_gate_wording",
+  "backup_source_commit": "740d2ec0fe85062439974009cbd1eeb6c13de5ca",
+  "backup_branch": "backup/before-ui-layout-20261218",
   "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

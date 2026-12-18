@@ -1080,3 +1080,40 @@ details.hint>div .setting-row{padding:12px 0}
 .production-single{margin-top:14px;padding-top:12px;border-top:1px dashed #dfe8e3}
 .production-single h4{margin:0 0 8px;font-size:14px;color:#1d4d3c}
 .production-import small.warn-text{display:block}
+
+/* v0.32.1 版面整理：统一卡片间距与内边距、筛选栏高度、说明留白 */
+.content>section.panel+*,.content>*+section.panel{margin-top:20px}
+.history-single,.history-import,.history-records{padding:20px 22px 22px}
+.panel-head{margin:0 0 12px}
+.panel-head h3{margin:0;font-size:16px;font-weight:600;color:var(--ui-ink)}
+.panel-head details.hint{margin:8px 0 0}
+.history-single .modal-footer,.history-import .modal-footer{position:static;background:none;padding:16px 0 0;margin-top:16px;border-top:1px solid var(--ui-border)}
+.history-records .roster-tools{padding:0 0 14px}
+.history-records .table-scroll,.history-records table{margin:0}
+.history-single-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 16px;margin:4px 0 0}
+.history-single-grid .field:first-child{grid-column:span 2}
+.history-single-grid .history-who{flex-direction:row;gap:8px}
+.history-single-grid .history-who>*{flex:1;min-width:0}
+.history-single-grid input,.history-single-grid select{width:100%;height:40px;box-sizing:border-box}
+.okr-import-steps{margin:4px 0 0;padding-left:20px}
+.okr-import-steps li{margin:0 0 10px;line-height:1.9}
+.production-single{margin-top:18px;padding-top:16px}
+.roster-tools select,.roster-search{height:36px;box-sizing:border-box;font-size:13px}
+.roster-tools select{padding:0 10px}
+.roster-search{padding:0 10px}
+.roster-search input{font-size:13px;padding:0;height:auto;min-height:0;border:0;box-shadow:none;width:150px}
+.setting-bottom>details.hint:first-child{margin-top:0}
+.setting-bottom:has(>details.hint:only-child){padding-bottom:4px}
+.panel-heading+.setting-bottom{padding-top:0}
+.workbench-stats .stat-label{min-height:38px;align-items:flex-start;line-height:1.55}
+.workbench-stats b{margin-top:8px}
+.settings-stack{display:flex;flex-direction:column;gap:22px;min-width:0}
+.settings-stack>:last-child{flex:1}
+.report-lite .report-filters{justify-content:flex-start;gap:10px 12px}
+.report-lite .report-filters .report-items{margin-left:auto}
+.report-lite .report-filters select,.report-lite .report-people-picker summary,.report-lite .report-reset{height:36px;min-height:36px}
+@media(max-width:760px){.history-single,.history-import,.history-records{padding:16px}.history-single-grid{grid-template-columns:1fr 1fr}.history-single-grid .field:first-child{grid-column:1/-1}.roster-search input{width:100%}.report-lite .report-filters .report-items{margin-left:0}}
+.setting-bottom>.scheme-filters{margin-left:0;margin-right:0}
+.production-single .history-single-grid .field.wide{grid-column:span 3}
+@media(max-width:760px){.production-single .history-single-grid .field.wide{grid-column:1/-1}}
+@media(max-width:760px){.page-title-row .etype-help-body{position:fixed;left:16px;right:16px;top:120px;width:auto;max-height:70vh;overflow:auto}}

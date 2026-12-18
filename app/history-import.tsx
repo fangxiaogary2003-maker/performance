@@ -85,7 +85,7 @@ export function HistoryImport({data,onAction,busy}:any){
     <div className="modal-footer"><button onClick={()=>{R(null);F('');}}>取消</button><button className="primary" disabled={busy||!okRows.length} onClick={confirm}>导入 {okRows.length} 条历史得分</button></div></div>}
   </section>
   <ProductionHistoryImport data={data} people={people} checkState={checkState} today={today} onAction={onAction} busy={busy} entry={prodEntry} setEntry={setProdEntry}/>
-  <section className="panel">
+  <section className="panel history-records">
    <div className="panel-head"><h3>已导入的历史得分 <span className="subtle">{records.length} 条</span></h3></div>
    <div className="roster-tools"><select aria-label="筛选月份" value={month} onChange={e=>M(e.target.value)}><option value="">全部月份</option>{months.map(m=><option key={m} value={m}>{monthLabel(m)}</option>)}</select>
     <label className="roster-search"><Search size={14}/><input placeholder="搜索姓名或部门" value={query} onChange={e=>Q(e.target.value)}/></label>

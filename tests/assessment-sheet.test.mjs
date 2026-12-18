@@ -86,7 +86,7 @@ test('考核表：各项为10分制，总分写出百分制换算公式，等级
  const f=fixture(100,63),out=assessmentSheet(f.s,f.hb,f.a.id);
  assert.equal(row(out.sheets,'计算依据','核心素质'),6.3);assert.equal(row(out.sheets,'计算依据','工作事项'),10);assert.equal(row(out.sheets,'考核表概览','核心素质（10分制）'),undefined,'item scores are only in 计算依据');
  assert.equal(row(out.sheets,'考核表概览','总分计算'),'（工作事项 × 70% + 核心素质 × 30%）× 10 + 加分 = （10 × 70% + 6.3 × 30%）× 10 + 0 = 88.9 分');
- assert.equal(row(out.sheets,'考核表概览','等级判定依据'),'88.9分，不合格（核心素质 6.3 分，低于7分，定为不合格）');
+ assert.equal(row(out.sheets,'考核表概览','等级判定依据'),'88.9分，不合格（双门槛：核心素质 6.3 分，低于7分，直接不合格）');
  const basis=out.sheets.find(([n])=>n==='计算依据')[1];assert.deepEqual(basis[0],['项目','得分（10分制）','怎么算']);assert(!basis.some(r=>/^总分|^等级$/.test(r[0])),'总分 and 等级 only in the overview');
  assert(!JSON.stringify(basis).match(/权重：|manager_hrbp|gate_first|批准依据|规则名称/),'no rule parameter dump');
  assert.equal(basis.find(r=>r[0]==='核心素质')[2],'直属上级评分 × 60% + HRBP评分 × 40% = 6.3 × 60% + 6.3 × 40%');
