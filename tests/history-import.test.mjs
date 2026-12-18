@@ -100,3 +100,23 @@ test('单条在线录入：与文件导入同样校验，可保存并在报告�
  assert.equal(prepareSingleEntry({personId:'e1',month:'2026-05',total:'90'},people,{s,today}).previous,88);
  assert(view(s,who('h1')).reports.cycles.find(c=>c.month==='2026-05').records.some(r=>r.employeeId==='e1'&&r.scores.total===88));
 });
+
+test('产线员工导入：只有总分，等级按产线标准自动判定，报告归入产线员工',async()=>{
+ const {PRODUCTION_HEADERS,productionTemplateRows,productionGrade}=await import('../lib/history-import.mjs');
+ const {performanceReports,reportFor}=await import('../lib/performance-report.mjs');
+ const {s,who}=fixture();who('e1').staffCategory='production';const today='2026-12-18T02:00:00Z';
+ const people=historyPeople(s,who('h1'));
+ assert.deepEqual(productionTemplateRows(people).map(r=>r[1]),['姓名','张三'],'模板只列已标记的产线员工');
+ assert.deepEqual([98,95,90,89.9].map(productionGrade),['优秀','良好','合格','不合格']);
+ const rows=matchHistoryRows([PRODUCTION_HEADERS,['','张三','','2026-05','96',''],['','李四','品牌事业部 > 客服组','2026-05','89','补录'],['','张三','','2026-06','abc','']],people,{s,today,kind:'production'});
+ assert.equal(rows[0].grade,'良好');assert.equal(rows[0].category,'production');assert.deepEqual(rows[0].scores,{total:96,work:null,quality:null,collaboration:null});
+ assert.equal(rows[1].grade,'不合格');assert.equal(rows[1].note,'补录');assert.equal(rows[2].problem,'分数须为数字');
+ // 服务器忽略客户端传来的等级和分项，按产线标准重新判定。
+ mutate(s,who('h1'),'importHistoryScores',{items:[{personId:'e1',month:'2026-05',scores:{total:96,work:50},grade:'优秀',category:'production'},{personId:'e2',month:'2026-05',scores:{total:89},category:'production'}]});
+ const e1=s.historyScores.find(e=>e.employeeId==='e1');assert.equal(e1.grade,'良好');assert.equal(e1.scores.work,null);assert.equal(e1.category,'production');
+ const rep=performanceReports(s,who('admin')),may=c=>c.cycles.find(x=>x.month==='2026-05');
+ assert.deepEqual(may(reportFor(rep,'production')).records.map(r=>r.name).sort(),['张三','李四'],'未标记为产线的李四按导入类别也进产线报告');
+ assert.equal(may(reportFor(rep,'staff'))?.records.length||0,0);
+ const one=prepareSingleEntry({personId:'e1',month:'2026-06',total:'98',category:'production'},people,{s,today});assert.equal(one.item.grade,'优秀');assert.equal(one.item.category,'production');
+ assert.ok(view(s,who('h1')).history.records.find(r=>r.employeeId==='e1').category==='production');
+});

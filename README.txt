@@ -1,7 +1,8 @@
-绩效工作台 v0.31.0 — 飞书自建应用月度绩效系统
+绩效工作台 v0.32.0 — 飞书自建应用月度绩效系统
 交付日期：2026-12-10
 入口：https://129.204.171.195/performance/
 
+v0.32.0 历史绩效导入新增“产线员工绩效导入”：只有总分，等级按产线标准自动判定（见 deploy/PRODUCTION-IMPORT.txt）。
 v0.31.0 员工类型调整后，正在考核月份已发布未归档的结果按新类型重新定级（见 deploy/PRODUCTION-STAFF.txt）。
 v0.30.2 试用期员工考核表的分档标准在评分未齐时也按试用期显示（见 deploy/PRODUCTION-STAFF.txt）。
 v0.30.1 绩效报告“需关注”：职员任一项低于75分（见 deploy/REPORT-ATTENTION.txt）。

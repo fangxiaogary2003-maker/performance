@@ -1075,3 +1075,8 @@ details.hint>div .setting-row{padding:12px 0}
 @media (max-width:720px){.sheet-view-kv{grid-template-columns:1fr}.sheet-view-kv>div{grid-template-columns:96px 1fr}.sheet-view-body{padding:4px 12px 14px}}
 .sheet-view-actions button{white-space:nowrap}
 @media (max-width:720px){.sheet-view-modal .drawer-top{flex-wrap:wrap;gap:8px}.sheet-view-modal .drawer-top h3{font-size:15px}}
+/* 产线员工绩效导入 */
+.production-import .panel-head h3{display:flex;align-items:center;gap:7px}
+.production-single{margin-top:14px;padding-top:12px;border-top:1px dashed #dfe8e3}
+.production-single h4{margin:0 0 8px;font-size:14px;color:#1d4d3c}
+.production-import small.warn-text{display:block}

@@ -7,6 +7,7 @@ import {readFirstSheet} from '../lib/xlsx-read.mjs';
 import {sheetsWorkbookBytes,download} from '../lib/exports.mjs';
 import {DepartmentGroups} from './department-groups';
 import {Hint} from './hint';
+import {ProductionHistoryImport,PRODUCTION_EMPTY} from './production-history-import';
 // 历史绩效导入: HRBPs (their own people) and admins import past monthly scores; they then show in 绩效报告 as “历史导入”.
 const monthLabel=(m:string)=>m?`${m.slice(0,4)}年${Number(m.slice(5))}月`:'—';
 const fmt=(v:any)=>v===null||v===undefined?'—':String(v);
@@ -41,7 +42,7 @@ function SingleEntry({people,checkState,today,onAction,busy,entry,setEntry}:any)
 export function HistoryImport({data,onAction,busy}:any){
  const h=data.history;
  const [table,TB]=useState<any[][]|null>(null),[removed,RM]=useState<number[]>([]),[paste,P]=useState(''),[error,E]=useState(''),[fileName,F]=useState(''),[done,D]=useState('');
- const [month,M]=useState(''),[query,Q]=useState(''),[picked,K]=useState<string[]>([]),[entry,setEntry]=useState<any>(EMPTY);
+ const [month,M]=useState(''),[query,Q]=useState(''),[picked,K]=useState<string[]>([]),[entry,setEntry]=useState<any>(EMPTY),[prodEntry,setProdEntry]=useState<any>(PRODUCTION_EMPTY);
  const people=h?.people||[],records:any[]=h?.records||[];
  const today=new Date().toISOString();
  // The preview checks against the forms this user can see; the server re-checks every row against all data.
@@ -63,7 +64,7 @@ export function HistoryImport({data,onAction,busy}:any){
  }
  async function remove(ids:string[]){if(!ids.length||!window.confirm(`确认删除 ${ids.length} 条历史得分？删除后绩效报告中不再显示。`))return;if(await onAction('deleteHistoryScores',{ids},false))K([]);}
  const toggle=(id:string)=>K(picked.includes(id)?picked.filter(x=>x!==id):[...picked,id]);
- const edit=(r:any)=>{setEntry({personId:r.employeeId,month:r.month,total:fmtIn(r.scores?.total),work:fmtIn(r.scores?.work),quality:fmtIn(r.scores?.quality),collaboration:fmtIn(r.scores?.collaboration),grade:r.grade||'',note:r.note||''});document.getElementById('history-single')?.scrollIntoView({behavior:'smooth',block:'start'});};
+ const edit=(r:any)=>{if(r.category==='production'){setProdEntry({personId:r.employeeId,month:r.month,total:fmtIn(r.scores?.total),note:r.note||'',category:'production'});document.getElementById('production-import')?.scrollIntoView({behavior:'smooth',block:'start'});return;}setEntry({personId:r.employeeId,month:r.month,total:fmtIn(r.scores?.total),work:fmtIn(r.scores?.work),quality:fmtIn(r.scores?.quality),collaboration:fmtIn(r.scores?.collaboration),grade:r.grade||'',note:r.note||''});document.getElementById('history-single')?.scrollIntoView({behavior:'smooth',block:'start'});};
  return <>
   <SingleEntry people={people} checkState={checkState} today={today} onAction={onAction} busy={busy} entry={entry} setEntry={setEntry}/>
   <section className="panel history-import">
@@ -83,6 +84,7 @@ export function HistoryImport({data,onAction,busy}:any){
       <td>{r.problem?<span className="badge returned"><i/>{r.problem}</span>:<span className="badge accepted"><i/>{r.previous!=null?'将替换已导入的 '+r.previous+' 分':'可导入'}</span>}</td><td><button type="button" className="text-button" aria-label={'删除第 '+r.line+' 行'} onClick={()=>RM([...removed,r.line])}>删除</button></td></tr>)}</tbody></table></div>
     <div className="modal-footer"><button onClick={()=>{R(null);F('');}}>取消</button><button className="primary" disabled={busy||!okRows.length} onClick={confirm}>导入 {okRows.length} 条历史得分</button></div></div>}
   </section>
+  <ProductionHistoryImport data={data} people={people} checkState={checkState} today={today} onAction={onAction} busy={busy} entry={prodEntry} setEntry={setProdEntry}/>
   <section className="panel">
    <div className="panel-head"><h3>已导入的历史得分 <span className="subtle">{records.length} 条</span></h3></div>
    <div className="roster-tools"><select aria-label="筛选月份" value={month} onChange={e=>M(e.target.value)}><option value="">全部月份</option>{months.map(m=><option key={m} value={m}>{monthLabel(m)}</option>)}</select>
@@ -91,7 +93,7 @@ export function HistoryImport({data,onAction,busy}:any){
    <DepartmentGroups rows={shown} dept={(r:any)=>r.department||'未设置部门'} colSpan={9} expandAll={!!(q||month)} empty={records.length?'没有符合筛选条件的记录。':'还没有导入历史得分。'}
     head={['员工','月份',...HISTORY_ITEMS.map(([,l])=>l),'等级','导入','']}
     unit="条" summary={(list:any[])=>new Set(list.map((r:any)=>r.employeeId)).size+' 名员工'}
-    renderRow={(r:any)=><tr key={r.id}><td><label className="history-pick"><input type="checkbox" aria-label={'选择 '+r.name+' '+r.month} checked={picked.includes(r.id)} onChange={()=>toggle(r.id)}/><b>{r.name}</b></label>{r.note&&<small>{r.note}</small>}</td><td>{monthLabel(r.month)}</td>{HISTORY_ITEMS.map(([k])=><td key={k}>{fmt(r.scores?.[k])}</td>)}<td>{r.grade||'—'}</td>
+    renderRow={(r:any)=><tr key={r.id}><td><label className="history-pick"><input type="checkbox" aria-label={'选择 '+r.name+' '+r.month} checked={picked.includes(r.id)} onChange={()=>toggle(r.id)}/><b>{r.name}</b>{r.category==='production'&&<em className="etype-tag is-production">产线</em>}</label>{r.note&&<small>{r.note}</small>}</td><td>{monthLabel(r.month)}</td>{HISTORY_ITEMS.map(([k])=><td key={k}>{fmt(r.scores?.[k])}</td>)}<td>{r.grade||'—'}</td>
      <td><small>{r.importedByName} · {new Date(r.importedAt).toLocaleDateString('zh-CN')}{r.replacedCount>0?` · 已替换 ${r.replacedCount} 次`:''}</small></td><td><button className="text-button" disabled={busy} onClick={()=>edit(r)}>修改</button> <button className="text-button" disabled={busy} onClick={()=>remove([r.id])}>删除</button></td></tr>}/>
   </section></>;
 }
