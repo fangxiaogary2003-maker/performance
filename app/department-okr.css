@@ -93,3 +93,30 @@
 .dor-sync small { display:block; margin-top:4px; color:#475e60; line-height:1.6; }
 .dor .dor-sync-note { background:#fff9eb; color:#7b510d; font-size:13px; white-space:normal; }
 .dor-sync-note button { margin:4px 8px; }
+﻿
+.dor .dor-toolbar .dor-groups{display:flex;flex-wrap:wrap;gap:8px}
+.dor .dor-groups button,.dor .dor-pending button{display:inline-flex;align-items:center;gap:9px;min-height:40px;border:1px solid var(--dor-line);border-radius:8px;background:white;padding:8px 14px;color:#345061;font-size:14px;box-shadow:none}
+.dor .dor-groups button span{font-size:12px;line-height:20px;padding:0 7px;background:#edf2f5;border-radius:12px;white-space:nowrap}
+.dor .dor-groups button:is([aria-pressed=true],:hover),.dor .dor-pending button:is([aria-pressed=true],:hover){background:#edf8f5;color:#075d55;border-color:#8abfb5}
+.dor .dor-groups button[aria-pressed=true]{font-weight:650;border-color:#22877c}
+.dor .dor-groups button[aria-pressed=true] span{background:#d4eee7}
+.dor .dor-no-members{border-top:1px solid var(--dor-line);margin:0;padding:28px 16px}
+.dor .dor-pending{border-top:1px solid var(--dor-line);margin:0;padding:14px 24px}
+.dor .dor-pending summary{font-weight:600;cursor:pointer;font-size:14px}
+.dor .dor-pending>div{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dor .dor-pending button{padding:6px 10px;min-height:34px}
+.dor .dor-people{max-height:min(40dvh,350px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--dor-line);border-radius:8px;margin-bottom:8px}
+.dor .dor-people .dor-check{gap:12px;cursor:pointer;margin:0;padding:10px 12px;line-height:1.4}
+.dor .dor-people .dor-check+.dor-check{border-top:1px solid #edf1f3}
+.dor .dor-people .dor-check:is(:hover,:focus-within,:has(:checked)){background:#eff9f6}
+.dor .dor-people input{width:16px;height:16px;accent-color:var(--dor-tone);flex:none}
+.dor .dor-people label>span{flex:1;overflow-wrap:anywhere}
+.dor .dor-people label small{display:block;font-size:12px}
+.dor .dor-people label>small{color:#00675d;flex:none}
+@media(max-width:760px){
+ .dor .dor-toolbar .dor-groups{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .dor .dor-groups button{flex-direction:column;justify-content:center;font-size:13px;padding:8px 2px;gap:4px;white-space:nowrap;min-width:0;height:auto}
+ .dor .dor-toolbar{justify-content:flex-end}
+ .dor .dor-pending{padding:12px 14px}
+ .dor .dor-dialog{padding:16px}
+}

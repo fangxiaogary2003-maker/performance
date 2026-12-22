@@ -119,13 +119,79 @@ test('导入按ID合并、关联去重，校验链接和分数，失败不破坏
  const v5=save({action:'payroll',url:'https://example.test/pay',version:4});
  assert.equal(v5.record.payrollUrl,'https://example.test/pay');assert.equal(v5.summary.size,3);
 });
-test('添加部门仅允许管理员选择当前参评人员，重新打开后仍按其直属上级授权',t=>{
- const {read,save,env,sql,s}=fixture(t);
- const add={action:'add',name:'新增组',ownerId:'lin'};
+﻿test('三个固定部门由管理员手动分配，旧负责人复用原记录，上级仍只能查看原有下属',t=>{
+ const {read,save,sql,s,month,service}=fixture(t);
+ const list=(actor='chen')=>service.list(s,s.people.find(p=>p.id===actor),month);
+ assert.deepEqual(list().groups,['品牌事业部','业务中心','品质中台部']);
+ assert(read('chen').every(d=>d.group===null));
+ assert(list().candidates.find(p=>p.id==='lin').existing);
+ const prior=read()[0];
+ const add={action:'add',group:'品牌事业部',ownerIds:['lin']};
  assert.throws(()=>save(add),e=>e.status===403);
  const added=save(add,'chen');
  assert.throws(()=>save(add,'chen'),e=>e.status===409);
- assert.equal(read().at(-1).id,added.id);
- const other=departmentReviews(sql).list(s,s.people.find(p=>p.id==='otherBoss'),s.cycles[0].month);
+ assert.equal(added.id,'d0');
+ assert.equal(read()[0].group,'品牌事业部');
+ assert.deepEqual(read()[0].record,prior.record);
+ assert.equal(read()[0].version,prior.version);
+ assert(!list().candidates.some(p=>p.id==='lin'));
+ const other=departmentReviews(sql).list(s,s.people.find(p=>p.id==='otherBoss'),month);
  assert(!other.departments.some(d=>d.id===added.id));
+ assert.equal(departmentReviews(sql).list(s,s.people.find(p=>p.id==='chen'),month).departments[0].group,'品牌事业部');
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM review_departments').get().n,2);
+});
+test('管理员批量添加整批校验，拒绝自建部门、重复项、越权、未参评和停用人员',async t=>{
+ const {s,save,read,commit,request,month,sql}=fixture(t);
+ const add={action:'add',group:'品质中台部',ownerIds:['lin','he']};
+ for(const group of ['新增组','',null,undefined,' 品牌事业部']){
+   assert.throws(()=>save({...add,group},'chen'),e=>e.status===400);
+ }
+ assert.throws(()=>save({action:'add',name:'新增组',ownerId:'lin'},'chen'));
+ for(const ownerIds of [['lin','lin'],[],['lin','reader'],['lin','unknown']]){
+   assert.throws(()=>save({...add,ownerIds},'chen'));
+ }
+ const p=s.people.find(p=>p.id==='he');p.active=false;commit();
+ assert.throws(()=>save(add,'chen'),e=>e.status===403);
+ p.active=true;commit();
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM department_review_groups').get().n,0);
+ assert.equal((await request('zhou','department-reviews',{...add,month})).status,403);
+ assert.equal((await request('chen','department-reviews',{...add,month})).status,200);
+ assert.deepEqual(read('chen').map(d=>d.group),['品质中台部','品质中台部']);
+ assert.deepEqual(read().map(d=>d.id),['d0']);
+});
+test('调整部门跨月份沿用，不覆盖并发调整或改写评分，移出后可重新归组',t=>{
+ const {s,save,read,commit,rows,month,sql}=fixture(t);
+ const cycle=s.cycles.find(c=>c.month===month);
+ s.cycles.push({...cycle,id:'new',month:'2098-05'});
+ s.assessments.push({...s.assessments.find(a=>a.employeeId==='lin'&&a.cycleId===cycle.id),cycleId:'new',id:'dup'});
+ commit();
+ const move={action:'regroup',group:'业务中心',groupRevision:0};
+ assert.throws(()=>save(move),e=>e.status===403);
+ save(move,'chen');
+ assert.throws(()=>save({...move,group:'品牌事业部'},'chen'),e=>e.status===409);
+ assert.equal(read('zhou','2098-05')[0].group,'业务中心');
+ assert.equal(read('zhou','2098-05')[0].record.tasks.length,0);
+ save({...move,groupRevision:1,group:null},'chen');
+ assert.equal(read()[0].group,null);
+ assert.deepEqual(read()[0].record,rows[0].record);
+ assert.equal(save({action:'add',group:'品牌事业部',ownerIds:['lin']},'chen').id,'d0');
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM department_review_versions').get().n,2);
+ assert.deepEqual(read()[0].record,rows[0].record);
+});
+test('管理员可以添加新负责人、移出后再添加，任务独立且不会创建重复绑定',t=>{
+ const {s,commit,read,save,sql}=fixture(t);
+ s.people.push({...s.people.find(p=>p.id==='lin'),id:'fresh',name:'新负责人',dept:'测试组'});
+ s.assessments.push({...s.assessments.find(a=>a.employeeId==='lin'),id:'new-eval',employeeId:'fresh'});
+ commit();
+ const add={action:'add',group:'业务中心',ownerIds:['fresh']};
+ const {id}=save(add,'chen');
+ assert.equal(read().find(d=>d.id===id).owner,'新负责人');
+ assert.equal(read().find(d=>d.id===id).version,0);
+ save({id,action:'regroup',groupRevision:1,group:null},'chen');
+ assert(!read().some(d=>d.id===id));
+ assert.throws(()=>save({id,version:0,action:'import',input:'t\t目标\t100'}),e=>e.status===403);
+ assert.equal(save(add,'chen').id,id);
+ save({id,version:0,action:'import',input:'t\t目标\t100'});
+ assert.equal(read().find(d=>d.id===id).record.tasks.length,1);
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM review_departments WHERE owner_id=?').get('fresh').n,1);
 });

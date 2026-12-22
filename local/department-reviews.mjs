@@ -8,6 +8,7 @@ import {firstReviewMonth,sheets,readLeadSheet,leadSnapshot} from './review-sheet
 import {matchExternalOkrScope} from '../lib/external-okr.mjs';
 import {mergeSheet,queueRating,resolveRating,writeIntent} from './review-merge.mjs';
 
+const reviewGroups = Object.freeze(['品牌事业部','业务中心','品质中台部']);
 const admin = user => user.roles.includes('admin');
 function binding(s,user,ownerId,month) {
   const person=s.people.find(p=>p.id===ownerId);
@@ -100,7 +101,13 @@ export function departmentReviews(sql,{connected=false}={}) {
   }
   sql.exec('CREATE TABLE IF NOT EXISTS review_departments (id TEXT PRIMARY KEY,name TEXT NOT NULL,owner_id TEXT NOT NULL,created_by TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(name,owner_id));'+
     'CREATE TABLE IF NOT EXISTS department_review_versions (department_id TEXT NOT NULL REFERENCES review_departments(id),month TEXT NOT NULL,version INTEGER NOT NULL,actor_id TEXT NOT NULL,updated_at TEXT NOT NULL,action TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(department_id,month,version))');
-  const catalog=()=>sql.prepare('SELECT id,name,owner_id FROM review_departments ORDER BY rowid').all();
+  // Group assignments are independent of the stable Feishu keys, task versions and review permissions.
+  sql.exec('CREATE TABLE IF NOT EXISTS department_review_groups (owner_id TEXT NOT NULL,revision INTEGER NOT NULL,group_name TEXT,actor_id TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(owner_id,revision))');
+  const membership=sql.prepare('INSERT INTO department_review_groups (owner_id,revision,group_name,actor_id,updated_at) VALUES (?,?,?,?,?)');
+  const catalog=()=>sql.prepare(`SELECT d.id,d.name,d.owner_id,g.group_name,coalesce(g.revision,0) AS group_revision
+    FROM review_departments d LEFT JOIN department_review_groups g ON g.owner_id=d.owner_id
+    AND g.revision=(SELECT max(revision) FROM department_review_groups WHERE owner_id=d.owner_id)
+    ORDER BY d.rowid`).all();
   const entry=(id,month)=>sql.prepare('SELECT * FROM department_review_versions WHERE department_id=? AND month=? ORDER BY version DESC LIMIT 1').get(id,month);
   const insert=sql.prepare('INSERT INTO department_review_versions(department_id,month,version,actor_id,updated_at,action,payload) VALUES(?,?,?,?,?,?,?)');
   const register=sql.prepare('INSERT INTO review_departments(id,name,owner_id,created_by,created_at) VALUES(?,?,?,?,?)');
@@ -109,25 +116,34 @@ export function departmentReviews(sql,{connected=false}={}) {
     try{const result=fn();sql.exec('COMMIT');return result;}
     catch(error){sql.exec('ROLLBACK');throw error;}
   };
+  // Keep existing work accessible while awaiting classification. Empty, removed manual entries stay hidden.
+  const visible=(d,month)=>!d.group_revision || d.group_name || linked(d.id,month) || !!entry(d.id,month);
   function available(s,user){
-    return !s.pilotWorkspace && user.active && (admin(user) || catalog().some(d=>s.cycles.some(c=>binding(s,user,d.owner_id,c.month))));
+    return !s.pilotWorkspace && user.active && (admin(user) || catalog().some(d=>s.cycles.some(c=>binding(s,user,d.owner_id,c.month)&&visible(d,c.month))));
   }
   function list(s,user,month){
     ensure(available(s,user),'无权查看部门负责人评分',403);
     ensure(s.cycles.some(c=>c.month===month),'请选择系统中已开通的月份');
     const departments=[];
-    for(const d of catalog()){
+    const rows=catalog();
+    for(const d of rows){
       const scope=binding(s,user,d.owner_id,month);
-      if(!scope)continue;
+      if(!scope||!visible(d,month))continue;
       const row=entry(d.id,month);
       const record=row ? JSON.parse(row.payload) : {tasks:[],ratings:{}};
       const updatedBy=row?.action==='seed'?'源文件':row?.action==='sheet'?'飞书':s.people.find(p=>p.id===row?.actor_id)?.name;
-      departments.push({id:d.id,name:d.name,...scope,...syncInfo(s,d,month),version:row?.version||0,updatedAt:row?.updated_at,updatedBy,
+      departments.push({id:d.id,name:d.name,group:d.group_name,groupRevision:d.group_revision,...scope,...syncInfo(s,d,month),version:row?.version||0,updatedAt:row?.updated_at,updatedBy,
         record,summary:summarizeReview(record)});
     }
-    const candidates=admin(user) ? s.people.filter(p=>binding(s,user,p.id,month)?.editable)
-      .map(p=>({id:p.id,name:p.name,dept:p.departmentPath||p.dept})) : [];
-    return {month,departments,candidates,admin:admin(user)};
+    const owners=new Map(rows.map(d=>[d.owner_id,d]));
+    const candidates=admin(user) ? s.people.flatMap(p=>{
+      const existing=owners.get(p.id);
+      if(existing?.group_name)return [];
+      const scope=binding(s,user,p.id,month);
+      if(!scope || (!existing&&!scope.editable))return [];
+      return [{id:p.id,name:p.name,dept:p.departmentPath||p.dept,existing:!!existing&&!!visible(existing,month)}];
+    }) : [];
+    return {month,groups:reviewGroups,departments,candidates,admin:admin(user)};
   }
   function save(userId,b){
     const saved=atomic(()=>{
@@ -136,17 +152,39 @@ export function departmentReviews(sql,{connected=false}={}) {
       const user=s.people.find(p=>p.id===userId);
       ensure(user?.active && !s.pilotWorkspace,'账号已停用或无权操作',403);
       const now=new Date().toISOString();
-      if(b?.action==='add'){
-        ensure(admin(user) && binding(s,user,b.ownerId,b.month)?.editable,'请指定可考核的部门负责人',403);
-        const name=typeof b.name==='string' && b.name.trim();
-        ensure(name && name.length<=50,'请填写部门名称，最多 50 字');
-        ensure(!catalog().some(d=>d.name===name && d.owner_id===b.ownerId),'该部门和负责人已添加',409);
-        const id=randomUUID();
-        register.run(id,name,b.ownerId,userId,now);
-        return {id,version:0};
+      if(b?.action==='add'||b?.action==='regroup'){
+        ensure(admin(user),'仅管理员可以管理部门负责人',403);
+        ensure(s.cycles.some(c=>c.month===b.month),'请选择系统中已开通的月份');
+        const group=b.group;
+        ensure(reviewGroups.includes(group)||(b.action==='regroup'&&group===null),'请选择品牌事业部、业务中心或品质中台部');
+        const rows=catalog();
+        if(b.action==='regroup'){
+          const d=rows.find(row=>row.id===b.id);
+          ensure(d&&binding(s,user,d.owner_id,b.month),'负责人不在当月考核范围',403);
+          ensure(b.groupRevision===d.group_revision,'负责人归属已更新，请刷新后重试',409);
+          ensure(d.group_name!==group,'负责人已在当前分组',409);
+          membership.run(d.owner_id,d.group_revision+1,group,userId,now);
+          return {id:d.id,group};
+        }
+        const ids=b.ownerIds;
+        ensure(Array.isArray(ids)&&ids.length>0&&ids.length<=100&&new Set(ids).size===ids.length,'请一次选择 1 至 100 位不同的负责人');
+        const added=ids.map(ownerId=>{
+          const existing=rows.find(row=>row.owner_id===ownerId);
+          const scope=binding(s,user,ownerId,b.month);
+          ensure(scope&&(existing||scope.editable),'请指定可考核的部门负责人',403);
+          ensure(!existing?.group_name,'所选人员已归组，请刷新后使用“调整部门”',409);
+          const id=existing?.id||randomUUID();
+          if(!existing){
+            const person=s.people.find(p=>p.id===ownerId);
+            register.run(id,person.dept||person.departmentPath||'负责人',ownerId,userId,now);
+          }
+          membership.run(ownerId,(existing?.group_revision||0)+1,group,userId,now);
+          return id;
+        });
+        return {id:added[0],ids:added,group};
       }
       const d=catalog().find(row=>row.id===b?.id);
-      ensure(d && binding(s,user,d.owner_id,b.month)?.editable,'无权修改此部门或月份的评分',403);
+      ensure(d && visible(d,b.month) && binding(s,user,d.owner_id,b.month)?.editable,'无权修改此部门或月份的评分',403);
       const previous=entry(d.id,b.month);
       const record=previous ? JSON.parse(previous.payload) : {tasks:[],ratings:{}};
       const live=linked(d.id,b.month);

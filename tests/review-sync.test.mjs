@@ -78,6 +78,28 @@ test('飞书录入后自动读回，来源更新不覆盖已确认的个人分�
  assert.equal(formal().score,85);assert.equal(get().editable,false);
  assert.throws(()=>rate(9,9),/无权/);assert.equal(base.writes.length,0);
 });
+test('待归组负责人沿用飞书键，调组不增加评分版本或影响双向同步和锁定',async t=>{
+ const {tick,get,rate,base,formal,save,registry,a}=prepare(t);
+ await tick();
+ const original=get();
+ assert.equal(original.group,null);
+ assert.equal(save({action:'add',ownerIds:['lin'],group:'品牌事业部'},'chen').id,'design');
+ assert.equal(get().version,original.version);
+ assert.deepEqual(get().record,original.record);
+ rate(8,9);
+ const pending=get().version;
+ save({action:'regroup',group:'业务中心',groupRevision:1},'chen');
+ assert.equal(get().version,pending);
+ await tick();
+ assert.equal(get().group,'业务中心');
+ assert.deepEqual(base.writes,[{[f.managerTime]:8,[f.managerQuality]:9}]);
+ assert.equal(formal().score,85);
+ await registry.confirm('chen',a.id,formal().fingerprint);
+ save({action:'regroup',group:null,groupRevision:2},'chen');
+ assert.equal(get().group,null);
+ assert.equal(get().sync.locked,true);
+ assert.throws(()=>rate(9,9),/无权/);
+});
 test('草稿跨重启续传，零分有效，回读后只更新个人待确认分，评语永不写入原表',async t=>{
  const {tick,get,rate,base,formal,run,reviews}=prepare(t);
  await tick();rate(0,null,'草稿');await tick();
