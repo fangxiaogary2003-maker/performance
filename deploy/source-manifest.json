@@ -1,14 +1,15 @@
 {
-  "application_version": "0.33.0",
+  "application_version": "0.33.1",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 691,
+  "tests_passed": 693,
   "frontend_sha256": {
-    "selfhost/public/app.css": "2d30d23a081d62c2ce7536f9746cb9f4f356783eb26c2e48e4b73ffe34c13215",
-    "selfhost/public/app.js": "a2845c829042b90927ed53a85b344e5769b2d8e9dfc79a5928b92278dbc79b20",
+    "selfhost/public/app.css": "7a3bb3a4374d0a614190f4f263ee50f2bf08902adaaa392e20e8678ccf762433",
+    "selfhost/public/app.js": "b386f13a49ad92544f923ba7880b951ea5371c601b112f8f0b852320adca114f",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-22-department-okr-groups",
-  "change_scope": "admin_managed_department_okr_groups",
-  "backup_source_commit": "aaae203c5cf870376646cf8cdf4804de1e83da32",
-  "preserved_production_patch": "20261126T083543Z-sso-entries"
+  "ui_revision": "2026-12-23-type-grade-sync",
+  "change_scope": "published_grade_sync_with_person_type",
+  "backup_source_commit": "fbbccb177d52ff23193da2081c1a5df0df1b82be",
+  "preserved_production_patch": "20261126T083543Z-sso-entries",
+  "backup_branch": "backup/before-type-grade-sync-20261223"
 }

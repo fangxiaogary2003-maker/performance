@@ -26,6 +26,19 @@ export function MailAuthorization({mail,onTest,testing}:any){
  return <div className="publish-mail-bar is-warn"><AlertCircle size={16}/><span>发送结果邮件前，需要先授权以你的飞书邮箱发信。长期授权在服务重启后仍然有效，凭证加密保存、只用于发信，不保存密码。<small className="publish-mail-alt">如飞书提示权限错误（应用未开通“离线访问 offline_access”），可先<a href={authHref('short')}>仅授权本次（约 2 小时）</a>。</small></span><a className="primary" href={authHref('')}><Mail size={14}/>授权飞书邮箱（长期）</a></div>;
 }
 
+// 已发布结果的等级仍按旧员工类型：列出名单和等级变化，管理员核对后一次更新。
+function TypeGradeSync({list,data,headers,onRefresh,notify}:any){
+ const [busy,B]=useState(false);if(!list?.length)return null;
+ async function sync(){
+  if(!window.confirm(`确认按当前员工类型更新 ${list.length} 人的等级？\n\n${list.slice(0,10).map((r:any)=>`${r.name}：${r.fromGrade||'—'} → ${r.toGrade||'—'}`).join('\n')}${list.length>10?'\n等':''}\n\n总分不变，考核表和绩效报告同步更新。不会自动通知员工。`))return;
+  B(true);try{const r=await revisionFetch(appPath('/api/syncTypeGrades'),{method:'POST',headers:headers(),body:JSON.stringify({items:list.map(({id,toType,toGrade}:any)=>({id,toType,toGrade})),revision:data.revision})}),x=await r.json();if(!r.ok)throw Error(x.error);await onRefresh();notify(`已按当前员工类型更新 ${list.length} 人的等级`);}
+  catch(e:any){notify(e.message||'操作失败');}finally{B(false);}
+ }
+ return <section className="panel type-grade-sync"><div className="panel-heading"><h3>等级与员工类型不一致 <span>{list[0].month} · {list.length} 人</span></h3><button className="primary" disabled={busy} onClick={sync}>按当前员工类型更新等级</button></div>
+  <p className="workbench-note">这些结果发布时按原来的员工类型定级，之后在人员管理中调整了类型。更新后，等级和考核表的分档标准按当前类型显示，总分不变。</p>
+  <div className="table-scroll"><table className="people-table"><thead><tr>{['员工','部门','员工类型','总分','等级变化'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{list.map((r:any)=><tr key={r.id}><td><b>{r.name}</b></td><td><small>{departmentLabel(r)}</small></td><td>{r.fromType} → {r.toType}</td><td>{fmt(r.finalScore)}</td><td>{r.fromGrade||'—'} → <b>{r.toGrade||'—'}</b></td></tr>)}</tbody></table></div></section>;
+}
+
 export function ResultPublishing({data,headers,onRefresh,notify,cycleId}:any){
  const cycles=data.publishing?.cycles||[];
  const [picked,P]=useState<Record<string,boolean>>({}),[sendMail,M]=useState(true),[busy,B]=useState(false),[last,L]=useState<any>(null),[filter,F]=useState('all'),admin=data.user.roles.includes('admin'),anyDirect=cycles.some((c:any)=>c.rows.some((r:any)=>r.direct)),anyHrbp=cycles.some((c:any)=>c.rows.some((r:any)=>r.hrbp)),both=!admin&&anyDirect&&anyHrbp,[scope,Sc]=useState(admin?(anyDirect?'direct':'all'):'all');
@@ -59,6 +72,7 @@ export function ResultPublishing({data,headers,onRefresh,notify,cycleId}:any){
  const readyIds=(cycle.rows||[]).filter((r:any)=>r.ready).map((r:any)=>r.id),allPicked=readyIds.length>0&&readyIds.every((id:string)=>picked[id]);
  const resend=(cycle.rows||[]).filter((r:any)=>r.status!=='active'&&r.email&&r.mail?.status!=='sent');
  return <div className="publish-page">
+  <TypeGradeSync list={data.publishing?.typeMismatches} data={data} headers={headers} onRefresh={onRefresh} notify={notify}/>
   <section className="panel">
    <div className="panel-heading"><h3>发布考核结果 <span>{cycle.month} 工作月份（右上角切换）</span></h3>
 </div>
