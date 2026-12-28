@@ -1,15 +1,15 @@
 {
-  "application_version": "0.47.0",
+  "application_version": "0.48.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 792,
+  "tests_passed": 794,
   "frontend_sha256": {
-    "selfhost/public/app.css": "9da9de5988a1fb74998a6a5a0495c77f06e6c9686ab30a7bad5900cbce10e360",
-    "selfhost/public/app.js": "e55ea0b64c674f3f456ef544542f58459ef88204f9879d052b7af8fba735ecae",
+    "selfhost/public/app.css": "7cd3568812a917c4d294c78adbd59e9a07b31166e306e61195c7501684fcf24a",
+    "selfhost/public/app.js": "c9f5c31c4beb842fd3642a1510b6f23d54aca945dea00f1af5e3805e8968f0f9",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-28-tasks-progress",
-  "change_scope": "progress_page_merged_into_tasks_collapsed_templates_no_batch_form_setup",
-  "backup_source_commit": "701c7e9fe0c014449bb884e0cc06dd6f39687526",
+  "ui_revision": "2026-12-28-inline-setup-confirm",
+  "change_scope": "inline_form_setup_choices_maintenance_confirmation_templates_merged",
+  "backup_source_commit": "df323c9933aec8e0986815e694e3bed608fcaae4",
   "preserved_production_patch": "20261126T083543Z-sso-entries",
-  "backup_branch": "backup/before-tasks-progress-20261228"
+  "backup_branch": "backup/before-inline-setup-20261228"
 }

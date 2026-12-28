@@ -56,7 +56,7 @@ const PLAN=['title','weight','goal','standard','due','criteria'],SELF=['result',
 export function WorkSheetSection({data,a,kind,onAction,busy,way='',setup}:Any){
  const access=a.workSheetAccess,problem=kind==='manager'?access?.managerProblem===undefined?'只读':access.managerProblem:access?.kind===kind?access.problem:'只读',canEdit=!!access&&!problem,sheet=a.workSheet,month=data.cycles.find((c:Any)=>c.id===a.cycleId)?.month||'',hrbp=kind==='hrbp',manager=kind==='manager',plan=hrbp||manager,locked=kind==='employee'&&planLocked(sheet);
  const [rows,R]=useState<Any[]|null>(way==='online'&&canEdit&&!sheet?[blank(setup?.type)]:null),[baseVersion,BV]=useState(sheet?.version||0),[dirty,D]=useState(false),[error,E]=useState(''),[note,N]=useState(''),[paste,P]=useState<string|null>(null);
- const type=rows||sheet||!setup?rowsType(rows||sheet?.rows):setup.type,kpi=type==='kpi',noun=kpi?'指标':'任务',goal=goalLabel(a);
+ const type=rows||sheet?rowsType(rows||sheet?.rows):setup?setup.type:a.formPlan?.type||'okr',kpi=type==='kpi',noun=kpi?'指标':'任务',goal=goalLabel(a);
  function switchType(next:string){if(next===type)return true;const list=rows||(sheet?editable(sheet.rows):null);if(!list)return true;if(!sheet&&!dirty){R([blank(next)]);return true;}if(dropsContent(list)&&!window.confirm('改为'+(SHEET_TYPES as Any)[next]+'后，名称、权重、交付标准、时间要求和完成情况会保留；目标、评分标准、自评和上级评分需要重新填写。确认更换？'))return false;if(!rows)BV(sheet?.version||0);R(convert(list,next));D(true);E('');return true;}
  useDirty(dirty,!setup);const stale=rows!==null&&baseVersion!==(sheet?.version||0);
  const open=(next:Any[],changed:boolean)=>{R(editable(next));BV(sheet?.version||0);D(changed);E('');};
@@ -94,7 +94,7 @@ export function WorkSheetSection({data,a,kind,onAction,busy,way='',setup}:Any){
   {note&&<p className="notice-inline" role="status">{note}</p>}{error&&<p className="notice-inline is-error" role="alert">{error}</p>}
   {stale&&<div className="sheet-warning">考核表刚被更新，你当前的填写仍保留。<button type="button" onClick={()=>{if(window.confirm('放弃当前填写，查看最新的考核表？')){R(null);D(false);}}}>查看最新内容</button></div>}
   {canEdit&&<div className="work-sheet-tools">
-   {!rows&&(way==='online'||!way||sheet)&&<button type="button" className={sheet&&!(locked&&!sheetFilled(sheet))?'':'primary'} onClick={()=>open(sheet?.rows||[BLANK],false)}><PenLine size={15}/>{locked?(sheetFilled(sheet)?'修改我的填写':'填写完成情况和自评'):sheet?(manager?'修改任务':'修改考核表'):'在线录入'}</button>}
+   {!rows&&(way==='online'||!way||sheet)&&<button type="button" className={sheet&&!(locked&&!sheetFilled(sheet))?'':'primary'} onClick={()=>open(sheet?.rows||[blank(type)],false)}><PenLine size={15}/>{locked?(sheetFilled(sheet)?'修改我的填写':'填写完成情况和自评'):sheet?(manager?'修改任务':'修改考核表'):'在线录入'}</button>}
    {(!way||way==='excel')&&!locked&&<><label className="okr-file"><input type="file" accept=".xlsx,.csv,.txt" onChange={e=>{const f=e.target.files?.[0];if(f)file(f);e.target.value='';}}/><Upload size={14}/>导入 Excel</label>
    <button type="button" onClick={()=>P(paste===null?'':null)}><ClipboardPaste size={14}/>粘贴表格</button>{Object.keys(SHEET_TYPES).filter(t=>!setup||t===type).map(t=><button type="button" key={t} onClick={()=>downloadTemplate(t,month+'_',goal)}><Download size={14}/>{setup?'下载':''}{t==='kpi'?'KPI':'OKR'}模板</button>)}</>}
    {hrbp&&sheet&&!rows&&<button type="button" className="work-sheet-remove" disabled={busy} onClick={()=>{if(window.confirm('移除'+a.employeeName+'的考核表？内容和评分会保留在历史记录中，之后可以直接录入分数或重新导入。'))onAction('removeWorkSheet',{id:a.id,version:sheet.version},false);}}><Trash2 size={14}/>移除考核表</button>}

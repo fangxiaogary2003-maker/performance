@@ -126,3 +126,22 @@ test('多维表联动按单个员工：表里的其他人不会带入；停止�
  r=applyTaskLink(s,id,{snapshot:table('12-30')},mutate);assert.equal(r.updated,1);assert.equal(a.workSheet.rows[0].due,'12-25');assert.equal(b.workSheet.rows[0].due,'12-30');
  mutate(s,P('m'),'saveWorkSheet',{id:a.id,kind:'manager',version:a.workSheet.version,rows:[plan({title:'上级修改'})]});assert.equal(a.workSheet.rows[0].title,'上级修改');mutate(s,P('h'),'removeTaskLink',{id,formId:b.id});assert.equal(s.taskLinks.length,0);
 });
+test('名单里选择录入方式和指标类型：只记住选择；选直接填分和选考核表可以互换；已有内容的要在设置里更换',()=>{
+ const {s,c,P,A}=fixture(),a=A('e1'),pick=(b,u='h')=>mutate(s,P(u),'setFormPlan',{id:a.id,...b}),row=()=>project(s,P('h'),false).roster.find(r=>r.assessmentId===a.id).setup;
+ assert.deepEqual([row().way,row().type,row().problem],['','','还没有设置工作任务']);pick({type:'kpi'});pick({way:'excel'});assert.deepEqual([row().way,row().type],['excel','kpi']);assert(!a.workSheet);assert.equal(row().problem,'还没有设置工作任务');
+ mutate(s,P('h'),'setDirectScore',{ids:[a.id]});assert.equal(row().way,'direct');assert.equal(row().problem,null);pick({way:'online'});assert.equal(a.directScore,undefined);assert.equal(row().way,'online');
+ for(const u of ['h3','m','e1'])assert.throws(()=>pick({way:'excel'},u),/不是你负责/);assert.throws(()=>pick({way:'direct'}),/录入方式/);assert.throws(()=>pick({way:'other'}),/录入方式/);assert.throws(()=>pick({type:'constructor'}),/指标类型/);assert.throws(()=>pick({}),/没有需要/);
+ mutate(s,P('h'),'saveFormSetup',{id:a.id,sheet:{version:0,rows:[plan()],way:'excel'}});assert.equal(row().way,'excel');assert.equal(row().type,'okr');assert.throws(()=>pick({type:'kpi'}),/已设置工作任务/);assert.throws(()=>pick({way:'online'}),/已设置工作任务/);
+});
+test('维护确认：按人员或按部门提交；设置有修改要重新确认，员工填写和评分不算修改；整批一起校验',()=>{
+ const {s,c,P,A}=fixture(),a=A('e1'),b=A('e2'),row=id=>project(s,P('admin'),false).roster.find(r=>r.assessmentId===id).setup,send=(ids,u='h',key)=>mutate(s,P(u),'confirmForms',{items:ids.map(id=>({id,key:key||row(id).key}))});
+ savePlan(s,P,a);assert.throws(()=>send([a.id,b.id]),/李四：还没有设置工作任务/);assert.equal(row(a.id).state,'none');
+ mutate(s,P('h'),'setDirectScore',{ids:[b.id]});send([a.id,b.id]);assert.deepEqual([row(a.id).state,row(b.id).state,row(a.id).byName],['confirmed','confirmed','HRBP甲']);
+ assert(s.audit.some(e=>e.action==='confirmForms'));
+ fill(s,P,a);submitSelf(s,P,a);assert.equal(row(a.id).state,'confirmed');mutate(s,P('h'),'setDirectScore',{id:b.id,source:hrbpOkrSource(s,s.assessments.find(x=>x.id===b.id)),score:88});assert.equal(row(b.id).state,'confirmed');
+ mutate(s,P('h'),'setCrossReview',{ids:[a.id],enabled:false});assert.equal(row(a.id).state,'changed');send([a.id],'h2');assert.equal(row(a.id).byName,'HRBP乙');
+ const old=row(a.id).key;mutate(s,P('h'),'saveExtraRules',{id:a.id,expected:null,rules:[{kind:'plus',effect:'points',max:3,name:'额外',text:'说明'}]});assert.equal(row(a.id).state,'changed');assert.throws(()=>send([a.id],'h',old),/刚被修改/);send([a.id],'admin');assert.equal(row(a.id).state,'confirmed');
+ for(const u of ['h3','m','e1'])assert.throws(()=>send([a.id],u),/仅管理员|不能确认本人/);assert.throws(()=>send([a.id,a.id]),/请选择/);
+ for(const u of ['e1','h','m']){const x=project(s,P(u),false).assessments.find(x=>x.id===a.id);assert.equal(x.formConfirm,undefined);}
+ const early=fixture('2026-11');assert.equal(project(early.s,early.P('h'),false).roster.find(r=>r.assessmentId===early.A('e1').id).setup,undefined);assert.throws(()=>mutate(early.s,early.P('h'),'confirmForms',{items:[{id:early.A('e1').id,key:'x'}]}),/2026年12月/);
+});

@@ -9,7 +9,7 @@ import {KIND_LABELS} from '../lib/assess-kind.mjs';
 type Any=any;
 // 绩效考核工作台的二级目录：按考核顺序排列。overview 是评分待办。
 export const WORKBENCH_STEPS:Any=[['launch','考核周期启动',Send],['roster','考核人员维护',Users],['forms','考评表维护',FileText],['overview','考评任务',ClipboardCheck]];
-export const workbenchStep=(page:string)=>({assign:'roster',quarter:'forms',team:'overview',review:'overview',reports:'overview'} as Any)[page]||page;
+export const workbenchStep=(page:string)=>({assign:'roster',team:'overview',review:'overview',reports:'overview'} as Any)[page]||page;
 // 手机上左侧菜单收起，用页面顶部的步骤条切换。
 export function WorkbenchSteps({page,onGo}:Any){const now=workbenchStep(page);return <nav className="wb-steps" aria-label="绩效考核工作台目录">{WORKBENCH_STEPS.map(([k,l]:Any,i:number)=><button key={k} className={now===k?'is-active':''} aria-current={now===k?'page':undefined} onClick={()=>onGo(k)}><i>{i+1}</i>{l}</button>)}</nav>;}
 export function PageTabs({tabs,page,onGo}:Any){return tabs.length<2?null:<div className="publish-scope page-tabs">{tabs.map(([k,l]:Any)=><button type="button" key={k} className={page===k?'is-active':''} onClick={()=>onGo(k)}>{l}</button>)}</div>;}

@@ -8,11 +8,11 @@ const typeOf=(r:Any)=>r.effect==='zero'?'zero':r.kind,TYPES:Any={plus:{kind:'plu
 // 考评表维护：统一加减分规则。所有员工类别和考核类别共用一份，HRBP可以修改文字；额外的加减分项在单个员工的考评表里添加。
 export function AdjustRulesPanel({data,onAction,busy}:Any){
  const [open,O]=useState(false),x=data.adjustRules;if(!x)return null;
- return <section className="panel"><div className="panel-heading"><h3>统一加减分规则 <span>{x.rules.length} 条 · 所有员工类别、考核类别均适用</span></h3>{x.canEdit&&<button disabled={busy} onClick={()=>O(true)}><PenLine size={14}/>修改文字</button>}</div>
-  <div className="form-template"><p className="subtle">在绩效总分的基础上加减。直属上级或部门负责人可以建议，HRBP 填写或采纳后计入。严重违规、触碰季度考核红线项直接判 0 分，不论其他得分和加分。要给某位员工额外添加加减分项，请在上方名单点“设置”，在该员工的考评表里添加。</p>
+ return <><details className="form-template"><summary>统一加减分规则 <small>{x.rules.length} 条 · 所有员工类别、考核类别均适用</small></summary>
+  <div className="rule-intro"><p className="subtle">在绩效总分的基础上加减。直属上级或部门负责人可以建议，HRBP 填写或采纳后计入。严重违规、触碰季度考核红线项直接判 0 分，不论其他得分和加分。要给某位员工额外添加加减分项，请在上方名单点“设置”，在该员工的考评表里添加。</p>{x.canEdit&&<button type="button" disabled={busy} onClick={()=>O(true)}><PenLine size={14}/>修改文字</button>}</div>
    <div className="table-scroll"><table className="people-table rule-table"><thead><tr><th>类别</th><th>规则</th><th>适用情形</th><th>计分</th></tr></thead><tbody>{x.rules.map((r:Any)=><tr key={r.id}><td><b className={'adjust-'+r.kind}>{KIND[r.kind]}</b></td><td><b>{r.name}</b>{r.only==='quarter'&&<small className="rule-only">仅季度考核</small>}</td><td className="rule-text">{r.text}</td><td>{ruleEffect(r)}</td></tr>)}</tbody></table></div>
-   {x.at&&<p className="subtle">{x.byName?x.byName+' ':''}于 {new Date(x.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})} 更新</p>}</div>
-  {open&&<RulesDialog x={x} busy={busy} onAction={onAction} onClose={()=>O(false)}/>}</section>;
+   {x.at&&<p className="subtle">{x.byName?x.byName+' ':''}于 {new Date(x.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})} 更新</p>}</details>
+  {open&&<RulesDialog x={x} busy={busy} onAction={onAction} onClose={()=>O(false)}/>}</>;
 }
 function RulesDialog({x,busy,onAction,onClose}:Any){
  const [rows,R]=useState<Any[]>(()=>structuredClone(x.rules)),[from]=useState(x.at),[error,E]=useState('');
