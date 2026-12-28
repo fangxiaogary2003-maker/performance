@@ -10,7 +10,7 @@ import {qualitySelfReviewRequired,qualitySelfReviewComplete} from '../lib/qualit
 import {sheetActive,sheetReady,workSheetScore,noteRequired} from '../lib/work-sheet.mjs';
 import {effectiveOkr} from '../lib/external-okr.mjs';
 import {normalizeAdjust} from '../lib/score-adjust.mjs';
-import {WorkSheetScoringSection} from './work-sheet';
+import {WorkSheetScoringSection,WorkSheetSection} from './work-sheet';
 import {AdjustList,SuggestionList,SuggestFields} from './score-adjust';
 import {TalentFields} from './quarter-score';
 import {QualityScores,ReviewNotices,ReviewSaveBar,ReviewSteps,filledQuality,qualityProblem,same,useReviewDirty} from './review-parts';
@@ -27,7 +27,7 @@ export function ManagerReviewSheet({data,a,onAction,busy}:Any){
  useEffect(()=>{if(!dirty)reset();},[source,editSource,draft?.updatedAt,dirty]);useReviewDirty(dirty,a.id);
  const update=(fn:Any)=>{F((f:Any)=>({...f,...fn(f)}));D(true);E('');},rating=(fn:Any)=>update((f:Any)=>({rating:{...f.rating,...fn(f.rating)}}));
  const live=currentAssessment(data,a)&&a.status==='active',submitted=a.monthlySubmission?.status==='submitted',locked=busy||saving,stale=base!==source||editBase!==editSource;
- const sheet=sheetReady(a),unfilled=sheetActive(a)&&!sheet,rateEdit=live&&submitted&&(!qualitySelfReviewRequired(a)||qualitySelfReviewComplete(a)),suggestEdit=live&&!!a.scoreAdjustAccess?.canSuggest,canEdit=rateEdit||suggestEdit;
+ const sheet=sheetReady(a),canPlan=live&&a.workSheetAccess?.managerProblem===null,unfilled=sheetActive(a)&&!sheet,rateEdit=live&&submitted&&(!qualitySelfReviewRequired(a)||qualitySelfReviewComplete(a)),suggestEdit=live&&!!a.scoreAdjustAccess?.canSuggest,canEdit=rateEdit||suggestEdit;
  const okr=effectiveOkr(a).score,sheetDone=sheet&&workSheetScore(a.workSheet)!==null,qualityDone=qualityEvaluationComplete(a.qualityEvaluations?.manager),adjustVisible=a.status==='active'?!!a.scoreAdjustAccess&&a.employeeId!==data.user.id:!!a.calculationSnapshot?.adjust,waiting=(a.adjustSuggestions||[]).filter((x:Any)=>x.status==='pending').length;
  // 只提交有变化的部分。工作任务和综合素质一起评完；加减分建议可以单独提交。
  function parts(){
@@ -42,13 +42,13 @@ export function ManagerReviewSheet({data,a,onAction,busy}:Any){
  }
  async function save(){if(!canEdit||locked||stale)return;let body;try{body=parts();if(!Object.keys(body).length)throw Error('内容没有变化');}catch(e:Any){E(e.message);return;}S(true);try{if(await onAction('submitManagerReview',{id:a.id,source:base,...body},false))D(false);}finally{S(false);}}
  async function saveDraft(){if(locked||stale)return;S(true);try{if(await onAction('saveMonthlyFormDraft',{id:a.id,kind:'manager',source:base,editSource:editBase,form:{tasks:[],...form.rating,review:{suggestions:form.suggestions,...(quarter?{talent:form.talent}:{})}}},false))D(false);}finally{S(false);}}
- const steps:Any[]=[['work-task-'+a.id,'工作任务 · '+(sheet?(sheetDone?okr+' 分':submitted?'待评分':'待员工提交自评'):unfilled?'待员工填写':okr===null?'由HRBP录入':okr+' 分'),sheet?sheetDone:okr!==null],['quality-score-'+a.id,'综合素质 · '+(qualityDone?'已评分':submitted?'待评分':'待员工提交自评'),qualityDone]];
+ const steps:Any[]=[['work-task-'+a.id,'工作任务 · '+(sheet?(sheetDone?okr+' 分':submitted?'待评分':'待员工提交自评'):unfilled?'待员工填写':okr===null?(canPlan?'可录入任务':'由HRBP录入'):okr+' 分'),sheet?sheetDone:okr!==null],['quality-score-'+a.id,'综合素质 · '+(qualityDone?'已评分':submitted?'待评分':'待员工提交自评'),qualityDone]];
  if(adjustVisible)steps.push(['score-adjust-'+a.id,'加减分建议 · '+(waiting?waiting+' 条待HRBP审核':a.adjustSuggestions?.length?'已处理':'选填'),true]);
  if(quarter)steps.splice(2,0,['quarter-score-'+a.id,'人才建设 · '+(talentDone(a)?'已评分':submitted?'待评分':'待员工提交自评'),talentDone(a)]);
  return <div className="monthly-sheet-form hrbp-review">
   <ReviewSteps steps={steps}/>
   <ReviewNotices draftStale={draft&&!savedDraft&&live} stale={dirty&&stale} onReload={reset}/>
-  <div id={'work-task-'+a.id}>{sheet?<WorkSheetScoringSection no="1 " a={a} work={form.rating.work} disabled={!rateEdit||locked} setRow={(id:string,k:string,v:Any)=>rating((r:Any)=>({work:r.work.map((x:Any)=>x.id===id?{...x,[k]:v}:x)}))}/>:<section className="sheet-section"><div className="sheet-section-title"><div><h4>1 工作任务</h4><p>{a.externalOkr?'得分由多维表格同步，无需上级评分。':unfilled?'HRBP已设置任务，员工还没有填完完成情况和自评分，填完后在这里逐项评分。':'得分由HRBP直接填写，无需上级评分。'}</p></div><span>{unfilled?'待员工填写':okr===null?'待录入':okr+' / 100'}</span></div></section>}</div>
+  <div id={'work-task-'+a.id}>{sheet&&(submitted||!canPlan)?<WorkSheetScoringSection no="1 " a={a} work={form.rating.work} disabled={!rateEdit||locked} setRow={(id:string,k:string,v:Any)=>rating((r:Any)=>({work:r.work.map((x:Any)=>x.id===id?{...x,[k]:v}:x)}))}/>:null}{canPlan&&!(sheet&&submitted)?<WorkSheetSection data={data} a={a} kind="manager" onAction={onAction} busy={busy}/>:sheet?null:<section className="sheet-section"><div className="sheet-section-title"><div><h4>1 工作任务</h4><p>{a.externalOkr?'得分由多维表格同步，无需上级评分。':unfilled?'HRBP已设置任务，员工还没有填完完成情况和自评分，填完后在这里逐项评分。':a.workSheet?'':'得分由HRBP直接填写，无需上级评分。'}</p></div><span>{unfilled?'待员工填写':okr===null?'待录入':okr+' / 100'}</span></div></section>}</div>
   <QualityScores a={a} no={2} who="主管" values={form.rating.values} comment={form.rating.comment} disabled={!rateEdit||locked} hint={submitted||!live?'参考员工自评分、已填事项与评分标准，独立填写0—10分。':'员工提交自评后开放评分。'} onValue={(k:string,v:Any)=>rating((r:Any)=>({values:{...r.values,[k]:v}}))} onComment={(comment:string)=>rating(()=>({comment}))}/>
   {quarter&&<section className="sheet-section" id={'quarter-score-'+a.id}><div className="sheet-section-title"><div><h4>3 人才建设</h4></div><span>{talentDone(a)?'已评分':'待评分'}</span></div><TalentFields value={form.talent} standard={data.quarter?.standards?.talent} disabled={!rateEdit||locked} onChange={(talent:Any)=>update(()=>({talent}))}/></section>}
   {adjustVisible&&<section className="sheet-section adjust-section" id={'score-adjust-'+a.id}><div className="sheet-section-title"><div><h4>{quarter?4:3} 加减分建议（选填）</h4><p>在绩效总分基础上建议加分或减分，HRBP 审核采纳后计入总分。</p></div></div>

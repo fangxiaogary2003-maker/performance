@@ -42,10 +42,10 @@ export function HrbpReviewSheet({data,a,onAction,busy}:Any){
  return <div className="monthly-sheet-form hrbp-review">
   <ReviewSteps steps={steps}/>
   <ReviewNotices draftStale={draft&&!savedDraft&&live} stale={dirty&&stale} onReload={reset}/>
-  <section className="sheet-section" id={'work-task-'+a.id}><div className="sheet-section-title"><div><h4>1 工作任务得分</h4><p>{a.externalOkr?'得分由多维表格同步，管理员确认后生效。':a.workSheet?'按下方工作任务考核表计分，由上级逐项评分。':'直接填写0—100分；也可以在下方填写或导入工作任务考核表，由上级评分。两种方式只用一种。'}</p></div><span>{okrScore===null?'未评':okrScore+' / 100'}</span></div>
+  <section className="sheet-section" id={'work-task-'+a.id}><div className="sheet-section-title"><div><h4>1 工作任务得分</h4><p>{a.externalOkr?'得分由多维表格同步，管理员确认后生效。':a.workSheet?'按下方工作任务考核表计分，由上级逐项评分。':a.directScore?'考评表维护中已选择直接填分，请在这里填写0—100分。':'直接填写0—100分；也可以在下方填写或导入工作任务考核表，由上级评分。两种方式只用一种。'}</p></div><span>{okrScore===null?'未评':okrScore+' / 100'}</span></div>
    {okrDirect&&<div className="form-grid"><label className="sheet-field">工作任务得分（0—100）<input aria-label="工作任务得分（0—100）" type="number" min={0} max={100} step={0.01} value={form.okr.score} disabled={!okrEdit||locked} onChange={e=>update({okr:{...form.okr,score:num(e.target.value)}})}/></label><label className="sheet-field">评分说明（选填）<input aria-label="工作任务评分说明" maxLength={3000} value={form.okr.comment} disabled={!okrEdit||locked} onChange={e=>update({okr:{...form.okr,comment:e.target.value}})}/></label></div>}
   </section>
-  {a.externalOkr?<ExternalOkrEntry data={data} a={a} onAction={onAction} busy={busy}/>:<WorkSheetSection key={'sheet-'+a.id} data={data} a={a} kind="hrbp" onAction={onAction} busy={busy}/>}
+  {a.externalOkr?<ExternalOkrEntry data={data} a={a} onAction={onAction} busy={busy}/>:!a.directScore&&<WorkSheetSection key={'sheet-'+a.id} data={data} a={a} kind="hrbp" onAction={onAction} busy={busy}/>}
   <QualityScores a={a} no={2} who="HRBP" values={form.values} comment={form.comment} disabled={!qualityEdit||locked} hint={submitted||!live?'参考员工自评分、已填事项与评分标准，独立填写0—10分。':'员工提交自评后开放评分；工作任务得分和加减分可以先填。'} onValue={(k:string,v:Any)=>update((f:Any)=>({values:{...f.values,[k]:v}}))} onComment={(comment:string)=>update({comment})}/>
   {adjustVisible&&<section className="sheet-section adjust-section" id={'score-adjust-'+a.id}><div className="sheet-section-title"><div><h4>3 加分项与减分项</h4><p>在绩效总分基础上直接加减。部门负责人可以建议，采纳后才计入总分。</p></div></div>
    {adjustEdit?<AdjustFields value={form.adjust} suggestions={suggestions} disabled={locked} onChange={(adjust:Any)=>update({adjust})}/>:<AdjustList items={a.scoreAdjust?.items}/>}</section>}

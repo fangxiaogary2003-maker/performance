@@ -36,12 +36,13 @@ function Dialog({data,cycleId,forms,onAction,busy,onClose}:Any){
    <form className="task-table-link" onSubmit={read}><label className="sheet-field">多维表格链接<input aria-label="多维表格链接" type="url" value={link} placeholder="https://…feishu.cn/base/…?table=tbl…" onChange={e=>L(e.target.value)}/></label><button className="primary" disabled={loading||!link.trim()}>{loading?'正在读取…':'读取表格'}</button></form>
    <details className="hint" open={!found&&!done||undefined}><summary>表格要求</summary><div><ul className="missing-list">
     <li><b>每人一行总分</b>：需要“员工”（或“姓名”）、“工作任务得分”、“考核月份”三列，“评分说明”选填。</li>
-    {month>=WORK_SHEET_FROM&&<li><b>每行一项任务</b>：列名与工作任务考核表模板一致，另加“员工”和“考核月份”列。任务事项、权重、交付标准要求、交付时效要求必需，其余列没有时由员工和上级在系统里填写。</li>}
+    {month>=WORK_SHEET_FROM&&<li><b>每行一项任务</b>：列名与工作任务考核表模板一致，另加“员工”和“考核月份”列。任务事项、权重、交付标准要求、交付时效要求必需，其余列没有时由员工和上级在系统里填写。表里多出来的列会自动带入，排在考核表最后。</li>}
     <li>第一次使用前，请表格管理员在多维表格右上角“…”→“更多”→“添加文档应用”中加入绩效系统应用，给“可阅读”权限。</li>
     <li>系统只读取，不会改动原表。开启联动后，原表更新会在约15分钟内自动同步；在系统里改过的、上级已评分或已发布的不再覆盖。</li></ul></div></details>
    {(error||sheet.error)&&<p className="notice-inline is-error" role="alert">{error||sheet.error}</p>}
    {found&&!sheet.error&&<div className="okr-import-preview">
     <p><b className="ok">{ok.length}</b> 人可导入{bad.length>0&&<>，<b className="warn">{bad.length}</b> {found.mode==='sheet'?'人':'行'}有问题不会导入</>}{skipped.length>0&&<>，{skipped.length} 行未填分数已跳过</>}。{notes.length>0&&<>另有 {notes.join('；')}，未读取。</>}</p>
+    {found.extra?.length>0&&<p>表里多出的列会排在考核表最后：{found.extra.join('、')}。</p>}{found.extraLeft?.length>0&&<p>以下列不会带入（涉及薪酬、证件等个人信息，或超过30列）：{found.extraLeft.join('、')}。</p>}
     {found.missing.length>0&&<p>表里没有本月数据的员工（{found.missing.length} 人）：{found.missing.slice(0,20).join('、')}{found.missing.length>20?'等':''}。{found.filtered?'链接带有视图，只读取了该视图筛选后的数据。':''}</p>}
     {unclear&&<label className="sheet-field task-table-check">表里的分数都不超过10，请选择计分方式<select aria-label="计分方式" value={scale} onChange={e=>S(e.target.value)}><option value="">请选择</option>{SCORE_SCALES.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>}
     {!found.hasMonth&&ok.length>0&&<label className="check task-table-check"><input type="checkbox" checked={sure} onChange={e=>Y(e.target.checked)}/>表里没有月份列，我确认这些是 {month} 的数据</label>}
