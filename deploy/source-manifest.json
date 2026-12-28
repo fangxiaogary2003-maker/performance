@@ -1,15 +1,15 @@
 {
-  "application_version": "0.46.0",
+  "application_version": "0.47.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
   "tests_passed": 792,
   "frontend_sha256": {
-    "selfhost/public/app.css": "f1194cbaac6f7768c1cd7d97a428dbd27dacfe8cd918278d35930f2db621538d",
-    "selfhost/public/app.js": "1c36b09f0ea3012fa02605a441590bc8515a9e77a0247bc6d086c1a4c5ee18f8",
+    "selfhost/public/app.css": "9da9de5988a1fb74998a6a5a0495c77f06e6c9686ab30a7bad5900cbce10e360",
+    "selfhost/public/app.js": "e55ea0b64c674f3f456ef544542f58459ef88204f9879d052b7af8fba735ecae",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-28-sheet-copy",
-  "change_scope": "per_person_sheet_import_copy_sources_and_per_person_table_links",
-  "backup_source_commit": "5b61c9e452fdc62d4c817843aac57602770def7a",
+  "ui_revision": "2026-12-28-tasks-progress",
+  "change_scope": "progress_page_merged_into_tasks_collapsed_templates_no_batch_form_setup",
+  "backup_source_commit": "701c7e9fe0c014449bb884e0cc06dd6f39687526",
   "preserved_production_patch": "20261126T083543Z-sso-entries",
-  "backup_branch": "backup/before-sheet-copy-20261228"
+  "backup_branch": "backup/before-tasks-progress-20261228"
 }
