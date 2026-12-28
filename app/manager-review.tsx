@@ -13,6 +13,7 @@ import {normalizeAdjust,rulesFor} from '../lib/score-adjust.mjs';
 import {WorkSheetScoringSection,WorkSheetSection} from './work-sheet';
 import {AdjustList,SuggestionList,SuggestFields} from './score-adjust';
 import {TalentScores,ProfitSection,RedLineList} from './quarter-score';
+import {ScoreCheck,useScoreCheck} from './score-check';
 import {QualityScores,ReviewNotices,ReviewSaveBar,ReviewSteps,filledQuality,qualityProblem,same,useReviewDirty} from './review-parts';
 type Any=any;
 const suggested=(rows:Any[],label:string,rules:Any)=>{try{return normalizeAdjust(rows,rules);}catch(e:Any){throw Error(label+e.message);}};
@@ -22,7 +23,7 @@ export function ManagerReviewSheet({data,a,onAction,busy}:Any){
  const rules=rulesFor(data.adjustRules?.rules||[],a),talentSaved=()=>({values:a.talentEvaluations?.manager?.values||{},comment:a.talentEvaluations?.manager?.comment||''});
  const saved=()=>{const v=monthlyFormValues(data,a,'manager') as Any;return {rating:{values:v.values,comment:v.comment,...(v.work?{work:v.work}:{})},suggestions:[] as Any[],talent:talentSaved()};};
  const initial=()=>{const base=saved(),d=savedDraft?.form,r=d?.review;if(!d)return base;return {rating:{values:d.values,comment:d.comment,...(d.work?{work:d.work}:{})},suggestions:r?.suggestions||[],talent:quarter&&r?.talent?r.talent:base.talent};};
- const [form,F]=useState<Any>(initial),[base,B]=useState(source),[editBase,EB]=useState(editSource),[dirty,D]=useState(false),[saving,S]=useState(false),[error,E]=useState('');
+ const [form,F]=useState<Any>(initial),[base,B]=useState(source),[editBase,EB]=useState(editSource),[dirty,D]=useState(false),[saving,S]=useState(false),[error,E]=useState(''),check=useScoreCheck();
  const reset=()=>{F(initial());B(source);EB(editSource);D(false);E('');};
  useEffect(()=>{if(!dirty)reset();},[source,editSource,draft?.updatedAt,dirty]);useReviewDirty(dirty,a.id);
  const update=(fn:Any)=>{F((f:Any)=>({...f,...fn(f)}));D(true);E('');},rating=(fn:Any)=>update((f:Any)=>({rating:{...f.rating,...fn(f.rating)}}));
@@ -40,12 +41,14 @@ export function ManagerReviewSheet({data,a,onAction,busy}:Any){
   if(rateEdit&&quarter&&(body.rating||!same(form.talent,now.talent))){const t=form.talent,p=talentProblem(t.values,t.comment);if(p)throw Error(p);if(!same(t,now.talent))body.talent=t;}
   return body;
  }
- async function save(){if(!canEdit||locked||stale)return;let body;try{body=parts();if(!Object.keys(body).length)throw Error('内容没有变化');}catch(e:Any){E(e.message);return;}S(true);try{if(await onAction('submitManagerReview',{id:a.id,source:base,...body},false))D(false);}finally{S(false);}}
+ // 可以单独提交的部分（例如只提加减分建议）；没评完的不会混进去。
+ const partial=()=>{try{return Object.keys(parts()).length>0;}catch{return false;}};
+ async function save(part=false){if(!canEdit||locked||stale)return;if(!part&&!check.run())return;let body;try{body=parts();if(!Object.keys(body).length)throw Error('内容没有变化');}catch(e:Any){E(e.message);return;}S(true);try{if(await onAction('submitManagerReview',{id:a.id,source:base,...body},false)){D(false);check.done();}}finally{S(false);}}
  async function saveDraft(){if(locked||stale)return;S(true);try{if(await onAction('saveMonthlyFormDraft',{id:a.id,kind:'manager',source:base,editSource:editBase,form:{tasks:[],...form.rating,review:{suggestions:form.suggestions,...(quarter?{talent:form.talent}:{})}}},false))D(false);}finally{S(false);}}
  const steps:Any[]=[['work-task-'+a.id,'工作任务 · '+(sheet?(sheetDone?okr+' 分':submitted?'待评分':(a.setupGate?'待HRBP确认考评表':'待员工提交自评')):unfilled?'待员工填写':okr===null?(canPlan?'可录入任务':'由HRBP录入'):okr+' 分'),sheet?sheetDone:okr!==null],['quality-score-'+a.id,qualityName(a)+' · '+(qualityDone?'已评分':submitted?'待评分':(a.setupGate?'待HRBP确认考评表':'待员工提交自评')),qualityDone]];
  if(adjustVisible)steps.push(['score-adjust-'+a.id,'加减分建议 · '+(waiting?waiting+' 条待HRBP审核':a.adjustSuggestions?.length?'已处理':'选填'),true]);
  if(quarter)steps.splice(2,0,['quarter-score-'+a.id,'人才建设 · '+(talentDone(a)?'已评分':submitted?'待评分':(a.setupGate?'待HRBP确认考评表':'待员工提交自评')),talentDone(a)]);
- return <div className="monthly-sheet-form hrbp-review">
+ return <ScoreCheck check={check} title={a.employeeName+' · 绩效考评表'} onPartial={check.open&&partial()?()=>save(true):null}><div className="monthly-sheet-form hrbp-review">
   <ReviewSteps steps={steps}/>
   <ReviewNotices draftStale={draft&&!savedDraft&&live} stale={dirty&&stale} onReload={reset}/>
   <div id={'work-task-'+a.id}>{sheet&&(submitted||!canPlan)?<WorkSheetScoringSection no="1 " a={a} work={form.rating.work} disabled={!rateEdit||locked} setRow={(id:string,k:string,v:Any)=>rating((r:Any)=>({work:r.work.map((x:Any)=>x.id===id?{...x,[k]:v}:x)}))}/>:null}{canPlan&&!(sheet&&submitted)?<WorkSheetSection data={data} a={a} kind="manager" onAction={onAction} busy={busy}/>:sheet?null:<section className="sheet-section"><div className="sheet-section-title"><div><h4>1 工作任务</h4><p>{a.externalOkr?'得分由多维表格同步，无需上级评分。':unfilled?'HRBP已设置任务，员工还没有填完完成情况和自评分，填完后在这里逐项评分。':a.workSheet?'':'得分由HRBP直接填写，无需上级评分。'}</p></div><span>{unfilled?'待员工填写':okr===null?'待录入':okr+' / 100'}</span></div></section>}</div>
@@ -56,6 +59,6 @@ export function ManagerReviewSheet({data,a,onAction,busy}:Any){
    {a.adjustSuggestions?.length>0&&<><h5>建议记录</h5><SuggestionList suggestions={a.adjustSuggestions} items={a.scoreAdjust?.items} userId={data.user.id} busy={locked} onWithdraw={live?(s:Any)=>onAction('withdrawScoreSuggestion',{id:a.id,suggestionId:s.id},false):null}/></>}
    {suggestEdit?<SuggestFields rules={rules} rows={form.suggestions} disabled={locked} name={a.employeeName} onChange={(suggestions:Any)=>update(()=>({suggestions}))}/>:live&&isHrbpOf(data.user,a)&&<p className="subtle">你同时是该员工的HRBP，请在“HRBP考评”中直接填写加减分。</p>}</section>}
   {error&&<p className="notice-inline is-error" role="alert">{error}</p>}
-  {canEdit&&<ReviewSaveBar dirty={dirty} savedDraft={savedDraft} saving={saving} disabled={locked||stale} onDraft={rateEdit?saveDraft:null} onSubmit={save} hint={rateEdit?(quarter?'工作任务、价值观和人才建设':'工作任务和综合素质')+'须一起评完；加减分建议选填。':'本次可填写的部分提交后立即生效。'}/>}
- </div>;
+  {canEdit&&<ReviewSaveBar dirty={dirty} savedDraft={savedDraft} saving={saving} disabled={locked||stale} onDraft={rateEdit?saveDraft:null} onSubmit={()=>save()} hint={rateEdit?(quarter?'工作任务、价值观和人才建设':'工作任务和综合素质')+'须一起评完；加减分建议选填。':'本次可填写的部分提交后立即生效。'}/>}
+ </div></ScoreCheck>;
 }

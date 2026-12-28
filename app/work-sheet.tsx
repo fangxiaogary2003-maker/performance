@@ -4,6 +4,7 @@ import {Upload,Download,Plus,Trash2,Save,ClipboardPaste,PenLine} from 'lucide-re
 import {WORK_SHEET_RULE,SHEET_TYPES,rowsType,goalLabel,rowHasScore,sheetWorkValues,kpiGuideRows,scoreGuideRows,workSheetTemplate,workSheetTable,parseWorkSheetTable,fixPercentWeights,sheetProblems,rowWeighted,workSheetScore,sheetFilled,rowFilled,planLocked,keepFilled,ENTERED_BY} from '../lib/work-sheet.mjs';
 import {parseTableText} from '../lib/hrbp-okr-import.mjs';
 import {SheetGrid} from './sheet-grid';
+import {ScoreCheck,useScoreCheck} from './score-check';
 import {readFirstSheet} from '../lib/xlsx-read.mjs';
 import {sheetsWorkbookBytes,download} from '../lib/exports.mjs';
 type Any=any;
@@ -33,17 +34,17 @@ const SCORING=['managerTimeliness','managerQuality','managerScore','managerComme
 export function WorkSheetScoring({sheet,work,setRow,disabled,goal}:Any){
  const rows=sheet.rows.map((r:Any)=>{const e=work?.find((x:Any)=>x.id===r.id)||{};return r.type==='kpi'?{...r,managerScore:e.score===''?null:e.score,managerComment:e.comment||''}:{...r,managerTimeliness:e.timeliness===''?null:e.timeliness,managerQuality:e.quality===''?null:e.quality,managerComment:e.comment||''};});
  const done=rows.filter((r:Any)=>rowWeighted(r)!==null),sum=done.reduce((n:number,r:Any)=>n+rowWeighted(r)!,0);
- return <><SheetGrid rows={rows} can={(k:string)=>SCORING.includes(k)} need={SCORING.slice(0,3)} goal={goal} disabled={disabled} set={(i:number,k:string,v:Any)=>setRow(rows[i].id,SCORE_KEYS[k],v??'')}/>
-  <p className="work-sheet-total">已评 {done.length} / {rows.length} 项{done.length===rows.length&&<>，工作任务得分 <b>{r2(sum)}</b> 分（10分制），换算百分制 <b>{r2(sum*10)}</b> 分</>}</p></>;
+ return <div data-score="工作任务"><SheetGrid rows={rows} can={(k:string)=>SCORING.includes(k)} need={SCORING.slice(0,3)} goal={goal} disabled={disabled} set={(i:number,k:string,v:Any)=>setRow(rows[i].id,SCORE_KEYS[k],v??'')}/>
+  <p className="work-sheet-total">已评 {done.length} / {rows.length} 项{done.length===rows.length&&<>，工作任务得分 <b>{r2(sum)}</b> 分（10分制），换算百分制 <b>{r2(sum*10)}</b> 分</>}</p></div>;
 }
 export const WorkSheetScoringSection=({a,no='',...rest}:Any)=><section className="sheet-section" id={'work-sheet-'+a.id}><div className="sheet-section-title"><div><h4>{no}工作任务 · 逐项评分</h4><p>{rowsType(a.workSheet.rows)==='kpi'?'对照每项指标的评分标准和目标完成情况打分。':'对照交付标准和员工总结，给每项任务的时效和质量打分。'}{WORK_SHEET_RULE}</p></div><span>{(SHEET_TYPES as Any)[rowsType(a.workSheet.rows)]} · {a.workSheet.rows.length} 项</span></div><WorkSheetScoring goal={goalLabel(a)} sheet={a.workSheet} {...rest}/></section>;
 
 // 综合素质已关闭、只评工作任务时使用的单独评分表。
 export function WorkSheetScoreForm({a,onAction,busy,canEdit}:Any){
  const initial=()=>sheetWorkValues(a.workSheet);
- const [work,W]=useState<Any[]>(initial),[dirty,D]=useState(false),key=a.workSheet.version+':'+(a.workSheet.scoredAt||'');
+ const [work,W]=useState<Any[]>(initial),[dirty,D]=useState(false),key=a.workSheet.version+':'+(a.workSheet.scoredAt||''),check=useScoreCheck();
  useEffect(()=>{W(initial());D(false);},[key]);useDirty(dirty);
- return <form className="monthly-sheet-form" onSubmit={async e=>{e.preventDefault();if(await onAction('scoreWorkSheet',{id:a.id,version:a.workSheet.version,rows:work},false))D(false);}}><WorkSheetScoringSection a={a} work={work} disabled={!canEdit||busy||!sheetFilled(a.workSheet)} setRow={(id:string,k:string,v:Any)=>{W(work.map(r=>r.id===id?{...r,[k]:v}:r));D(true);}}/>{canEdit&&(sheetFilled(a.workSheet)?<button className="primary" disabled={busy}><Save size={16}/>提交工作任务评分</button>:<p className="notice-inline">员工还没有填完完成情况和自评分，填完后即可评分。</p>)}</form>;
+ return <ScoreCheck check={check} title={a.employeeName+' · 工作任务评分'}><form className="monthly-sheet-form" noValidate onSubmit={async e=>{e.preventDefault();if(!check.run())return;if(await onAction('scoreWorkSheet',{id:a.id,version:a.workSheet.version,rows:work},false)){D(false);check.done();}}}><WorkSheetScoringSection a={a} work={work} disabled={!canEdit||busy||!sheetFilled(a.workSheet)} setRow={(id:string,k:string,v:Any)=>{W(work.map(r=>r.id===id?{...r,[k]:v}:r));D(true);}}/>{canEdit&&(sheetFilled(a.workSheet)?<button className="primary" disabled={busy}><Save size={16}/>提交工作任务评分</button>:<p className="notice-inline">员工还没有填完完成情况和自评分，填完后即可评分。</p>)}</form></ScoreCheck>;
 }
 export function useDirty(dirty:boolean,on=true){
  useEffect(()=>{if(!on)return;(window as Any).__performanceSheetDirty=dirty;const warn=(e:BeforeUnloadEvent)=>{if(dirty){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>{(window as Any).__performanceSheetDirty=false;window.removeEventListener('beforeunload',warn);};},[dirty,on]);
@@ -102,7 +103,7 @@ export function WorkSheetSection({data,a,kind,onAction,busy,way='',setup}:Any){
   {paste!==null&&canEdit&&<div className="work-sheet-paste"><textarea aria-label="粘贴考核表内容" placeholder="从 Excel 或飞书表格复制（包含表头），粘贴到这里" value={paste} onChange={e=>P(e.target.value)}/><button type="button" disabled={!paste.trim()} onClick={()=>load(parseTableText(paste))}>识别内容</button></div>}
   {rows&&canEdit?<>
    {!locked&&!setup&&<div className="sheet-types"><b>指标类型</b><div className="publish-scope" role="group" aria-label="指标类型">{Object.entries(SHEET_TYPES).map(([t,l])=><button type="button" key={t} className={type===t?'is-active':''} aria-pressed={type===t} onClick={()=>switchType(t)}>{l}</button>)}</div><small>{kpi?'按指标和目标考核，每项一个评分。':'按工作任务考核，每项评时效和质量。'}</small></div>}
-   <SheetGrid goal={goal} rows={rows} can={can} need={plan?PLAN:locked?SELF:[...PLAN,...SELF]} set={set} setExtra={locked?undefined:setExtra} onAdd={locked||rows.length>=100?undefined:add} onRemove={locked?undefined:(i:number)=>{R(rows.filter((_,n)=>n!==i));D(true);}} waiting={kind==='employee'?'由上级填写':'待评分'}/>
+   <div data-score={kind==='employee'&&!waiting?'工作任务':undefined}><SheetGrid goal={goal} rows={rows} can={can} need={plan?PLAN:locked?SELF:[...PLAN,...SELF]} set={set} setExtra={locked?undefined:setExtra} onAdd={locked||rows.length>=100?undefined:add} onRemove={locked?undefined:(i:number)=>{R(rows.filter((_,n)=>n!==i));D(true);}} waiting={kind==='employee'?'由上级填写':'待评分'}/></div>
    {!locked&&<button className="sheet-add" type="button" disabled={rows.length>=100} onClick={add}><Plus size={16}/>新增一项{noun}</button>}
    {problems.length>0&&<details className="work-sheet-problems" open={problems.length<=4||undefined}><summary>还有 {problems.length} 处需要补充</summary><ul className="missing-list">{problems.map((p:string)=><li key={p}>{p}</li>)}</ul></details>}
    <div className="work-sheet-save"><small>{plan?(kpi?'考核指标、权重、目标、交付标准、时间要求、评分标准必填，权重合计100%。':'任务事项、权重、交付标准、时效要求必填，权重合计100%。')+(hrbp?'员工和上级部分可留空；'+WORK_SHEET_RULE:'完成情况和自评由员工填写。'):WORK_SHEET_RULE+'除数据来源外均为必填，权重合计100%。'}</small><button type="button" onClick={()=>{if(!dirty||window.confirm('放弃当前未保存的填写？')){R(null);D(false);E('');N('');}}}>{setup?'取消修改':'取消'}</button>{!setup&&<button type="button" className="primary" disabled={busy||stale||problems.length>0} onClick={save}><Save size={16}/>保存考核表</button>}</div>
