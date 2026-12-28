@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {workbench,selectedTeamAssessment} from '../lib/workbench.mjs';
+import {workbench,selectedTeamAssessment,withoutSelf} from '../lib/workbench.mjs';
 import {monthlyAssessmentsToRate} from '../lib/monthly-collaboration.mjs';
 
 function fixture(){
@@ -51,4 +51,12 @@ test('失效的团队选择绝不回落其他员工；显式已发布历史只�
  assert.equal(selectedTeamAssessment(s,'c11','',current)?.id,current[0].id);
  const old=selectedTeamAssessment(s,'c11','a-停用已发布',current);assert.equal(old.status,'published');assert(!current.some(a=>a.id===old.id));
  const before=structuredClone(s);selectedTeamAssessment(s,'c11',old.id,current);assert.deepEqual(s,before);
+});
+
+test('团队评分名单不列本人：上级、HRBP、管理员相同；授权本人兼任HRBP的保留',()=>{
+ const {s,hrbp,manager,add}=fixture(),own=add('manager',{},{employeeId:'manager',managerId:'boss'}),self=add('hrbp',{},{employeeId:'hrbp',managerId:'boss'}),rows=s.assessments;
+ const names=u=>withoutSelf(rows,u).map(a=>a.id);
+ assert(!names(manager).includes(own.id));assert(names(manager).includes(self.id));assert.equal(names(manager).length,rows.length-1);
+ assert(!names(hrbp).includes(self.id));assert(!withoutSelf(rows,{...manager,roles:['admin']}).some(a=>a.id===own.id));
+ self.hrbpSelfReviewAuthorized=true;assert(names(hrbp).includes(self.id));
 });
