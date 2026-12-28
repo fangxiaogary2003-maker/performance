@@ -1,15 +1,15 @@
 {
-  "application_version": "0.53.0",
-  "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 816,
-  "frontend_sha256": {
-    "selfhost/public/app.css": "088c0598dc60efeaa34f89fd6b07e394285ef1e90c3d33ca7687e798a9a6a58c",
-    "selfhost/public/app.js": "f96fb90f4a4452b1eee3560600075f04995f1773f85c9ace22968c89e54dd756",
-    "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
-  },
-  "ui_revision": "2026-12-28-score-picker",
-  "change_scope": "score_picker_half_point_steps_with_standards",
-  "backup_source_commit": "0bf1010cfd0b9a2d7b38da3ce6ed97c6d59b6f6d",
-  "preserved_production_patch": "20261126T083543Z-sso-entries",
-  "backup_branch": "backup/before-score-picker-20261228"
+ "application_version": "0.54.0",
+ "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
+ "tests_passed": 824,
+ "frontend_sha256": {
+  "selfhost/public/app.css": "29f7f07a265df84bdfc8d2b8eb6ae0ee23258c382fe751882120741f7f3e0189",
+  "selfhost/public/app.js": "12616cae34ba59356827874acb5d75acd8b6b5da300c63d3bc73fd21498950b2",
+  "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
+ },
+ "ui_revision": "2026-12-28-own-dimensions",
+ "change_scope": "own_page_dimensions_adjust_approval_order_own_results_only",
+ "backup_source_commit": "6f6ecfc6e7d5d955580569cb6fc6c2057105a833",
+ "preserved_production_patch": "20261126T083543Z-sso-entries",
+ "backup_branch": "backup/before-own-dimensions-20261228"
 }

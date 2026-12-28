@@ -1,7 +1,7 @@
 'use client';
 import React,{useState} from 'react';
 import {Plus,Minus,Trash2,Send,AlertTriangle,Check,X,Undo2} from 'lucide-react';
-import {rulesFor,ADJUST_LABEL,ADJUST_RULE,ADJUST_LIMIT,ZERO_TEXT,adjustPoints,adjustTotals,keptItems,normalizeAdjust,ruleEffect} from '../lib/score-adjust.mjs';
+import {rulesFor,ADJUST_LABEL,ADJUST_RULE,ADJUST_LIMIT,ZERO_TEXT,adjustPoints,adjustTotals,keptItems,normalizeAdjust,ruleEffect,awaitsManager} from '../lib/score-adjust.mjs';
 type Any=any;
 const LABEL=ADJUST_LABEL as Any;
 const signed=(i:Any)=>adjustPoints(i,'−');
@@ -24,7 +24,7 @@ export function AdjustList({items}:Any){
  if(!items?.length)return <p className="subtle">没有加分项或减分项。</p>;
  return <ul className="adjust-list">{items.map((i:Any,n:number)=><li key={n} className={'is-'+i.kind}><b>{LABEL[i.kind]} {signed(i)}</b><span>{i.reason}{i.rule&&<small>适用规则：{i.rule}</small>}{i.suggestedBy&&<small>{i.suggestedBy} 建议，HRBP 已采纳</small>}</span></li>)}</ul>;
 }
-const outcome=(x:Any,items:Any[])=>{if(x.status==='pending')return '待HRBP审核';if(x.status==='withdrawn')return '已撤回';if(x.status==='rejected')return '未采纳：'+x.note;const used=(items||[]).find((i:Any)=>i.suggestionId===x.id);return !used?'已采纳，后由HRBP移除':used.points===x.points&&!used.zero===!x.zero?'已采纳':'已采纳，按“'+signed(used)+'”计入';};
+const outcome=(x:Any,items:Any[])=>{if(x.status==='pending')return '待HRBP审批';if(x.status==='withdrawn')return '已撤回';if(x.status==='rejected')return '未采纳：'+x.note;const used=(items||[]).find((i:Any)=>i.suggestionId===x.id);return !used?'已采纳，后由HRBP移除':used.points===x.points&&!used.zero===!x.zero?'已采纳':'已采纳，按“'+signed(used)+'”计入';};
 // 部门负责人看到的建议及处理结果；本人提出的、还没审核的可以撤回。
 export function SuggestionList({suggestions,items,userId,onWithdraw,busy}:Any){
  if(!suggestions?.length)return null;
@@ -42,14 +42,14 @@ export function SuggestFields({rows,onChange,disabled,name,rules,prefix=''}:Any)
   <div className="button-row"><button type="button" disabled={disabled||rows.length>=10} onClick={()=>add('plus')}><Plus size={15}/>建议加分</button><button type="button" disabled={disabled||rows.length>=10} onClick={()=>add('minus')}><Minus size={15}/>建议减分</button></div></div>;
 }
 // HRBP编辑区：先处理建议，再填写自己的加减分。value={rows,decisions}，由外层统一保存。
-export function AdjustFields({value,onChange,suggestions,disabled,rules}:Any){
+export function AdjustFields({value,onChange,suggestions,disabled,rules,a}:Any){
  const {rows,decisions}=value,pending=(suggestions||[]).filter((x:Any)=>x.status==='pending'),closed=(suggestions||[]).filter((x:Any)=>x.status!=='pending'),zero=rows.some((r:Any)=>isZero(r,rules)),{plus,minus}=adjustTotals(rows.filter((r:Any)=>!isZero(r,rules)));
  const set=(n:number,p:Any)=>onChange({rows:rows.map((r:Any,i:number)=>i===n?{...r,...p}:r),decisions}),add=(kind:string)=>onChange({rows:[...rows,newRow(kind,rules)],decisions});
  const drop=(id:string)=>decisions.filter((d:Any)=>d.id!==id),without=(id:string)=>rows.filter((r:Any)=>r.suggestionId!==id);
  const decide=(x:Any,approve:boolean)=>onChange({rows:approve?[...without(x.id),{kind:x.kind,points:x.points??'',reason:x.reason,ruleId:x.ruleId,rule:x.rule,zero:x.zero,suggestionId:x.id,suggestedBy:x.actorName}]:without(x.id),decisions:[...drop(x.id),{id:x.id,approve,note:''}]}),undo=(x:Any)=>onChange({rows:without(x.id),decisions:drop(x.id)});
  const remove=(n:number)=>{const id=rows[n].suggestionId,waiting=id&&pending.some((x:Any)=>x.id===id);onChange({rows:rows.filter((_:Any,i:number)=>i!==n),decisions:waiting?drop(id):decisions});};
  return <div className="adjust-editor">
-  {pending.length>0&&<div className="adjust-review"><h5>部门负责人的建议 · {pending.length} 条待审核</h5>{pending.map((x:Any)=>{const d=decisions.find((d:Any)=>d.id===x.id);return <div key={x.id} className={'adjust-suggestion is-'+x.kind}><div><b>建议{LABEL[x.kind]} {signed(x)}</b><p>{x.reason}</p><small>{x.rule&&x.rule+' · '}{x.actorName} · {time(x.at)}{d?.approve&&' · 已选采纳，保存后生效，下方可以调整'}</small>{d&&!d.approve&&<label className="sheet-field">不采纳的原因（必填）<input aria-label={'不采纳'+x.actorName+'建议的原因'} maxLength={1000} value={d.note} disabled={disabled} onChange={e=>onChange({rows,decisions:decisions.map((y:Any)=>y.id===x.id?{...y,note:e.target.value}:y)})}/></label>}</div><div className="button-row">{d?<button type="button" disabled={disabled} onClick={()=>undo(x)}><Undo2 size={14}/>重新选择</button>:<><button type="button" disabled={disabled} onClick={()=>decide(x,false)}><X size={14}/>不采纳</button><button type="button" className="primary" disabled={disabled} onClick={()=>decide(x,true)}><Check size={14}/>采纳</button></>}</div></div>;})}</div>}
+  {pending.length>0&&<div className="adjust-review"><h5>部门负责人的建议 · {pending.length} 条待审批</h5>{pending.map((x:Any)=>{const d=decisions.find((d:Any)=>d.id===x.id);return <div key={x.id} className={'adjust-suggestion is-'+x.kind}><div><b>建议{LABEL[x.kind]} {signed(x)}</b><p>{x.reason}</p><small>{x.rule&&x.rule+' · '}{x.actorName} · {time(x.at)}{d?.approve&&' · 已选采纳，保存后生效，下方可以调整'}</small>{d&&!d.approve&&<label className="sheet-field">不采纳的原因（必填）<input aria-label={'不采纳'+x.actorName+'建议的原因'} maxLength={1000} value={d.note} disabled={disabled} onChange={e=>onChange({rows,decisions:decisions.map((y:Any)=>y.id===x.id?{...y,note:e.target.value}:y)})}/></label>}</div><div className="button-row">{!d&&!zero&&a&&awaitsManager(a,x,a.preview?.weights)?<span className="badge planned"><i/>上级评分完成后审批</span>:d?<button type="button" disabled={disabled} onClick={()=>undo(x)}><Undo2 size={14}/>重新选择</button>:<><button type="button" disabled={disabled} onClick={()=>decide(x,false)}><X size={14}/>不采纳</button><button type="button" className="primary" disabled={disabled} onClick={()=>decide(x,true)}><Check size={14}/>采纳</button></>}</div></div>;})}</div>}
   {rows.map((r:Any,n:number)=><div className={'adjust-row is-'+r.kind} key={n}><div className="adjust-kind"><b>{LABEL[r.kind]}项</b>{r.suggestedBy&&<small>{r.suggestedBy} 建议</small>}</div><PointsField r={r} rules={rules} label={'第'+(n+1)+'条'+LABEL[r.kind]+'分数'} name={LABEL[r.kind]+'分数'} disabled={disabled} onChange={(p:Any)=>set(n,p)}/><RuleSelect r={r} rules={rules} label={'第'+(n+1)+'条'} disabled={disabled} onChange={(p:Any)=>set(n,p)}/><label className="sheet-field">原因（必填）<textarea aria-label={'第'+(n+1)+'条'+LABEL[r.kind]+'原因'} maxLength={1000} value={r.reason} disabled={disabled} placeholder={hint(r,rules,r.kind==='plus'?'具体贡献、结果和依据':'具体事项、影响和依据')} onChange={e=>set(n,{reason:e.target.value})}/></label>{!disabled&&<button type="button" className="sheet-remove" aria-label={'删除第'+(n+1)+'条'} onClick={()=>remove(n)}><Trash2 size={14}/>删除</button>}</div>)}
   {!disabled&&<div className="button-row"><button type="button" onClick={()=>add('plus')} disabled={rows.length>=20}><Plus size={15}/>新增加分项</button><button type="button" onClick={()=>add('minus')} disabled={rows.length>=20}><Minus size={15}/>新增减分项</button></div>}
   {zero&&<p className="notice-inline is-error adjust-zero" role="status"><AlertTriangle size={16}/>保存后，这位员工本期绩效判定为不合规，总分为 0 分，不论其他得分和加分。请写明事实和依据。</p>}
@@ -64,7 +64,7 @@ export function ScoreAdjustSection({data,a,onAction,busy}:Any){
  const access=a.scoreAdjustAccess,own=a.employeeId===data.user.id,published=a.status!=='active',x=a.scoreAdjust,p=published?a.calculationSnapshot:a.preview;
  if(published?!p?.adjust:!access||own)return null;
  const {plus,minus,zero}=adjustTotals(x?.items),total=published?a.finalScore:p?.finalScore,suggest=access?.canSuggest;
- return <section className="sheet-section adjust-section" id={'score-adjust-'+a.id}><div className="sheet-section-title"><div><h4>加分项与减分项</h4><p>{suggest?'你可以建议加分或减分，HRBP 审核采纳后计入总分。':'在绩效总分基础上直接加减；部门负责人可以建议，由 HRBP 审核。'}</p></div><span>{zero?'判 0 分':plus||minus?[plus&&'+'+plus,minus&&'−'+minus].filter(Boolean).join(' / ')+' 分':'无'}</span></div>
+ return <section className="sheet-section adjust-section" id={'score-adjust-'+a.id}><div className="sheet-section-title"><div><h4>加分项与减分项</h4><p>{suggest?'你可以建议加分或减分，HRBP 审批同意后计入总分。':'在绩效总分基础上直接加减；部门负责人可以建议，由 HRBP 审批。'}</p></div><span>{zero?'判 0 分':plus||minus?[plus&&'+'+plus,minus&&'−'+minus].filter(Boolean).join(' / ')+' 分':'无'}</span></div>
   <AdjustList items={x?.items}/>{total!=null&&p?.referenceTotal!=null&&(plus>0||minus>0||zero)&&<p className="adjust-total">加减前 {p.referenceTotal} 分，计入后 <b>{total} 分</b></p>}
   {!own&&a.adjustSuggestions?.length>0&&<><h5>建议记录</h5><SuggestionList suggestions={a.adjustSuggestions} items={x?.items} userId={data.user.id} busy={busy} onWithdraw={published?null:(s:Any)=>onAction('withdrawScoreSuggestion',{id:a.id,suggestionId:s.id},false)}/></>}
   {suggest&&<><h5>建议加减分</h5><SuggestForm rules={rulesFor(data.adjustRules.rules,a)} name={a.employeeName} busy={busy} onSubmit={(item:Any)=>onAction('suggestScoreAdjust',{id:a.id,item},false)}/></>}

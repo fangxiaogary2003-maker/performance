@@ -93,3 +93,13 @@ test('员工提交自评前，HRBP可以先保存工作任务得分和加减分�
  const source=hrbpReviewSource(s,a());mutate(s,h,'saveMonthlyFormDraft',{id,kind:'hrbp',source:monthlyFormSource(s,a(),'hrbp'),form:{tasks:[],values:{[FORM_TEMPLATE.quality[0].key]:7},comment:'',review:{source,okr:{score:86,comment:''},adjust:[{kind:'minus',points:'',reason:'待补'}],decisions:[]}}});
  const d=view(s,h,false).assessments.find(x=>x.id===id).monthlyFormDrafts.hrbp.form;assert.equal(d.review.source,source);assert.equal(d.review.okr.score,86);assert.equal(d.review.adjust[0].reason,'待补');assert.equal(a().hrbpOkrEvaluation.score,85);
 });
+test('上级评分完成后HRBP才审批建议；HRBP自己填写不受限制；判0分的不用等',()=>{
+ const f=fixture(),kept=f.a.qualityEvaluations.manager;suggest(f,f.m,plus(3,'攻克难题'));delete f.a.qualityEvaluations.manager;const x=f.a.adjustSuggestions[0];
+ const keys=()=>cycleProgress(f.s,f.c.id).rows.find(r=>r.id===f.id).pending.map(p=>p.key),state=()=>workbench(view(f.s,f.h,false),f.h,f.c.id).hrbpPeople.find(r=>r.a.id===f.id).adjust.state;
+ for(const d of [[[{...plus(3),suggestionId:x.id}],[{id:x.id,approve:true}]],[[],[{id:x.id,approve:false,note:'不同意'}]]])assert.throws(()=>decide(f,...d),/评分完成后才能审批/);
+ assert.equal(x.status,'pending');assert(!keys().includes('adjust_review'));assert(keys().includes('manager_quality'));assert.equal(state(),'waiting');
+ decide(f,[plus(1,'HRBP直接填写')],[]);assert.equal(f.a.scoreAdjust.items.length,1,'HRBP可以先直接填写');
+ f.a.qualityEvaluations.manager=kept;assert(keys().includes('adjust_review'));assert.equal(state(),'pending');
+ decide(f,[plus(1,'HRBP直接填写'),{...plus(3,'攻克难题'),suggestionId:x.id}],[{id:x.id,approve:true}]);assert.equal(f.p.finalScore,84);
+ const g=fixture();suggest(g,g.m,zero());delete g.a.qualityEvaluations.manager;const z=g.a.adjustSuggestions[0];decide(g,[{...zero(),suggestionId:z.id}],[{id:z.id,approve:true}]);assert.equal(g.p.finalScore,0);
+});

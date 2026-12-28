@@ -62,7 +62,7 @@ test('HRBP先设任务，员工补齐后才能提交，之后上级才能评分'
  fill(s,P,a,{title:'改名',weight:50,standard:'降低要求',due:'随便'});
  assert.deepEqual([a.workSheet.rows[0].title,a.workSheet.rows[0].weight,a.workSheet.rows[0].standard,a.workSheet.rows[0].due],['上线客服系统',100,'全部功能可用','12月20日前']);assert(sheetFilled(a.workSheet));
  submitSelf(s,P,a);assert(managerSheetPending(a));
- mutate(s,P('m'),'scoreWorkSheet',{id:a.id,version:a.workSheet.version,rows:[{id:a.workSheet.rows[0].id,timeliness:8,quality:9,comment:''}]});assert.equal(effectiveOkr(a).score,85);
+ mutate(s,P('m'),'scoreWorkSheet',{id:a.id,version:a.workSheet.version,rows:[{id:a.workSheet.rows[0].id,timeliness:8,quality:9,comment:'资料齐全'}]});assert.equal(effectiveOkr(a).score,85);
 });
 test('HRBP必须填齐任务、权重、标准、时效；重新保存任务时保留员工已填内容',()=>{
  const {s,P,A}=fixture(),a=A('e1');

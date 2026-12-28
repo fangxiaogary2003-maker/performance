@@ -4,9 +4,10 @@ import {CalendarRange,ArrowRight} from 'lucide-react';
 import {workbench} from '../lib/workbench.mjs';
 import {cycleLabel,canEnterTasks} from '../lib/assessment-period.mjs';
 import {sheetWaiting} from '../lib/work-sheet.mjs';
+// “我的绩效”（mine）里不提示跨部门评分，这类待办只在绩效考核工作台显示。
 // 转正考核是单独的批次：别的批次里有待办时，在当前页面提示并可一键切换。
-export function RegularHints({data,cycleId,onCycle}:any){
- const rows=data.cycles.filter((c:any)=>c.regular&&c.id!==cycleId).map((c:any)=>{const w=workbench(data,data.user,c.id),own=w.own?.status==='active'&&!w.own.setupGate&&w.own.monthlySubmission?.status!=='submitted',ids=new Set([...w.managerPending,...w.hrbpPending,...w.assignPending].map((r:any)=>r.a.id).concat(w.crossReviews.map((a:any)=>a.id)));return {c,own,due:w.own?.regularDue,count:ids.size};}).filter((x:any)=>x.own||x.count);
+export function RegularHints({data,cycleId,onCycle,mine=false}:any){
+ const rows=data.cycles.filter((c:any)=>c.regular&&c.id!==cycleId).map((c:any)=>{const w=workbench(data,data.user,c.id),own=w.own?.status==='active'&&!w.own.setupGate&&w.own.monthlySubmission?.status!=='submitted',ids=new Set([...w.managerPending,...w.hrbpPending,...w.assignPending].map((r:any)=>r.a.id).concat(mine?[]:w.crossReviews.map((a:any)=>a.id)));return {c,own,due:w.own?.regularDue,count:ids.size};}).filter((x:any)=>x.own||x.count);
  // HRBP已为后续月份设好工作任务：提醒本人填写。
  const sheets=data.cycles.filter((c:any)=>!c.regular&&c.id!==cycleId&&data.assessments.some((a:any)=>a.cycleId===c.id&&a.employeeId===data.user.id&&!a.setupGate&&sheetWaiting(a)));
  // 任务还没有录入的后续月份：员工本人和直属上级都可以先录入。

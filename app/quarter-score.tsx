@@ -30,14 +30,7 @@ export function QuarterDetail({a}:Any){
  const table=(name:string,items:Any[],by:Any,self?:Any)=><table className="sheet-table sheet-score-records"><thead><tr><th>{name}</th>{self&&<th>员工自评（参考）</th>}<th>上级评分</th><th>HRBP评分</th><th>综合得分</th></tr></thead><tbody>{items.map((i:Any)=>{const m=by.manager?.values?.[i.key],h=by.hrbp?.values?.[i.key];return <tr key={i.key}><th scope="row">{i.name}<small>{weightText(i)}</small></th>{self&&<td>{show(self[i.key])}</td>}<td>{show(m)}</td><td>{show(h)}</td><td>{show(combinedItem(m,h,p?.weights))}</td></tr>;})}</tbody></table>;
  return <>{table('价值观',qualityItems(a),q,a.qualitySelfEvaluation?.values||{})}{table('人才建设',TALENT_ITEMS,t)}<h4>公司利润</h4><ProfitTable p={p}/></>;
 }
-// “我的绩效”里的跨部门评分维度和标准；只列标准，不出现评分人。
-const bands=(text:string)=>text.split(';').map(s=>{const m=s.match(/^(.*)\(([^()]*)\)$/);return m?[m[2],m[1]]:['',s];});
-export function CrossGuide({a}:Any){
- const items=crossItems(a);
- return <details className="sheet-summary cross-guide" open><summary>跨部门评分维度与标准<small>{items.length} 项，每项 0—10 分，{isQuarter(a)?'共占总分 10%':'共占工作事项 30%'}</small></summary><p className="subtle">由HRBP指定的跨部门同事按下面的标准评分，你不用填写。对照标准，可以提前了解协作方面的要求。</p>
-  <div className="cross-guide-list">{items.map((i:Any)=><section key={i.key}><h5>{i.name}<small>{weightText(i)}</small></h5><dl>{bands(i.standard).map(([range,text]:Any)=><div key={range+text}><dt>{range} 分</dt><dd>{text}</dd></div>)}</dl></section>)}</div></details>;
-}
-// 员工填表时可查看的季度各板块标准。
+// 季度各板块标准（只读查看时）；员工本人在“考核维度”里看。
 export function QuarterGuide({rules}:Any){
  return <details className="sheet-summary"><summary>人才建设、公司利润标准和季度考核红线项</summary><table className="sheet-table sheet-score-records"><thead><tr><th>人才建设</th><th>评分标准</th></tr></thead><tbody>{TALENT_ITEMS.map((i:Any)=><tr key={i.key}><th scope="row">{i.name}<small>{weightText(i)}</small></th><td>{i.standard}</td></tr>)}</tbody></table><p><b>公司利润（占总分 10%）</b>：{PROFIT_RULE}</p><RedLineList rules={rules}/></details>;
 }

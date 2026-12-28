@@ -36,7 +36,7 @@ test('直属上级可以录入下属任务，自动出现在HRBP的考评表维�
  save(f,'e1','employee',a,a.workSheet.rows.map(r=>({...r,...done,title:'改名',weight:50})));assert.equal(a.workSheet.rows[0].title,'上线客服系统');assert.equal(a.workSheet.kind,'manager');assert.equal(a.workSheet.filledByName,'张三');
  save(f,'m','manager',a,[{...a.workSheet.rows[0],due:'12月25日前'}]);assert.equal(a.workSheet.rows[0].due,'12月25日前');assert.equal(a.workSheet.rows[0].result,'已上线');
  submit(f,a);assert.throws(()=>save(f,'m','manager',a,a.workSheet.rows),/已填写完成/);
- mutate(f.s,f.P('m'),'scoreWorkSheet',{id:a.id,version:a.workSheet.version,rows:[{id:a.workSheet.rows[0].id,timeliness:8,quality:9,comment:''}]});assert.equal(effectiveOkr(a).score,85);
+ mutate(f.s,f.P('m'),'scoreWorkSheet',{id:a.id,version:a.workSheet.version,rows:[{id:a.workSheet.rows[0].id,timeliness:8,quality:9,comment:'资料齐全'}]});assert.equal(effectiveOkr(a).score,85);
 });
 test('只有直属上级能以上级身份录入；员工先录入的上级也能改，版本冲突会提示',()=>{
  const f=fixture(),a=f.A('e1');for(const u of ['m2','h','e1','admin'])assert.throws(()=>save(f,u,'manager',a,[plan()]),/仅直属上级/);

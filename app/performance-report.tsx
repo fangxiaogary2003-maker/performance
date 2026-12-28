@@ -2,6 +2,7 @@
 import React,{useMemo,useState} from 'react';
 import {ResponsiveContainer,LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip,Legend} from 'recharts';
 import {Printer,ChevronRight,ChevronDown,RotateCcw,Building2,UserRound,Activity,ListOrdered} from 'lucide-react';
+import {PersonResults} from './performance-results';
 import {EmployeeArea,AverageArea,ItemArea,Bars} from './report-areas';
 import {buildReport,departmentOptions,deptKey,REPORT_ITEMS,DEPT_LEVELS,REPORT_POPULATIONS,reportFor} from '../lib/performance-report.mjs';
 // Performance report with a chosen scope: department level, employees, month range and assessment items.
@@ -16,7 +17,7 @@ const delta=(a:any,b:any)=>a===null||b===null||a===undefined||b===undefined?null
 function Delta({v}:{v:number|null}){if(v===null)return <small className="subtle">—</small>;return <small className={v>0?'delta up':v<0?'delta down':'delta'}>{v>0?'+':''}{v}</small>;}
 const gradeText=(g:any)=>Object.keys(g||{}).length?Object.entries(g).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>`${k} ${v}`).join(' · '):'—';
 const STATUS:any={active:'进行中',published:'已发布',archived:'已归档',imported:'历史导入'};
-export function PerformanceReport({data}:any){
+export function PerformanceReport({data,onExport,onSheet}:any){
  // 职员与产线员工分开出报告：产线员工有单独的定级标准，不进入职员的统计和“高绩效”名单。
  const full=data.reports,[pop,Pop]=useState(()=>{const has=(k:string)=>(full?.cycles||[]).some((c:any)=>c.records.some((r:any)=>(r.category||'staff')===k));return !has('staff')&&has('production')?'production':'staff';}),rep=useMemo(()=>reportFor(full,pop),[full,pop]),cycles:any[]=rep?.cycles||[];
  const popCount=(k:string)=>new Set((full?.cycles||[]).flatMap((c:any)=>c.records.filter((r:any)=>(r.category||'staff')===k).map((r:any)=>r.employeeId))).size;
@@ -58,7 +59,7 @@ export function PerformanceReport({data}:any){
   </div>
   <div className="ra-tabs no-print" role="tablist" aria-label="报告区域">{AREAS.map(([k,l,d,Icon])=><button type="button" role="tab" key={k} aria-selected={area===k} className={area===k?'is-on':''} onClick={()=>A(k)}><Icon size={18}/><span><b>{l}</b><small>{d}</small></span></button>)}</div>
   <h4 className="ra-print-title">{(AREAS.find(x=>x[0]===area)||AREAS[0])[1]}</h4>
-  {area==='person'&&<EmployeeArea records={r.records} allRecords={allRecords} picked={person} onPick={Pp}/>}
+  {area==='person'&&<EmployeeArea records={r.records} allRecords={allRecords} picked={person} onPick={Pp} extra={(id:string)=><PersonResults key={id} data={data} employeeId={id} onExport={onExport} onSheet={onSheet}/>}/>}
   {area==='avg'&&<AverageArea records={r.records} report={r} level={r.subLevel-1} subName={r.subLevel<=3?subName:'下级部门'}/>}
   {area==='item'&&<ItemArea records={r.records} level={r.subLevel-1} subName={r.subLevel<=3?subName:'下级部门'} onPick={pick}/>}
   {area==='dept'&&<>

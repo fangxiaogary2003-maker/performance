@@ -26,7 +26,7 @@ export function Bars({rows,max=100,onClick,unit=''}:any){
 }
 
 // ---- 员工报告 ----
-export function EmployeeArea({records,allRecords,picked,onPick}:any){
+export function EmployeeArea({records,allRecords,picked,onPick,extra}:any){
  const [q,Q]=useState('');
  const list=useMemo(()=>{const sum=new Map(personSummaries(records).map((p:any)=>[p.employeeId,p])),seen=new Map<string,any>();
   for(const r of records)seen.set(r.employeeId,{employeeId:r.employeeId,name:r.name,department:r.department});
@@ -62,6 +62,7 @@ export function EmployeeArea({records,allRecords,picked,onPick}:any){
    </>:<p className="report-note">所选时间段内该员工还没有已出结果的考核（只有进行中的考核单）。</p>}
    <div className="report-block"><h4>逐月明细</h4><div className="table-scroll"><table className="people-table report-table"><thead><tr><th>月份</th><th>状态</th>{REPORT_ITEMS.map(([k,l]:any)=><th key={k}>{l}</th>)}<th>等级</th><th>部门均值</th><th>比部门</th></tr></thead>
     <tbody>{rep.months.map((m:any)=><tr key={m.id}><td>{monthLabel(m.month)}</td><td>{STATUS[m.status]||m.status}</td>{REPORT_ITEMS.map(([k]:any)=><td key={k}>{m.scores?<b>{fmt(m.scores[k])}</b>:'—'}</td>)}<td>{m.grade||'—'}</td><td>{fmt(m.deptAvg)}</td><td><Delta v={diff(m.scores?.total,m.deptAvg)}/></td></tr>)}</tbody></table></div></div>
+   {extra?.(current)}
   </>}</div>
  </div>;
 }
