@@ -8,7 +8,7 @@ import {cycleLabel} from '../lib/assessment-period.mjs';
 import {KIND_LABELS} from '../lib/assess-kind.mjs';
 type Any=any;
 // 绩效考核工作台的二级目录：按考核顺序排列。overview 是评分待办。
-export const WORKBENCH_STEPS:Any=[['launch','考核周期启动',Send],['roster','考核人员维护',Users],['forms','考评表维护',FileText],['overview','考评任务',ClipboardCheck]];
+export const WORKBENCH_STEPS:Any=[['launch','考核周期启动',Send],['roster','考核人员维护',Users],['forms','考评表维护',FileText],['overview','考评任务',ClipboardCheck],['publish','发布考核结果',Send]];
 export const workbenchStep=(page:string)=>({assign:'roster',team:'overview',review:'overview',reports:'overview'} as Any)[page]||page;
 // 手机上左侧菜单收起，用页面顶部的步骤条切换。
 export function WorkbenchSteps({page,onGo}:Any){const now=workbenchStep(page);return <nav className="wb-steps" aria-label="绩效考核工作台目录">{WORKBENCH_STEPS.map(([k,l]:Any,i:number)=><button key={k} className={now===k?'is-active':''} aria-current={now===k?'page':undefined} onClick={()=>onGo(k)}><i>{i+1}</i>{l}</button>)}</nav>;}
@@ -41,7 +41,7 @@ function CycleLaunch({data,onAction,busy,onNext}:Any){
    <td><span className="launch-dept"><input type="checkbox" aria-label={'发起 '+x.name} disabled={!x.go.length} checked={x.go.length>0&&!off.includes(x.name)} onChange={e=>O(e.target.checked?off.filter(n=>n!==x.name):[...off,x.name])}/><button type="button" className="link-button" aria-expanded={show} onClick={()=>Op(show?open.filter(n=>n!==x.name):[...open,x.name])}>{show?<ChevronDown size={14}/>:<ChevronRight size={14}/>}{x.name}<small>{x.list.length} 人</small></button></span></td>
    <td>{x.monthly||'—'}</td><td>{x.quarter||'—'}</td><td>{x.none||'—'}</td><td>{x.done||'—'}</td><td>{x.issues.length?<span className="warn-text">{x.issues.length}</span>:'—'}</td></tr>
    {show&&<tr className="launch-names"><td colSpan={6}>{x.list.map((p:Any)=><span key={p.id}>{p.name}<small className={p.issue&&p.states[i]!=='in'?'warn-text':''}>{state(p)}</small></span>)}</td></tr>}</React.Fragment>;})}</tbody></table></div>
-  <div className="launch-foot"><p>{people.length?<>将发起 <b>{people.length}</b> 人，截止 {m.due}</>:done?<>{label}已发起 <b>{done}</b> 人，截止 {m.due}</>:'本月没有可以发起的人员。'}{m.cycleId&&!m.rule&&<small>本月还没有绑定绩效方案，请管理员在“方案管理”中绑定后再发布结果。</small>}</p>
+  <div className="launch-foot"><p>{people.length?<>将发起 <b>{people.length}</b> 人，截止 {m.due}</>:done?<>{label}已发起 <b>{done}</b> 人，截止 {m.due}</>:'本月没有可以发起的人员。'}</p>
    {done>0&&<button onClick={()=>onNext(m.cycleId)}>去维护人员<ArrowRight size={14}/></button>}{people.length>0&&<button className="primary" disabled={busy} onClick={launch}><Send size={14}/>发起考核</button>}</div>
   {m.launches.length>0&&<div className="launch-log">{m.launches.map((x:Any)=><p key={x.at}>{x.at.slice(0,10)} {x.actorName} 发起 {x.count} 人</p>)}</div>}
  </section>;

@@ -49,7 +49,7 @@ export function PerformanceWorkbench({data,cycleId,access,onTeam,onGo,onMonthlyR
  return <div className="workbench">
   <div className="stats workbench-stats">{tiles.map(([label,count,unit,Icon,onOpen])=><div key={label} className="workbench-tile" role="button" tabIndex={0} title={count?'点击处理':'打开对应页面'} onClick={onOpen} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onOpen();}}}><span className="stat-label">{label}<Icon size={17}/></span><b>{count}<small>{unit}</small></b><p>{count?'需要处理':'当前没有待办'}</p></div>)}</div>
   {!hasSub&&!hasAssign&&!hasReview&&!hasCross&&!can('publish')&&<p className="workbench-empty">本期暂时没有需要你处理的评分或分派，有新任务时会通过飞书提醒你。</p>}
-  {can('publish')&&(()=>{const cs=data.publishing?.cycles||[],c=cs.find((x:any)=>x.cycleId===cycleId)||cs[0];if(!c)return null;const p=publishSummary(c);
+  {can('publish')&&!can('launch')&&(()=>{const cs=data.publishing?.cycles||[],c=cs.find((x:any)=>x.cycleId===cycleId)||cs[0];if(!c)return null;const p=publishSummary(c);
    return <section className="panel publish-card"><div className="panel-heading"><h3>发布考核结果 <span>{c.month} · {p.total} 人</span></h3>
     <button className={p.ready?'primary':''} onClick={()=>onGo('publish')}><Send size={14}/>{p.ready?'确认并发布（'+p.ready+' 人评分已齐）':p.mailPending?'查看发布与邮件（'+p.mailPending+' 人邮件未发）':'查看发布明细'}</button></div>
     <div className="publish-card-body"><span><b className="ok">{p.ready}</b>评分已齐，可发布</span><span><b className="warn">{p.blocked}</b>评分未齐</span><span><b>{p.published}</b>已发布</span><span><b>{p.mailed}</b>结果邮件已发送</span></div>

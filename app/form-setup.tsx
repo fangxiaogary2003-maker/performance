@@ -27,7 +27,7 @@ const WHO:Any={okr:'上级按任务逐项评分，或HRBP直接填分',quality:'
 function itemsOf(kind:string,weights:Any,off:boolean){
  if(kind==='quarter')return QUARTER_ITEMS.map((x:Any)=>({...x,weight:x.weight+'%'}));
  const w=weights&&(formWeights({noCross:off},weights) as Any);
- return [['okr','工作任务',w&&pc(w.work*w.okr/100)],['quality','价值观（综合素质）',w&&pc(w.quality)],['collaboration','跨部门',off?'不配置':w&&pc(w.work*w.collaboration/100)]].map(([key,name,weight])=>({key,name,weight:weight||'待绑定方案',by:key==='collaboration'&&off?'—':WHO[key as string]}));
+ return [['okr','工作任务',w&&pc(w.work*w.okr/100)],['quality','价值观（综合素质）',w&&pc(w.quality)],['collaboration','跨部门',off?'不配置':w&&pc(w.work*w.collaboration/100)]].map(([key,name,weight])=>({key,name,weight:weight||'—',by:key==='collaboration'&&off?'—':WHO[key as string]}));
 }
 const sourceLabel=(r:Any)=>!r.task?'—':r.task.source==='考核表'?`${r.task.type==='kpi'?'KPI指标':'OKR任务'} ${r.task.count} 项`:r.task.source==='HRBP录入'?'直接填分':r.task.source;
 const crossRated=(a:Any)=>Object.keys(a?.monthlyCollaboration?.evaluations||{}).length>0;

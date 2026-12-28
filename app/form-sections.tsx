@@ -54,7 +54,6 @@ export function AssessmentSections({data,a,onAction,busy,compact=false}:Any){
  {simple&&monthlySection}
  </div>;
 }
-export {RuleSettings} from './scheme-management';
 import {PLANS,PLAN_NOTE,assessPlan} from '../lib/assess-kind.mjs';
 import {hrbpNames} from '../lib/hrbp-of.mjs';
 import {HrbpPicker} from './org-structure';

@@ -25,6 +25,7 @@ import {readDepartmentOkrSnapshot} from './department-okr-reader.mjs';
 import {applyExternalOkrSnapshot,confirmExternalOkr,reopenExternalOkr} from '../lib/external-okr.mjs';
 import {authorizePilot} from '../lib/pilot-workspace.mjs';
 import {AppError} from '../lib/errors.mjs';
+import {bindMissingRules} from '../lib/cycle-rule.mjs';
 import {enableHrbpOkr} from '../lib/assessment-scope.mjs';
 import {enableQualitySelfReview} from '../lib/quality-self-review.mjs';
 import {monthlyFormSource} from '../lib/monthly-form.mjs';
@@ -43,7 +44,7 @@ const sso=workbenchSso({sql:env.sql,enabled:!demo&&process.env.WORKBENCH_SSO_ENA
 await readStore(env.DB,demo?'demo':'company',demo);
 for(const row of env.sql.prepare('SELECT id,payload,revision FROM workspaces').all()){
  const state=JSON.parse(row.payload);if(row.id!==(demo?'demo':'company')&&state.pilotWorkspace?.active!==true)continue;
- const selfChanged=enableQualitySelfReview(state,monthlyFormSource),scopeChanged=enableHrbpOkr(state,monthlyFormSource);if(selfChanged||scopeChanged)await writeStore(env.DB,row.id,row.revision,state);
+ const selfChanged=enableQualitySelfReview(state,monthlyFormSource),scopeChanged=enableHrbpOkr(state,monthlyFormSource),ruleChanged=bindMissingRules(state);if(selfChanged||scopeChanged||ruleChanged)await writeStore(env.DB,row.id,row.revision,state);
 }
 env.APP_MESSAGING=applicationMessaging(env.sql,{env,client:feishuClient({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET}),appId:process.env.FEISHU_APP_ID||'演示应用',base,demo});
 env.COLLABORATION=collaborationContexts(env.sql,{client:collaborationClient({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET}),appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,base,demo});
@@ -58,7 +59,7 @@ const cookie=(name,value,seconds)=>`${name}=${value}; Path=${basePath||'/'}; Htt
 const redirect=(res,url,cs)=>{res.writeHead(302,{'Location':url,'Set-Cookie':cs||[],'Cache-Control':'no-store'});res.end();};
 const send=(res,status,msg)=>{res.writeHead(status,{'Content-Type':'text/plain;charset=utf-8','Cache-Control':'no-store'});res.end(msg);};
 let ticking=false;
-async function tick(){if(ticking||demo||process.env.AUTO_OPEN_CYCLES!=='true')return;ticking=true;try{const {state,revision}=await readStore(env.DB,'company',false),admin=state.people.find(p=>p.active&&p.roles.includes('admin'));if(ensureCurrentPeriods(state,admin,b=>mutate(state,admin,'openCycle',b)))await writeStore(env.DB,'company',revision,state);}catch(e){console.error('Cycle scheduler:',e.message);}finally{ticking=false;}}
+async function tick(){if(ticking||demo||process.env.AUTO_OPEN_CYCLES!=='true')return;ticking=true;try{const {state,revision}=await readStore(env.DB,'company',false),admin=state.people.find(p=>p.active&&p.roles.includes('admin'));if(ensureCurrentPeriods(state,admin,b=>mutate(state,admin,'openCycle',b))){bindMissingRules(state);await writeStore(env.DB,'company',revision,state);}}catch(e){console.error('Cycle scheduler:',e.message);}finally{ticking=false;}}
 const rate=new Map();
 const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self' https://*.feishu.cn https://*.larksuite.com");
