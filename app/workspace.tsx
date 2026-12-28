@@ -47,7 +47,7 @@ const statuses:any={planned:'待提交',submitted:'待验收',accepted:'已验�
 const navs:any=[['overview','绩效考核工作台',LayoutDashboard],['mine','我的绩效',Target],['departmentOkr','部门负责人 OKR',ListChecks],['publish','发布考核结果',Send],['assign','跨部门评分人指定',GitBranch],['quarter','季度考核',CalendarRange],['report','绩效报告',ChartColumn],['history','历史绩效导入',History],['reports','考核进度与汇总',ClipboardCheck],['people','人员管理',Users],['org','架构管理',Network],['bonus','加分审批',CheckCircle2],['schemes','方案管理',FileText],['settings','管理设置',Settings]];
 const dt=(s:string)=>s?new Date(s).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
 const taskForm=(t:any)=>({result:t.result,remark:t.remark||'',comment:'',reviewerIds:reviewersOf(t),reviewerId:t.reviewerId||'',title:t.title,objective:t.objective||'',description:t.description||t.title,selfTimeliness:t.selfEvaluation?.timeliness??'',selfQuality:t.selfEvaluation?.quality??'',standard:t.standard,due:t.due,weight:t.weight,reason:''});
-function leaveMonthlyForm(){return typeof window==='undefined'||!((window as any).__performanceFormDirty||(window as any).__performanceOkrDirty||(window as any).__performanceSheetDirty||(window as any).__departmentReviewDirty)||window.confirm('当前表单有尚未保存的修改，确定离开吗？');}
+function leaveMonthlyForm(){return typeof window==='undefined'||!((window as any).__performanceFormDirty||(window as any).__performanceOkrDirty||(window as any).__performanceSheetDirty||(window as any).__performanceAdjustDirty||(window as any).__departmentReviewDirty)||window.confirm('当前表单有尚未保存的修改，确定离开吗？');}
 export default function Workspace(){
  const linkApplied=useRef(false);const [stale,Stale]=useState(false);
  const [reviewRefresh,refreshReviews]=useState(0);

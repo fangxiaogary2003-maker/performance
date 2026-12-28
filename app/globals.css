@@ -1163,3 +1163,20 @@ details.hint>div .setting-row{padding:12px 0}
 .task-table-check.sheet-field{flex-direction:column;align-items:flex-start}
 .task-table-check select{width:auto}
 @media(max-width:640px){.task-table-link{flex-direction:column;align-items:stretch}}
+.adjust-section>button{margin-top:4px}
+.adjust-list{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
+.adjust-list li{display:flex;gap:12px;align-items:baseline;padding:10px 12px;border-left:3px solid #198777;background:#f3f9f7;font-size:14px;line-height:1.6}
+.adjust-list li.is-minus{border-color:#b7791f;background:#fffaf2}
+.adjust-list b{white-space:nowrap}
+.adjust-list span{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.adjust-total{font-size:14px}
+.adjust-editor{display:grid;gap:12px;margin-top:12px}
+.adjust-row{display:grid;grid-template-columns:64px 120px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px;border-left:3px solid #198777;background:#f8fbfa}
+.adjust-row.is-minus{border-color:#b7791f;background:#fffcf6}
+.adjust-row .sheet-field{margin:0}
+.adjust-row textarea{min-height:64px}
+.adjust-over{color:#b42318;font-size:13px}
+.adjust-actions{justify-content:flex-end}
+.adjust-plus{color:#198777;font-weight:600}.adjust-minus{color:#b7791f;font-weight:600}
+.quarter-adjust{margin:16px 0}.quarter-adjust h4{margin:0 0 6px}
+@media(max-width:640px){.adjust-row{grid-template-columns:1fr auto}.adjust-row .sheet-field{grid-column:1/-1}.adjust-row .sheet-remove{grid-column:2;grid-row:1}}

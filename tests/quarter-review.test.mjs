@@ -30,3 +30,12 @@ test('重复生成不会产生第二份；移出后可以重新加入并保留�
 test('没有直属上级的人员不会生成考核单，并提示原因',()=>{const f=fixture();f.act('admin','setManagerLevel',{personIds:['mgr','boss'],value:true});f.act('admin','openQuarter',{quarter:Q});assert.equal(f.s.quarterReviews.length,1);assert.equal(f.see('admin').members.find(m=>m.id==='boss').issue,'没有直属上级');});
 test('季度考核不改动月度考核单、档案和规则',()=>{const f=fixture();const before=JSON.stringify([f.s.assessments,f.s.archives,f.s.rules,f.s.cycles]);full(f);f.act('admin','publishQuarter',{ids:[f.r.id]});assert.equal(JSON.stringify([f.s.assessments,f.s.archives,f.s.rules,f.s.cycles]),before);});
 test('人员编辑中可勾选经理级及以上，不勾选时指纹与旧页面一致',()=>{const p=structuredClone(demoState().people[0]),before=personFingerprint(p);assert.equal(personFingerprint({...p,managerLevel:false}),before);assert.notEqual(personFingerprint({...p,managerLevel:true}),before);});
+
+test('季度加分项、减分项：仅负责的HRBP可填，计入总分并封顶，发布前本人看不到',()=>{
+ const f=fixture(),adjust=(who,items,expected=f.r.adjust?.at??null)=>f.act(who,'saveQuarterAdjust',{id:f.r.id,expected,items}),plus=points=>({kind:'plus',points,reason:'签下战略客户'}),minus=points=>({kind:'minus',points,reason:'预算超支'});
+ full(f);for(const who of ['admin','boss','mgr'])assert.throws(()=>adjust(who,[plus(2)]),/仅负责该员工的HRBP/);
+ adjust('hr',[plus(5),minus(1.5)]);let x=f.see('hr').reviews[0];assert.equal(x.result.total,89);assert(x.canAdjust);assert.equal(f.see('boss').reviews[0].canAdjust,false);assert.match(totalFormula(x.result),/× 10 \+ 加分 5 - 减分 1\.5 = 89$/);assert.throws(()=>adjust('hr',[plus(1)],null),/刚被更新/);
+ assert(!/签下战略客户|预算超支/.test(JSON.stringify(f.see('mgr'))));
+ f.act('admin','publishQuarter',{ids:[f.r.id]});assert.equal(f.r.result.total,89);assert.equal(f.see('mgr').reviews[0].result.adjust.items.length,2);assert.throws(()=>adjust('hr',[]),/已发布/);
+ const g=fixture();full(g);boss(g,10,10,10);g.act('hr','saveQuarterAdjust',{id:g.r.id,expected:null,items:[plus(10)]});assert.equal(g.see('hr').reviews[0].result.total,100);
+});
