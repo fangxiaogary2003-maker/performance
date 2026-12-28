@@ -8,14 +8,14 @@ import {FORM_TEMPLATE,formPreview} from '../lib/form-engine.mjs';
 import {hrbpOkrSource} from '../lib/hrbp-okr-source.mjs';
 import {assessmentSheet} from '../lib/assessment-sheet.mjs';
 import {resultMailContent} from '../lib/result-publishing.mjs';
-import {normalizeAdjust,applyAdjust} from '../lib/score-adjust.mjs';
+import {BASE_ADJUST_RULES,normalizeAdjust,normalizeRules,applyAdjust,adjustRules} from '../lib/score-adjust.mjs';
 import {hrbpReviewSource} from '../lib/hrbp-review.mjs';
 import {workbench} from '../lib/workbench.mjs';
 import {publishBlockers} from '../lib/performance.mjs';
 import {cycleProgress,cycleReportSheets} from '../lib/cycle-progress.mjs';
-const vals=(items,n)=>Object.fromEntries(items.map(i=>[i.key,n])),plus=(points,reason='重大贡献')=>({kind:'plus',points,reason}),minus=(points,reason='迟报数据')=>({kind:'minus',points,reason});
+const vals=(items,n)=>Object.fromEntries(items.map(i=>[i.key,n])),plus=(points,reason='重大贡献')=>({kind:'plus',points,reason}),minus=(points,reason='迟报数据')=>({kind:'minus',points,reason,ruleId:'late'}),zero=(reason='泄露薪资信息')=>({kind:'minus',reason,ruleId:'base-zero'}),LATE={id:'late',kind:'minus',effect:'points',max:10,name:'工作疏漏',text:'迟报、漏报'};
 function fixture(month='2026-12',okr=80,quality=8){
- const s=emptyState();s.people=demoState().people;const [e,m,h]=s.people;enableQualitySelfReview(s,monthlyFormSource);enableHrbpOkr(s,monthlyFormSource);mutate(s,h,'openCycle',{month});const c=s.cycles[0],id=s.assessments.find(a=>a.employeeId===e.id).id;
+ const s=emptyState();s.people=demoState().people;const [e,m,h]=s.people;enableQualitySelfReview(s,monthlyFormSource);enableHrbpOkr(s,monthlyFormSource);mutate(s,h,'openCycle',{month});s.adjustRules={rules:[...BASE_ADJUST_RULES,LATE],at:null};const c=s.cycles[0],id=s.assessments.find(a=>a.employeeId===e.id).id;
  mutate(s,h,'saveFormRule',{name:'规则',approvalReference:'原表',weights:FORM_TEMPLATE.referenceWeights,qualityScorer:'manager_hrbp',bonusEnabled:false,confirmed:true});mutate(s,h,'bindRule',{cycleId:c.id,ruleId:s.rules.at(-1).id});
  const f={s,e,m,h,c,id,get a(){return s.assessments.find(x=>x.id===id);},get p(){return formPreview(s,this.a,s.rules.at(-1));},adjust:(items,u=h,expected=f.a.scoreAdjust?.at??null)=>mutate(s,u,'saveScoreAdjust',{id,expected,items})};
  mutate(s,e,'submitMonthlyForm',{id,kind:'employee',source:monthlyFormSource(s,f.a,'employee'),form:{tasks:[],qualitySelfValues:vals(FORM_TEMPLATE.quality,8),cases:vals(FORM_TEMPLATE.quality,'事例')}});
@@ -50,7 +50,7 @@ test('发布前员工看不到，发布后可见；考核表、邮件和汇总�
  assert.equal(view(f.s,f.m,false).assessments.find(a=>a.id===f.id).scoreAdjust.items.length,2);assert.equal(view(f.s,f.h,false).assessments.find(a=>a.id===f.id).scoreAdjustAccess.canEdit,true);
  mutate(f.s,f.h,'publish',{id:f.id});assert.equal(f.a.finalScore,83);assert.throws(()=>f.adjust([plus(1)]),/已发布/);
  own=view(f.s,f.e,false).assessments.find(a=>a.id===f.id);assert.equal(own.scoreAdjust.items[0].reason,'挽回大客户');
- const out=assessmentSheet(f.s,f.e,f.id),last=out.sheets.at(-1);assert.equal(last[0],'加分项与减分项');assert.deepEqual(last[1].slice(1),[['加分','+5','挽回大客户'],['减分','-2','漏报周报']]);
+ const out=assessmentSheet(f.s,f.e,f.id),last=out.sheets.at(-1);assert.equal(last[0],'加分项与减分项');assert.deepEqual(last[1].slice(1),[['加分','+5','挽回大客户',''],['减分','-2','漏报周报','工作疏漏']]);
  assert.equal(out.sheets[0][1].find(r=>r[0]==='总分计算')[1],'（工作事项 × 70% + 核心素质 × 30%）× 10 + 加分 - 减分 = （8 × 70% + 8 × 30%）× 10 + 5 - 2 = 83 分');
  assert(resultMailContent(f.s,f.a,{publisher:'x'}).text.includes('加分项：+5（挽回大客户）'));
  const table=cycleReportSheets(cycleProgress(f.s,f.c.id))[0][1],row=table.find(r=>r[1]===f.e.name);assert.equal(row[table[0].indexOf('加分')],3);assert.equal(table[0].length,16);assert.equal(row.length,16);

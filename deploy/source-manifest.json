@@ -1,15 +1,15 @@
 {
-  "application_version": "0.41.0",
+  "application_version": "0.42.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 765,
+  "tests_passed": 774,
   "frontend_sha256": {
-    "selfhost/public/app.css": "f7b66338ce5f98be99325b921c3460ff3b098d4ab18f25fed8583c1a57b3f430",
-    "selfhost/public/app.js": "ca314a5efcd5d13e4ab697345dba7896292192eafec7de5779613aaac6f6a093",
+    "selfhost/public/app.css": "c3f7ddb45ce535e77965b0d441c1003a25b2c6202700493d97cbab9d52c63a8e",
+    "selfhost/public/app.js": "e72c82e420854d7cd9f9ccb0a9958e5a3af7566975d6aec3b5af7093cd24d5a4",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-28-score-guide",
-  "change_scope": "task_weight_check_and_ten_point_score_guide",
-  "backup_source_commit": "77bdac4f2b9b8f0f1d94aa263176789a76e6aedb",
+  "ui_revision": "2026-12-28-adjust-rules",
+  "change_scope": "adjust_rules_and_zero_score_for_serious_violation",
+  "backup_source_commit": "3da75870eaf0efc662243b9760514ae0060023a0",
   "preserved_production_patch": "20261126T083543Z-sso-entries",
-  "backup_branch": "backup/before-score-guide-20261228"
+  "backup_branch": "backup/before-adjust-rules-20261228"
 }

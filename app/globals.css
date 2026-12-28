@@ -1259,3 +1259,13 @@ details.hint>div .setting-row{padding:12px 0}
 .sheet-grid-level{display:block;margin-top:4px;padding-left:2px;font-size:12px;color:var(--ui-muted)}.sheet-grid-level.is-bad{color:var(--ui-danger)}.sheet-grid input.is-bad{border-color:var(--ui-danger);background:var(--ui-danger-soft)}
 .sheet-weight{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:10px 14px;border:1px solid var(--ui-warning-border);border-radius:8px;background:var(--ui-warning-soft);font-size:14px;color:var(--ui-ink)}.sheet-weight svg{flex:none}.sheet-weight.is-ok{border-color:transparent;background:var(--ui-accent-soft)}.sheet-weight.is-ok svg{color:var(--ui-accent)}
 @media(max-width:760px){.score-guide :is(th,td){padding:6px 7px}.score-guide-table{padding:0 7px}.score-guide tbody th{white-space:normal}.score-guide tbody th span{display:block;margin:0}}
+.rule-table .rule-text{white-space:pre-wrap;line-height:1.8;min-width:300px}.rule-table td{vertical-align:top}
+.rule-row{display:grid;gap:12px;padding:14px;border:1px solid var(--ui-border);border-left:3px solid #198777;border-radius:6px;background:#fff}.rule-row.is-minus{border-left-color:#b7791f}.rule-row .sheet-field{margin:0}
+.rule-row-top{display:grid;grid-template-columns:190px minmax(0,1fr) 130px 84px;gap:12px;align-items:end}.rule-base{align-self:center;padding-top:20px}
+.rule-zero{display:flex;align-items:center;gap:6px;align-self:end;min-height:42px;font-size:13px;font-weight:600;color:var(--ui-danger)}.rule-zero svg{flex:none}
+.adjust-row{grid-template-columns:64px 140px minmax(0,1fr) auto}.adjust-row .adjust-rule{grid-column:3;grid-row:1}.adjust-row .sheet-field:has(textarea){grid-column:3}.adjust-row .sheet-remove{grid-column:4;grid-row:1}
+.adjust-row .rule-zero{align-self:start;margin-top:26px;font-size:13px}.adjust-rule-text{display:block;margin-top:6px;white-space:pre-wrap;line-height:1.7;color:var(--ui-muted);font-weight:400}
+.suggest-row{grid-template-columns:110px 140px minmax(0,1fr) auto}.adjust-zero{margin:0}
+@media(max-width:760px){.rule-row-top{grid-template-columns:1fr}.rule-base{padding:0}.adjust-row,.suggest-row{grid-template-columns:1fr auto}.adjust-row :is(.adjust-rule,.rule-zero,.sheet-field,.sheet-field:has(textarea)){grid-column:1/-1;grid-row:auto}.adjust-row .rule-zero{margin:0}.adjust-row .sheet-remove{grid-column:2;grid-row:1}.adjust-row>button.primary{grid-column:1/-1}}
+.rule-row .sheet-field :is(input,select,textarea){width:100%;min-width:0;max-width:none}
+@media(max-width:640px){.adjust-list li{display:block}.adjust-list li>span{display:block;margin-top:6px}.adjust-list li>button{margin-top:10px}}
