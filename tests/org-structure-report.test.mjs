@@ -76,7 +76,7 @@ test('部门负责人可查看本部门及下级部门结果（即使不是直�
  assert.equal(canReadFull(s,f1,form('e1')),true);assert.equal(canReadFull(s,f1,form('mgrR')),false);
 });
 
-test('绩效报告：全员查看看全公司，HRBP只看管辖范围，员工与主管无报告',()=>{
+test('绩效报告：全员查看看全公司，HRBP只看管辖范围，普通员工无报告',()=>{
  const {s,person}=fixture();
  for(const a of s.assessments.filter(a=>a.cycleId==='c10')){const v=a.employeeId==='e1'?65:a.employeeId==='f1'?92:80;a.status='published';a.finalScore=v;a.grade=v>=90?'A':v>=70?'B':'C';a.calculationSnapshot={hrbpOkr:v,quality:v-5,collaboration:8,finalScore:v,grade:a.grade};}
  const company=view(s,person('ceo'),false).reports,c10=buildReport(company,{from:'2026-10',to:'2026-10'});
@@ -87,7 +87,7 @@ test('绩效报告：全员查看看全公司，HRBP只看管辖范围，员工�
  assert.equal(c10.departments.find(d=>d.name==='研发中心').forms,4);
  const hr=view(s,person('hrbpA'),false).reports,h10=buildReport(hr,{from:'2026-10',to:'2026-10'});
  assert.equal(hr.scope,'hrbp');assert(h10.departments.every(d=>['研发中心','人力资源部'].includes(d.name)));assert(!h10.departments.some(d=>d.name==='财务部'));
- assert.equal(view(s,person('e1'),false).reports,null);assert.equal(view(s,person('mgrR'),false).reports,null);
+ assert.equal(view(s,person('e1'),false).reports,null);assert.equal(view(s,person('f1'),false).reports,null);
  const c11=buildReport(company,{from:'2026-11',to:'2026-11'});assert.equal(c11.published,0);assert.equal(c11.total.avg,null);
 });
 

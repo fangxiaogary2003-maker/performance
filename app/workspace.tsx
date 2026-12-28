@@ -39,6 +39,7 @@ import {Network,ChartColumn,Send,CalendarRange} from 'lucide-react';
 import {WORK_SHEET_FROM} from '../lib/work-sheet.mjs';
 import {CycleRosterPanel} from './cycle-roster';
 import {RegularHints} from './cycle-hints';
+import {GradeGuide} from './grade-guide';
 import {WORKBENCH_STEPS,workbenchStep,WorkbenchSteps,PageTabs,LaunchPage} from './workbench-setup';
 import {FormSetup} from './form-setup';
 import {KIND_FROM} from '../lib/assess-kind.mjs';
@@ -119,6 +120,7 @@ const shown=q.get('page')==='departmentOkr'&&access.pages.includes('departmentOk
 {steps&&['roster','assign'].includes(page)&&<PageTabs page={page} onGo={go} tabs={[['roster','人员与周期类别'],['assign','跨部门评分人指定']].filter(([k])=>access.pages.includes(k))}/>}
 {page==='assign'&&<MonthlyCollaborationAssignments key={cycle} data={d} cycleId={cycle} onAction={act} busy={busy}/>}
  {page==='review'&&<section className="panel"><div className="panel-heading"><h3>待我跨部门评分 <span>{monthlyRatings.length} 人</span></h3></div>{monthlyRatings.length?monthlyRatings.map((a:any)=><div className="employee-task" key={a.id}><div><b>{a.employeeName}</b><p>{a.department} · 对整月协作表现填写五项评价</p></div><button className="primary" onClick={()=>MR(a.id)}>开始评分<ArrowRight size={15}/></button></div>):<div className="empty"><b>当前没有待处理的月度跨部门评分</b></div>}</section>}
+ {page==='mine'&&<GradeGuide data={d} a={own}/>}
  {page==='mine'&&own&&<section className="panel monthly-form">{own.collaborationMode==='monthly'?<MonthlyAssessmentForm data={d} a={own} mode="employee" onAction={act} onFile={fileDown} busy={busy}/>:<AssessmentSections key={own.id+'-'+d.revision} data={d} a={own} onAction={act} busy={busy}/>}</section>}
  {page==='mine'&&<PerformanceResults data={d} onExport={exportAr} onSheet={SheetV} onAck={(id:string)=>act('ackResult',{id},false)}/>}
  {page==='reports'&&access.pages.includes('reports')&&<CycleReportPanel data={d} cycleId={cycle} refreshWorkspace={load} onAction={act} actionBusy={busy} onOpen={(id:string)=>{if(!leaveMonthlyForm())return;visit('team');Team(id);Mobile(false);setTimeout(()=>document.querySelector('.team-detail')?.scrollIntoView({block:'start'}),60);}}/>}

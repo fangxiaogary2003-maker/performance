@@ -1,15 +1,15 @@
 {
-  "application_version": "0.49.0",
+  "application_version": "0.50.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 803,
+  "tests_passed": 807,
   "frontend_sha256": {
-    "selfhost/public/app.css": "86f2e8b388efba4b5a09b603056458ea0ef3f95ee07ac823231ee41b03c8f051",
-    "selfhost/public/app.js": "fc6dcc18b0702944573cca58e60347d5441074e512b609afa5a143929137063c",
+    "selfhost/public/app.css": "385c116758345d840a174e6af84c030b273895d9fa3c69b18d30683e6b42bfec",
+    "selfhost/public/app.js": "9a8a6be0d2805be45024f4cd444df0e84c87bd58c711d7038b28c0059ea24225",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-28-confirm-starts-review",
-  "change_scope": "confirmation_gate_cross_start_employee_task_entry_hrbp_profit_forms_layout",
-  "backup_source_commit": "41d916788fab9729c2db762467ba46b2de6ad199",
+  "ui_revision": "2026-12-28-manager-report",
+  "change_scope": "manager_performance_report_grade_rules_by_employee_type",
+  "backup_source_commit": "424525ac76332da2506802a4d81930b3f5609a5d",
   "preserved_production_patch": "20261126T083543Z-sso-entries",
-  "backup_branch": "backup/before-confirm-gate-20261228"
+  "backup_branch": "backup/before-manager-report-20261228"
 }
