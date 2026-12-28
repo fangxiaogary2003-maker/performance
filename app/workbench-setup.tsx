@@ -18,7 +18,12 @@ const ready=(p:Any,i:number)=>!p.issue&&['monthly','quarter'].includes(p.states[
 // 默认选中：本期、下一期里还没发起的月份；都发起过则看有没有要补发的人，最后回到本期。
 const defaultMonth=(people:Any)=>{const has=(i:number)=>people.some((p:Any)=>ready(p,i)),started=(i:number)=>people.some((p:Any)=>p.states[i]==='in');return [0,1].find(i=>has(i)&&!started(i))??[0,1].find(has)??0;};
 // 1 考核周期启动
-export function CycleLaunch({data,onAction,busy,onNext}:Any){
+// 1 考核周期启动：月度 / 季度按部门发起，转正考核按单个员工发起。
+export function LaunchPage({data,onAction,busy,onNext,onGo}:Any){
+ const [tab,T]=useState('cycle');
+ return <><PageTabs page={tab} onGo={T} tabs={[['cycle','月度 / 季度考核发起'],['regular','转正考核发起']]}/>{tab==='regular'?<RegularStart data={data} onAction={onAction} busy={busy} onGo={onGo}/>:<CycleLaunch data={data} onAction={onAction} busy={busy} onNext={onNext}/>}</>;
+}
+function CycleLaunch({data,onAction,busy,onNext}:Any){
  const d=data.launch,admin=data.user.roles.includes('admin'),first=d?defaultMonth(d.people):0;
  const [picked,P]=useState<string|null>(null),[off,O]=useState<string[]>([]),[open,Op]=useState<string[]>([]);if(!d)return null;
  const i=Math.max(0,picked?d.months.findIndex((m:Any)=>m.month===picked):first),m=d.months[i];
@@ -29,7 +34,7 @@ export function CycleLaunch({data,onAction,busy,onNext}:Any){
  async function launch(){
   if(!window.confirm(`发起 ${label}？\n\n${chosen.length} 个部门，${people.length} 人：月度考核 ${sum('monthly')} 人${sum('quarter')?'，季度考核 '+sum('quarter')+' 人':''}。\n截止 ${m.due}，飞书提醒按原有计划发送。`))return;
   P(m.month);await onAction('launchCycle',{month:m.month,personIds:people.map((p:Any)=>p.id)},false);}
- return <><section className="panel launch-panel"><div className="panel-heading"><h3>发起月度 / 季度考核 <span>{admin?'全部部门':'你负责的部门'}</span></h3></div>
+ return <section className="panel launch-panel"><div className="panel-heading"><h3>发起月度 / 季度考核 <span>{admin?'全部部门':'你负责的部门'}</span></h3></div>
   <div className="setting-bottom"><Hint>选择月份和部门后发起。每人做月度还是季度考核，按“考核人员维护”里的周期类别确定；3、6、9、12月做季度考核的人员，当月不再做月度考核。各HRBP分别发起自己的部门，互不影响。{!admin&&'你本人的考核由其他HRBP或管理员发起。'}</Hint></div>
   <div className="launch-months" role="group" aria-label="选择考核月份">{d.months.map((x:Any,n:number)=>{const wait=d.people.filter((p:Any)=>ready(p,n)).length,has=d.people.some((p:Any)=>p.states[n]==='in');return <button key={x.month} type="button" aria-pressed={n===i} className={n===i?'is-active':''} onClick={()=>{P(x.month);O([]);Op([]);}}><b>{cycleLabel({month:x.month})}</b><small>{!has?'未发起':wait?'部分已发起，还有 '+wait+' 人':'已发起'}</small></button>;})}</div>
   <div className="table-scroll"><table className="people-table launch-table"><thead><tr><th>部门</th><th>月度考核</th><th>季度考核</th><th>本月不考核</th><th>已发起</th><th>待补资料</th></tr></thead><tbody>{depts.map(x=>{const show=open.includes(x.name);return <React.Fragment key={x.name}><tr>
@@ -39,5 +44,5 @@ export function CycleLaunch({data,onAction,busy,onNext}:Any){
   <div className="launch-foot"><p>{people.length?<>将发起 <b>{people.length}</b> 人，截止 {m.due}</>:done?<>{label}已发起 <b>{done}</b> 人，截止 {m.due}</>:'本月没有可以发起的人员。'}{m.cycleId&&!m.rule&&<small>本月还没有绑定绩效方案，请管理员在“方案管理”中绑定后再发布结果。</small>}</p>
    {done>0&&<button onClick={()=>onNext(m.cycleId)}>去维护人员<ArrowRight size={14}/></button>}{people.length>0&&<button className="primary" disabled={busy} onClick={launch}><Send size={14}/>发起考核</button>}</div>
   {m.launches.length>0&&<div className="launch-log">{m.launches.map((x:Any)=><p key={x.at}>{x.at.slice(0,10)} {x.actorName} 发起 {x.count} 人</p>)}</div>}
- </section><RegularStart data={data} onAction={onAction} busy={busy}/></>;
+ </section>;
 }

@@ -1,15 +1,15 @@
 {
-  "application_version": "0.38.0",
+  "application_version": "0.39.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 753,
+  "tests_passed": 756,
   "frontend_sha256": {
-    "selfhost/public/app.css": "b268f560cece4808f1b1fe9278d5e2756ab2dd2bdcb1efa04253ad82d48e2a84",
-    "selfhost/public/app.js": "64b64d90a8c38711095be4227e8b5d54b85088c8e8f0e32e37cb78a216a059cf",
+    "selfhost/public/app.css": "7c169533d63a55015d411baaa8a8b37ad78681dc1752dd77aca45910415c66ab",
+    "selfhost/public/app.js": "317c3bc232065af6bbda6e7ce975dcb7abb3c42b43cc6f941e6d0bfc9cf45297",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-28-form-setup",
-  "change_scope": "form_setup_in_place_and_task_links",
-  "backup_source_commit": "d309110ab915e82f5b8da7835a6b70c806a705e5",
+  "ui_revision": "2026-12-28-regular-launch",
+  "change_scope": "regular_review_launch_and_person_type",
+  "backup_source_commit": "040704fd7502a3babe31e0a3b902b1808be79b0e",
   "preserved_production_patch": "20261126T083543Z-sso-entries",
-  "backup_branch": "backup/before-form-setup-20261228"
+  "backup_branch": "backup/before-regular-launch-20261228"
 }
