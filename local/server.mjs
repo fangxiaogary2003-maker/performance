@@ -13,6 +13,7 @@ import {adapters} from './adapter.mjs';
 import {resultMailService} from './result-mail.mjs';
 import {workbenchSso,WorkbenchSsoError} from './workbench-sso.mjs';
 import {feishuClient} from './feishu-client.mjs';
+import {taskScoreTable} from './task-score-table.mjs';
 import {applicationMessaging} from './application-messaging.mjs';
 import {collaborationClient} from './collaboration-client.mjs';
 import {collaborationContexts} from './collaboration-contexts.mjs';
@@ -46,6 +47,7 @@ for(const row of env.sql.prepare('SELECT id,payload,revision FROM workspaces').a
 }
 env.APP_MESSAGING=applicationMessaging(env.sql,{env,client:feishuClient({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET}),appId:process.env.FEISHU_APP_ID||'演示应用',base,demo});
 env.COLLABORATION=collaborationContexts(env.sql,{client:collaborationClient({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET}),appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,base,demo});
+if(process.env.FEISHU_APP_ID&&process.env.FEISHU_APP_SECRET)env.TASK_TABLE=taskScoreTable({client:feishuClient({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET})});
 const departmentOkrSources=createDepartmentOkrSources({warehouseOwnerOpenId:process.env.WAREHOUSE_OKR_OWNER_OPEN_ID});
 env.EXTERNAL_OKR=externalOkrRegistry(env.sql,{env,sources:[EXTERNAL_OKR_SOURCE,IP_OKR_SOURCE,...departmentOkrSources,...leadSources],snapshotReaders:{...Object.fromEntries(leadSources.map(s=>[s.sourceId,env.DEPARTMENT_REVIEWS?.readFormal])),[IP_OKR_SOURCE.sourceId]:readIpOkrSnapshot,...Object.fromEntries(departmentOkrSources.map(source=>[source.sourceId,readDepartmentOkrSnapshot]))},appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,demo,applySnapshot:applyExternalOkrSnapshot,confirmRecord:(s,u,a,...args)=>{env.DEPARTMENT_REVIEWS?.beforeConfirm(s,a);return confirmExternalOkr(s,u,a,...args);},unlockRecord:reopenExternalOkr});
 const leadSync=demo?null:reviewSync({reviews:env.DEPARTMENT_REVIEWS,registry:env.EXTERNAL_OKR,

@@ -40,7 +40,7 @@ export function feishuClient({appId,appSecret,transport=fetch,clock=()=>Date.now
   authorize();
   return json('https://open.feishu.cn/open-apis'+source.path+'/records/'+id,{method:'PATCH',headers:{Authorization:'Bearer '+t.value,'Content-Type':'application/json'},body:JSON.stringify(fields)});
  }
- return {user,directory,diagnose,send,patchReview,readReview:path=>{
+ return {user,directory,diagnose,send,patchReview,wikiNode:token=>{ensure(/^[A-Za-z0-9]{10,64}$/.test(token),'知识库链接无效');return request('/wiki/v2/spaces/get_node?token='+token);},readReview:path=>{
   ensure(path.startsWith('/base/v3/bases/'),'飞书读取路径无效',409);
   return request(path);
  }};
