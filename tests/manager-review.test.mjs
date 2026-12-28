@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {confirmSetup} from './confirm-setup.mjs';
 import {emptyState,demoState,mutate,view} from '../lib/performance.mjs';
 import {enableHrbpOkr} from '../lib/assessment-scope.mjs';
 import {enableQualitySelfReview} from '../lib/quality-self-review.mjs';
@@ -13,7 +14,7 @@ function fixture({month='2026-12',submit=true,sheet=true,plan='both'}={}){
  act(h,'setAssessPlan',{personIds:[e],plan});act(h,'openCycle',{month});
  const f={s,e,m,h,P,act,get a(){return s.assessments.find(a=>a.employeeId===e);},data:who=>view(s,P(who),false),send:(b,who=m)=>act(who,'submitManagerReview',{id:f.a.id,source:managerReviewSource(s,f.a),...b})};
  if(sheet)act(h,'saveWorkSheet',{id:f.a.id,kind:'hrbp',version:0,rows:[['方案',60],['复盘',40]].map(([title,weight])=>({title,weight,standard:'按期交付',due:'12/20',result:'已完成',finishedAt:'12/19',selfTimeliness:8,selfQuality:8,selfNote:''}))});
- if(submit)act(e,'submitMonthlyForm',{id:f.a.id,kind:'employee',source:monthlyFormSource(s,f.a,'employee'),form:{tasks:[],qualitySelfValues:vals(8),cases:Object.fromEntries(Q.map(i=>[i.key,'']))}});
+ if(submit)confirmSetup(s,f.a.id);if(submit)act(e,'submitMonthlyForm',{id:f.a.id,kind:'employee',source:monthlyFormSource(s,f.a,'employee'),form:{tasks:[],qualitySelfValues:vals(8),cases:Object.fromEntries(Q.map(i=>[i.key,'']))}});
  return f;
 }
 const work=(f,n=8,comment='')=>f.a.workSheet.rows.map(r=>({id:r.id,timeliness:n,quality:n,comment}));

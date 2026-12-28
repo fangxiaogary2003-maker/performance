@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {confirmSetup,employeeSave} from './confirm-setup.mjs';
 import {emptyState,mutate,view as project} from '../lib/performance.mjs';
 import {FORM_TEMPLATE} from '../lib/form-engine.mjs';
 import {monthlyFormSource,monthlyFormEditSource} from '../lib/monthly-form.mjs';
@@ -20,10 +21,10 @@ function fixture(){
 }
 const plan=(over={})=>({title:'上线客服系统',weight:100,standard:'全部功能可用',due:'12月20日前',source:'',...over});
 const done={result:'已上线',finishedAt:'12月18日',selfTimeliness:8,selfQuality:8,selfNote:''};
-const save=(f,u,kind,a,rows,version=a.workSheet?.version||0)=>mutate(f.s,f.P(u),'saveWorkSheet',{id:a.id,kind,version,rows});
+const save=(f,u,kind,a,rows,version=a.workSheet?.version||0)=>kind==='employee'&&u===a.employeeId?employeeSave(f.s,f.P(u),a.id,rows,version,mutate):mutate(f.s,f.P(u),'saveWorkSheet',{id:a.id,kind,version,rows});
 const seen=(f,u,id)=>project(f.s,f.P(u),false).assessments.find(a=>a.id===id);
 const roster=(f,u,id)=>project(f.s,f.P(u),false).roster.find(r=>r.assessmentId===id).task;
-const submit=(f,a)=>{const u=f.P(a.employeeId),keys=v=>Object.fromEntries(FORM_TEMPLATE.quality.map(i=>[i.key,v]));mutate(f.s,u,'submitMonthlyForm',{id:a.id,kind:'employee',source:monthlyFormSource(f.s,a,'employee'),editSource:monthlyFormEditSource(f.s,a,'employee',u.id),form:{tasks:[],qualitySelfValues:keys(8),cases:keys('事例')}});};
+const submit=(f,a)=>{confirmSetup(f.s,a.id);const u=f.P(a.employeeId),keys=v=>Object.fromEntries(FORM_TEMPLATE.quality.map(i=>[i.key,v]));mutate(f.s,u,'submitMonthlyForm',{id:a.id,kind:'employee',source:monthlyFormSource(f.s,a,'employee'),editSource:monthlyFormEditSource(f.s,a,'employee',u.id),form:{tasks:[],qualitySelfValues:keys(8),cases:keys('事例')}});};
 
 const kpi=(over={})=>({type:'kpi',title:'客户满意度',weight:100,goal:'95%以上',standard:'按月统计并出报告',due:'12月31日',criteria:'95%得9分，每低1%扣1分',source:'',...over});
 const filled={result:'达成94%',selfScore:8,selfNote:''};

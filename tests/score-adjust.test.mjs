@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {confirmSetup} from './confirm-setup.mjs';
 import {emptyState,demoState,mutate,view} from '../lib/performance.mjs';
 import {enableHrbpOkr} from '../lib/assessment-scope.mjs';
 import {enableQualitySelfReview} from '../lib/quality-self-review.mjs';
@@ -18,7 +19,7 @@ function fixture(month='2026-12',okr=80,quality=8){
  const s=emptyState();s.people=demoState().people;const [e,m,h]=s.people;enableQualitySelfReview(s,monthlyFormSource);enableHrbpOkr(s,monthlyFormSource);mutate(s,h,'openCycle',{month});const c=s.cycles[0],id=s.assessments.find(a=>a.employeeId===e.id).id;s.assessments.find(a=>a.id===id).extraAdjustRules={rules:[LATE],at:null};
  mutate(s,h,'saveFormRule',{name:'规则',approvalReference:'原表',weights:FORM_TEMPLATE.referenceWeights,qualityScorer:'manager_hrbp',bonusEnabled:false,confirmed:true});mutate(s,h,'bindRule',{cycleId:c.id,ruleId:s.rules.at(-1).id});
  const f={s,e,m,h,c,id,get a(){return s.assessments.find(x=>x.id===id);},get p(){return formPreview(s,this.a,s.rules.at(-1));},adjust:(items,u=h,expected=f.a.scoreAdjust?.at??null)=>mutate(s,u,'saveScoreAdjust',{id,expected,items})};
- mutate(s,e,'submitMonthlyForm',{id,kind:'employee',source:monthlyFormSource(s,f.a,'employee'),form:{tasks:[],qualitySelfValues:vals(FORM_TEMPLATE.quality,8),cases:vals(FORM_TEMPLATE.quality,'事例')}});
+ confirmSetup(s,id);mutate(s,e,'submitMonthlyForm',{id,kind:'employee',source:monthlyFormSource(s,f.a,'employee'),form:{tasks:[],qualitySelfValues:vals(FORM_TEMPLATE.quality,8),cases:vals(FORM_TEMPLATE.quality,'事例')}});
  for(const [u,kind] of [[m,'manager'],[h,'hrbp']])mutate(s,u,'submitMonthlyForm',{id,kind,source:monthlyFormSource(s,f.a,kind),form:{...monthlyFormValues(s,f.a,kind),values:vals(FORM_TEMPLATE.quality,quality),comment:'依据'}});
  mutate(s,h,'saveHrbpOkr',{id,source:hrbpOkrSource(s,f.a),score:okr,comment:''});
  const a=f.a,ids=s.people.filter(p=>![e.id,m.id,h.id].includes(p.id)).slice(0,2).map(p=>p.id);a.collaborationReviewerIds=ids;a.collaborationAssignmentVersion=(a.collaborationAssignmentVersion||0)+1;
@@ -88,7 +89,7 @@ test('员工提交自评前，HRBP可以先保存工作任务得分和加减分�
  const s=emptyState();s.people=demoState().people;const [e,m,h]=s.people;enableQualitySelfReview(s,monthlyFormSource);enableHrbpOkr(s,monthlyFormSource);mutate(s,h,'openCycle',{month:'2026-12'});const a=()=>s.assessments.find(a=>a.employeeId===e.id),id=a().id;
  mutate(s,h,'submitHrbpReview',{id,source:hrbpReviewSource(s,a()),okr:{score:85},adjust:{items:[plus(1)],decisions:[]}});assert.equal(a().hrbpOkrEvaluation.score,85);assert.equal(a().scoreAdjust.items[0].points,1);
  assert.throws(()=>mutate(s,h,'submitHrbpReview',{id,source:hrbpReviewSource(s,a()),quality:{values:vals(FORM_TEMPLATE.quality,8),comment:'x'}}),/等待员工提交/);
- mutate(s,e,'submitMonthlyForm',{id,kind:'employee',source:monthlyFormSource(s,a(),'employee'),form:{tasks:[],qualitySelfValues:vals(FORM_TEMPLATE.quality,8),cases:vals(FORM_TEMPLATE.quality,'')}});
+ confirmSetup(s,id);mutate(s,e,'submitMonthlyForm',{id,kind:'employee',source:monthlyFormSource(s,a(),'employee'),form:{tasks:[],qualitySelfValues:vals(FORM_TEMPLATE.quality,8),cases:vals(FORM_TEMPLATE.quality,'')}});
  const source=hrbpReviewSource(s,a());mutate(s,h,'saveMonthlyFormDraft',{id,kind:'hrbp',source:monthlyFormSource(s,a(),'hrbp'),form:{tasks:[],values:{[FORM_TEMPLATE.quality[0].key]:7},comment:'',review:{source,okr:{score:86,comment:''},adjust:[{kind:'minus',points:'',reason:'待补'}],decisions:[]}}});
  const d=view(s,h,false).assessments.find(x=>x.id===id).monthlyFormDrafts.hrbp.form;assert.equal(d.review.source,source);assert.equal(d.review.okr.score,86);assert.equal(d.review.adjust[0].reason,'待补');assert.equal(a().hrbpOkrEvaluation.score,85);
 });

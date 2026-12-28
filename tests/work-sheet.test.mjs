@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {confirmSetup,employeeSave} from './confirm-setup.mjs';
 import {emptyState,demoState,mutate,view} from '../lib/performance.mjs';
 import {enableHrbpOkr} from '../lib/assessment-scope.mjs';
 import {enableQualitySelfReview} from '../lib/quality-self-review.mjs';
@@ -17,8 +18,8 @@ const vals=(items,n)=>Object.fromEntries(items.map(i=>[i.key,n]));
 const row=(x={})=>({title:'完成上新',weight:100,standard:'当月上新10款',due:'12月20日前',result:'上新12款',finishedAt:'12月18日',selfTimeliness:8,selfQuality:8,selfNote:'',source:'',...x});
 const two=[row({title:'甲',weight:60}),row({title:'乙',weight:40})];
 function fixture(month='2026-12'){const s=emptyState();s.people=demoState().people;const [e,m,h]=s.people;enableQualitySelfReview(s,monthlyFormSource);enableHrbpOkr(s,monthlyFormSource);mutate(s,h,'openCycle',{month});const c=s.cycles[0],id=s.assessments.find(a=>a.employeeId===e.id).id;mutate(s,h,'saveFormRule',{name:'测试规则',approvalReference:'沿用原表',weights:FORM_TEMPLATE.referenceWeights,qualityScorer:'manager_hrbp',bonusEnabled:false,confirmed:true});mutate(s,h,'bindRule',{cycleId:c.id,ruleId:s.rules.at(-1).id});mutate(s,h,'confirmCalendar',{cycleId:c.id});return {s,e,m,h,c,id,r:s.rules.at(-1),get a(){return s.assessments.find(x=>x.id===id);}};}
-const save=(f,u,kind,rows,version=f.a.workSheet?.version||0)=>mutate(f.s,u,'saveWorkSheet',{id:f.id,kind,version,rows});
-const self=f=>mutate(f.s,f.e,'submitMonthlyForm',{id:f.id,kind:'employee',source:monthlyFormSource(f.s,f.a,'employee'),form:{tasks:[],qualitySelfValues:vals(FORM_TEMPLATE.quality,8),cases:vals(FORM_TEMPLATE.quality,'事例')}});
+const save=(f,u,kind,rows,version=f.a.workSheet?.version||0)=>kind==='employee'&&u===f.e?employeeSave(f.s,u,f.id,rows,version,mutate):mutate(f.s,u,'saveWorkSheet',{id:f.id,kind,version,rows});
+const self=f=>confirmSetup(f.s,f.id)||mutate(f.s,f.e,'submitMonthlyForm',{id:f.id,kind:'employee',source:monthlyFormSource(f.s,f.a,'employee'),form:{tasks:[],qualitySelfValues:vals(FORM_TEMPLATE.quality,8),cases:vals(FORM_TEMPLATE.quality,'事例')}});
 const manage=(f,work,q=8)=>mutate(f.s,f.m,'submitMonthlyForm',{id:f.id,kind:'manager',source:monthlyFormSource(f.s,f.a,'manager'),form:{...monthlyFormValues(f.s,f.a,'manager'),values:vals(FORM_TEMPLATE.quality,q),comment:'依据',...(work?{work:f.a.workSheet.rows.map((r,i)=>({id:r.id,timeliness:work[i][0],quality:work[i][1],comment:work[i][2]||''}))}:{})}});
 const keys=f=>cycleProgress(f.s,f.c.id).rows.find(r=>r.id===f.id||r.assessmentId===f.id||r.name===f.e.name).pending.map(p=>p.key);
 

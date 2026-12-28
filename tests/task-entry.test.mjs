@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {confirmSetup,employeeSave} from './confirm-setup.mjs';
 import {emptyState,mutate,view as project} from '../lib/performance.mjs';
 import {FORM_TEMPLATE} from '../lib/form-engine.mjs';
 import {monthlyFormSource,monthlyFormEditSource} from '../lib/monthly-form.mjs';
@@ -22,10 +23,10 @@ function fixture(){
 }
 const plan=(over={})=>({title:'上线客服系统',weight:100,standard:'全部功能可用',due:'12月20日前',source:'',...over});
 const done={result:'已上线',finishedAt:'12月18日',selfTimeliness:8,selfQuality:8,selfNote:''};
-const save=(f,u,kind,a,rows,version=a.workSheet?.version||0)=>mutate(f.s,f.P(u),'saveWorkSheet',{id:a.id,kind,version,rows});
+const save=(f,u,kind,a,rows,version=a.workSheet?.version||0)=>kind==='employee'&&u===a.employeeId?employeeSave(f.s,f.P(u),a.id,rows,version,mutate):mutate(f.s,f.P(u),'saveWorkSheet',{id:a.id,kind,version,rows});
 const seen=(f,u,id)=>project(f.s,f.P(u),false).assessments.find(a=>a.id===id);
 const roster=(f,u,id)=>project(f.s,f.P(u),false).roster.find(r=>r.assessmentId===id).task;
-const submit=(f,a)=>{const u=f.P(a.employeeId),keys=v=>Object.fromEntries(FORM_TEMPLATE.quality.map(i=>[i.key,v]));mutate(f.s,u,'submitMonthlyForm',{id:a.id,kind:'employee',source:monthlyFormSource(f.s,a,'employee'),editSource:monthlyFormEditSource(f.s,a,'employee',u.id),form:{tasks:[],qualitySelfValues:keys(8),cases:keys('事例')}});};
+const submit=(f,a)=>{confirmSetup(f.s,a.id);const u=f.P(a.employeeId),keys=v=>Object.fromEntries(FORM_TEMPLATE.quality.map(i=>[i.key,v]));mutate(f.s,u,'submitMonthlyForm',{id:a.id,kind:'employee',source:monthlyFormSource(f.s,a,'employee'),editSource:monthlyFormEditSource(f.s,a,'employee',u.id),form:{tasks:[],qualitySelfValues:keys(8),cases:keys('事例')}});};
 
 test('直属上级可以录入下属任务，自动出现在HRBP的考评表维护；员工只补自己的部分',()=>{
  const f=fixture(),a=f.A('e1');assert.equal(seen(f,'m',a.id).workSheetAccess.managerProblem,null);assert.equal(seen(f,'e1',a.id).workSheetAccess.managerProblem,undefined);

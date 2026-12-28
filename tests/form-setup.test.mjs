@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {confirmSetup} from './confirm-setup.mjs';
 import {emptyState,mutate,view as project} from '../lib/performance.mjs';
 import {FORM_TEMPLATE,formPreview} from '../lib/form-engine.mjs';
 import {monthlyFormSource,monthlyFormEditSource} from '../lib/monthly-form.mjs';
@@ -26,9 +27,9 @@ function fixture(month='2026-12'){
 const plan=(over={})=>({title:'上线客服系统',weight:100,standard:'全部功能可用',due:'12月20日前',result:'',finishedAt:'',selfTimeliness:null,selfQuality:null,selfNote:'',source:'',managerTimeliness:null,managerQuality:null,managerComment:'',...over});
 const done={result:'已上线',finishedAt:'12月18日',selfTimeliness:8,selfQuality:8,selfNote:''};
 const keys=list=>Object.fromEntries(list.map(i=>[i.key,8]));
-function submitSelf(s,P,a){const u=P(a.employeeId);mutate(s,u,'submitMonthlyForm',{id:a.id,kind:'employee',source:monthlyFormSource(s,a,'employee'),editSource:monthlyFormEditSource(s,a,'employee',u.id),form:{tasks:[],qualitySelfValues:keys(FORM_TEMPLATE.quality),cases:Object.fromEntries(FORM_TEMPLATE.quality.map(i=>[i.key,'当月事例']))}});}
+function submitSelf(s,P,a){confirmSetup(s,a.id);const u=P(a.employeeId);mutate(s,u,'submitMonthlyForm',{id:a.id,kind:'employee',source:monthlyFormSource(s,a,'employee'),editSource:monthlyFormEditSource(s,a,'employee',u.id),form:{tasks:[],qualitySelfValues:keys(FORM_TEMPLATE.quality),cases:Object.fromEntries(FORM_TEMPLATE.quality.map(i=>[i.key,'当月事例']))}});}
 const savePlan=(s,P,a,rows=[plan()],u='h')=>mutate(s,P(u),'saveWorkSheet',{id:a.id,kind:'hrbp',version:a.workSheet?.version||0,rows});
-const fill=(s,P,a,over={})=>mutate(s,P(a.employeeId),'saveWorkSheet',{id:a.id,kind:'employee',version:a.workSheet.version,rows:a.workSheet.rows.map(r=>({...r,...done,...over}))});
+const fill=(s,P,a,over={})=>confirmSetup(s,a.id)||mutate(s,P(a.employeeId),'saveWorkSheet',{id:a.id,kind:'employee',version:a.workSheet.version,rows:a.workSheet.rows.map(r=>({...r,...done,...over}))});
 
 test('不配置跨部门：权重并入工作任务，照常合成总分；重新配置后恢复',()=>{
  const {s,P,A}=fixture(),a=A('e1'),w=FORM_TEMPLATE.referenceWeights;
@@ -128,7 +129,7 @@ test('多维表联动按单个员工：表里的其他人不会带入；停止�
 });
 test('名单里选择录入方式和指标类型：只记住选择；选直接填分和选考核表可以互换；已有内容的要在设置里更换',()=>{
  const {s,c,P,A}=fixture(),a=A('e1'),pick=(b,u='h')=>mutate(s,P(u),'setFormPlan',{id:a.id,...b}),row=()=>project(s,P('h'),false).roster.find(r=>r.assessmentId===a.id).setup;
- assert.deepEqual([row().way,row().type,row().problem],['','','还没有设置工作任务']);pick({type:'kpi'});pick({way:'excel'});assert.deepEqual([row().way,row().type],['excel','kpi']);assert(!a.workSheet);assert.equal(row().problem,'还没有设置工作任务');
+ assert.deepEqual([row().way,row().type,row().problem],['','','还没有设置工作任务']);pick({type:'kpi'});pick({way:'excel'});assert.deepEqual([row().way,row().type],['excel','kpi']);assert(!a.workSheet);assert.equal(row().problem,'还没有导入考核表');
  mutate(s,P('h'),'setDirectScore',{ids:[a.id]});assert.equal(row().way,'direct');assert.equal(row().problem,null);pick({way:'online'});assert.equal(a.directScore,undefined);assert.equal(row().way,'online');
  for(const u of ['h3','m','e1'])assert.throws(()=>pick({way:'excel'},u),/不是你负责/);assert.throws(()=>pick({way:'direct'}),/录入方式/);assert.throws(()=>pick({way:'other'}),/录入方式/);assert.throws(()=>pick({type:'constructor'}),/指标类型/);assert.throws(()=>pick({}),/没有需要/);
  mutate(s,P('h'),'saveFormSetup',{id:a.id,sheet:{version:0,rows:[plan()],way:'excel'}});assert.equal(row().way,'excel');assert.equal(row().type,'okr');assert.throws(()=>pick({type:'kpi'}),/已设置工作任务/);assert.throws(()=>pick({way:'online'}),/已设置工作任务/);

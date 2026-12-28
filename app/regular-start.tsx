@@ -4,7 +4,7 @@ import {Send,FileText,Users,ArrowRight} from 'lucide-react';
 import {Hint} from './hint';
 import {departmentLabel} from './department-groups';
 const compare=(a:string,b:string)=>a.localeCompare(b,'zh-CN',{numeric:true});
-const stateOf=(r:any)=>r.assessmentStatus!=='active'?['accepted','结果已发布']:!r.submitted?['returned','待员工自评']:['submitted','评分中'];
+const stateOf=(r:any)=>r.assessmentStatus!=='active'?['accepted','结果已发布']:!r.submitted?r.setup&&r.setup.state!=='confirmed'?['planned',r.setup.problem?'待设置考评表':'待确认考评表']:['returned','待员工自评']:['submitted','评分中'];
 // 转正考核：HRBP随时为单个试用期员工发起，不需要管理员开启月份。
 export function RegularStart({data,onAction,busy,onGo}:any){
  const [id,I]=useState(''),[due,D]=useState(''),[done,N]=useState('');if(!data.launch)return null;
@@ -13,7 +13,7 @@ export function RegularStart({data,onAction,busy,onGo}:any){
  async function start(){if(await onAction('startRegular',{personId:p.id,...(due?{due}:{})},false)){N(p.name);I('');D('');}}
  return <section className="panel"><div className="panel-heading"><h3>转正考核发起 <span>试用期员工 {people.length} 人</span></h3></div>
   <div className="setting-bottom"><Hint>一次为一名试用期员工发起，随时可以发起，不影响当月的月度考核。内容和权重与月度考核相同，考核整个试用期的表现，按试用期标准定级。</Hint></div>
-  {done&&<p className="notice-inline regular-note" role="status">已为{done}发起转正考核并通知本人。请在下方设置考评表和跨部门评分人。</p>}
+  {done&&<p className="notice-inline regular-note" role="status">已为{done}发起转正考核并通知本人。请在下方设置考评表和跨部门评分人；考评表提交确认后，开始员工自评和跨部门评分。</p>}
   {people.length?<div className="regular-form"><label className="sheet-field">试用期员工<select aria-label="选择转正考核员工" value={p?id:''} onChange={e=>{I(e.target.value);N('');}}><option value="">请选择员工</option>{depts.map(d=><optgroup key={d} label={d}>{people.filter((x:any)=>departmentLabel(x)===d).sort((a:any,b:any)=>compare(a.name,b.name)).map((x:any)=><option key={x.id} value={x.id} disabled={!!x.regularIssue}>{x.name}{x.regularIssue?'（'+x.regularIssue+'）':''}</option>)}</optgroup>)}</select></label>
     <label className="sheet-field">完成日期<input type="date" aria-label="转正考核完成日期" value={due} onChange={e=>D(e.target.value)}/></label>
     <button className="primary" disabled={busy||!p} onClick={start}><Send size={14}/>发起并通知员工</button>

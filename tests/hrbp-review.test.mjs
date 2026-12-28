@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {confirmSetup} from './confirm-setup.mjs';
 import {demoState,emptyState,mutate,view} from '../lib/performance.mjs';
 import {FORM_TEMPLATE} from '../lib/form-engine.mjs';
 import {enableHrbpOkr} from '../lib/assessment-scope.mjs';
@@ -11,7 +12,7 @@ const vals=n=>Object.fromEntries(FORM_TEMPLATE.quality.map(i=>[i.key,n])),three=
 function fixture(plan='both'){
  const s=emptyState();s.people=demoState().people;const [e,,h]=s.people.map(p=>p.id),P=id=>s.people.find(p=>p.id===id),act=(who,name,b)=>mutate(s,P(who),name,b);enableQualitySelfReview(s,monthlyFormSource);enableHrbpOkr(s,monthlyFormSource);
  act(h,'setAssessPlan',{personIds:[e],plan});act(h,'openCycle',{month:'2026-12'});const f={s,e,h,P,act,get a(){return s.assessments.find(a=>a.employeeId===e);},send:b=>act(h,'submitHrbpReview',{id:f.a.id,source:hrbpReviewSource(s,f.a),...b})};
- act(e,'submitMonthlyForm',{id:f.a.id,kind:'employee',source:monthlyFormSource(s,f.a,'employee'),form:{tasks:[],qualitySelfValues:vals(8),cases:Object.fromEntries(Object.keys(vals(8)).map(k=>[k,'']))}});return f;
+ confirmSetup(s,f.a.id);act(e,'submitMonthlyForm',{id:f.a.id,kind:'employee',source:monthlyFormSource(s,f.a,'employee'),form:{tasks:[],qualitySelfValues:vals(8),cases:Object.fromEntries(Object.keys(vals(8)).map(k=>[k,'']))}});return f;
 }
 test('季度考核：HRBP一次提交任务得分、价值观、人才建设和红线减分；没评完人才建设仍在待办',()=>{
  const f=fixture(),pending=()=>workbench(view(f.s,f.P(f.h),false),f.P(f.h),f.s.cycles[0].id).hrbpPending?.find(r=>r.a.employeeId===f.e);

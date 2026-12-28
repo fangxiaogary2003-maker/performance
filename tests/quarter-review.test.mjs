@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {confirmSetup} from './confirm-setup.mjs';
 import {emptyState,mutate,view} from '../lib/performance.mjs';
 import {FORM_TEMPLATE} from '../lib/form-engine.mjs';
 import {enableHrbpOkr} from '../lib/assessment-scope.mjs';
@@ -31,7 +32,7 @@ function fixture({month='2026-12',open=true,plan={}}={}){
  if(open){act('admin','openCycle',{month});s.cycles[0].ruleId='rule';}
  const f={s,P,act,see:id=>view(s,P(id),false),// 部分操作会整体替换数据，这里始终读取最新的考核单。
   of:(id,c=s.cycles[0])=>{const a=s.assessments.find(a=>a.employeeId===id&&a.cycleId===c.id);return a&&new Proxy({},{get:(_,k)=>s.assessments.find(x=>x.id===a.id)?.[k]});},
-  submit(a){act(a.employeeId,'submitMonthlyForm',{id:a.id,kind:'employee',source:monthlyFormSource(s,a,'employee'),form:{tasks:[],qualitySelfValues:six(8),cases:Object.fromEntries(FORM_TEMPLATE.quality.map(i=>[i.key,'']))}});},
+  submit(a){confirmSetup(s,a.id);act(a.employeeId,'submitMonthlyForm',{id:a.id,kind:'employee',source:monthlyFormSource(s,a,'employee'),form:{tasks:[],qualitySelfValues:six(8),cases:Object.fromEntries(FORM_TEMPLATE.quality.map(i=>[i.key,'']))}});},
   rate(a,who,kind,n){act(who,'scoreQuality',{id:a.id,kind,values:six(n),comment:'依据',submissionId:a.monthlySubmission.id,qualityRound:a.qualityScoringRound||0});},
   cross(a,n1,n2,who='hr2'){act(who,'assignMonthlyCollaboration',{assessmentIds:[a.id],reviewerIds:['r1','r2'],reason:'协作'});for(const [r,n] of [['r1',n1],['r2',n2]])act(r,'scoreMonthlyCollaboration',{id:a.id,values:five(n),comment:'协作依据',assignmentVersion:a.collaborationAssignmentVersion,submissionId:a.monthlySubmission.id});},
   okr(a,score,who='hr1'){act(who,'saveHrbpOkr',{id:a.id,source:hrbpOkrSource(s,a),score,comment:''});}};
@@ -41,8 +42,8 @@ const full=(f,a,{q=8}={})=>{f.submit(a);f.okr(a,90);f.rate(a,a.managerId,'manage
 test('季度考核的项目和权重；旧标记“经理级及以上”等于月度+季度',()=>{assert.deepEqual(QUARTER_ITEMS.map(i=>[i.name,i.weight]),[['工作任务',60],['价值观',10],['跨部门',10],['公司季度利润',10],['人才建设',10]]);assert.equal(quarterOf('2026-12'),Q);assert.equal(quarterLabel(Q),'2026年第四季度');assert.deepEqual(quarterMonths(Q),['2026-10','2026-11','2026-12']);assert.deepEqual(quarterList(new Date('2027-04-05')),['2027-Q2','2027-Q1',Q]);assert.equal(assessPlan({managerLevel:true}),'both');assert.equal(assessPlan({}),'monthly');});
 test('发起12月：月度人员做月度，月度+季度和仅季度人员做季度；1月仅季度人员不考核',()=>{const f=fixture({plan:{mgr:'both',boss:'quarter'}});f.P('boss').managerId='admin';f.P('boss').hrbpId='hr1';assert.equal(f.of('mgr').kind,'quarter');assert.equal(f.of('mgr').quarter,Q);assert.equal(f.of('emp').kind,undefined);
  const pre=openCyclePreview(f.s,'2027-01');f.act('admin','openCycle',{month:'2027-01'});const c=f.s.cycles.find(c=>c.month==='2027-01');assert.equal(f.of('mgr',c).kind,undefined);assert.equal(f.of('boss',c),undefined);assert.equal(pre.none,1);assert.equal(pre.quarterly,0);assert.equal(pre.monthly,f.s.assessments.filter(a=>a.cycleId===c.id).length);assert.equal(f.see('hr1').roster.find(r=>r.personId==='boss'&&r.cycleId===c.id).state,'unplanned');});
-test('季度考核五项加权只看总分；利润由管理员统一录入；HRBP确认发布，上级不能发布',()=>{const f=fixture({plan:{mgr:'both'}}),a=f.of('mgr');full(f,a);let p=f.see('hr1').assessments.find(x=>x.id===a.id).preview;assert(p.blockers.some(x=>/人才建设/.test(x))&&p.blockers.some(x=>/利润/.test(x)));
- talent(f,a,7);for(const who of ['hr1','boss'])assert.throws(()=>f.act(who,'setQuarterProfit',{quarter:Q,target:100,actual:80}),/管理员/);assert.throws(()=>f.act('hr1','publish',{id:a.id}),/利润/);f.act('admin','setQuarterProfit',{quarter:Q,target:1000000,actual:800000,note:'财务部结账数',expected:null});
+test('季度考核五项加权只看总分；利润由任一HRBP录入；HRBP确认发布，上级不能发布',()=>{const f=fixture({plan:{mgr:'both'}}),a=f.of('mgr');full(f,a);let p=f.see('hr1').assessments.find(x=>x.id===a.id).preview;assert(p.blockers.some(x=>/人才建设/.test(x))&&p.blockers.some(x=>/利润/.test(x)));
+ talent(f,a,7);for(const who of ['boss','mgr'])assert.throws(()=>f.act(who,'setQuarterProfit',{quarter:Q,target:100,actual:80}),/仅HRBP或管理员/);assert.equal(f.see('boss').quarter,null);assert.throws(()=>f.act('hr1','publish',{id:a.id}),/利润/);f.act('hr2','setQuarterProfit',{quarter:Q,target:1000000,actual:800000,note:'财务部结账数',expected:null});
  p=f.see('hr1').assessments.find(x=>x.id===a.id).preview;assert.equal(p.finalScore,85.5);assert.equal(p.grade,'良好');assert.throws(()=>f.act('boss','publish',{id:a.id}),/HRBP/);f.act('hr2','publish',{id:a.id});assert.equal(a.status,'published');assert.equal(a.publishedBy,'hr2');assert.equal(a.finalScore,85.5);assert.throws(()=>f.act('admin','setQuarterProfit',{quarter:Q,target:1,actual:1,expected:f.s.quarterSettings[Q].profit.at}),/不能再改/);
  const sheet=JSON.stringify(assessmentSheet(f.s,f.P('mgr'),a.id));assert(/财务部结账数/.test(sheet)&&/培养两人/.test(sheet)&&/2026年第四季度/.test(sheet));assert(!/姓名r1|姓名r2/.test(sheet));});
 test('员工本人在发布前看不到人才建设和利润得分',()=>{const f=fixture({plan:{mgr:'both'}}),a=f.of('mgr');full(f,a);talent(f,a,7);f.act('admin','setQuarterProfit',{quarter:Q,target:7654321,actual:6543210,note:'利润机密',expected:null});assert(!/培养两人|带教落地|利润机密|7654321|姓名r1/.test(JSON.stringify(f.see('mgr').assessments)));assert(!/利润机密/.test(JSON.stringify(f.see('mgr').quarter)));});
@@ -70,7 +71,7 @@ test('公司利润按目标和实际达成算分：封顶10分，低于60%为0�
  const f=fixture({plan:{mgr:'both'}}),a=f.of('mgr'),set=b=>f.act('admin','setQuarterProfit',{quarter:Q,expected:f.s.quarterSettings?.[Q]?.profit?.at??null,...b});full(f,a);talent(f,a,7);
  for(const b of [{target:0,actual:1},{target:'100',actual:1},{target:100,actual:1.234},{target:-5}])assert.throws(()=>set(b),/利润目标|实际达成/);
  set({target:200});let row=cycleProgress(f.s,f.s.cycles[0].id).rows.find(r=>r.id===a.id);assert(row.pending.some(p=>p.key==='profit'&&/待录入实际达成/.test(p.detail)));assert.throws(()=>f.act('hr1','publish',{id:a.id}),/实际达成/);
- set({target:200,actual:190,note:''});assert.equal(f.s.quarterSettings[Q].profit.score,9.5);assert.equal(f.s.quarterSettings[Q].profitHistory.length,1);assert.equal(f.see('hr1').quarter,null);f.act('hr1','publish',{id:a.id});
+ set({target:200,actual:190,note:''});assert.equal(f.s.quarterSettings[Q].profit.score,9.5);assert.equal(f.s.quarterSettings[Q].profitHistory.length,1);assert.equal(f.see('hr1').quarter.quarters[0].profit.score,9.5);f.act('hr1','publish',{id:a.id});
  const sheet=assessmentSheet(f.s,f.P('mgr'),a.id).sheets.find(([n])=>/公司利润/.test(n))[1];assert.deepEqual(sheet[1].slice(0,2).concat(sheet[1].slice(3,6)),['公司',200,190,'95%',9.5]);
 });
 test('人才建设三项由上级和HRBP分别评分，按比例合成；缺一方不能发布；退回上级只清上级的分',()=>{

@@ -4,7 +4,7 @@ import {currentAssessment} from '../lib/assessment-eligibility.mjs';
 import React,{useEffect,useRef,useState} from 'react';
 import {reviewerLabel} from '../lib/reviewer-privacy.mjs';
 import {ScoreReturnChoices} from './score-return';
-import {Plus,Save,Send,CheckCircle2,ArrowRight,Trash2} from 'lucide-react';
+import {Plus,Save,Send,CheckCircle2,ArrowRight,Trash2,Clock} from 'lucide-react';
 import {isHrbpOkr,workInputsDisabled} from '../lib/assessment-scope.mjs';
 import {FORM_TEMPLATE} from '../lib/form-engine.mjs';
 import {monthlyFormRoles,monthlyFormSource,monthlyFormValues,monthlyFormEditSource} from '../lib/monthly-form.mjs';
@@ -14,6 +14,7 @@ import {AssessmentContext} from './assessment-context';
 import {HrbpOkrEntry} from './hrbp-okr-entry';
 import {CollaborationConsent} from './collaboration-consent';
 import {sheetActive,workSheetScore} from '../lib/work-sheet.mjs';
+import {gateText} from '../lib/form-setup-state.mjs';
 import {WorkSheetSection,WorkSheetScoringSection,WorkSheetScoreForm} from './work-sheet';
 import {ScoreAdjustSection} from './score-adjust';
 import {HrbpReviewSheet} from './hrbp-review';
@@ -23,7 +24,7 @@ import {availableModules,noCross,moduleEnabled,hasModuleExemptions,isIndependent
 import {isQuarter,isRegular,formTitle,quarterMonths} from '../lib/assess-kind.mjs';
 import {QUARTER_ITEMS,QUARTER_BANDS} from '../lib/quarter-review.mjs';
 import {qualityItems,qualityName,crossItems,weightText} from '../lib/quarter-items.mjs';
-import {QuarterDetail,QuarterGuide} from './quarter-score';
+import {QuarterDetail,QuarterGuide,CrossGuide} from './quarter-score';
 type Any=any;
 const labels:Any={employee:'员工填报',manager:'上级考评',hrbp:'HRBP考评'};
 const number=(v:string)=>v===''?'':Number(v);
@@ -63,7 +64,9 @@ export function MonthlyAssessmentForm({data,a,mode='employee',onAction,onFile,bu
  {moduleEnabled(a,'okr')&&!a.externalOkr&&!review&&(mode==='employee'?<WorkSheetSection key={'sheet-'+a.id} data={data} a={a} kind="employee" onAction={onAction} busy={busy}/>:kind!=='manager'&&(!sheetOnly||isHrbpOf(data.user,a))&&<WorkSheetSection key={'sheet-'+a.id} data={data} a={a} kind={isHrbpOf(data.user,a)?'hrbp':'readonly'} onAction={onAction} busy={busy}/>)}
  {!review&&mode!=='employee'&&kind!=='hrbp'&&!a.externalOkr&&a.workSheetAccess?.managerProblem===null&&<WorkSheetSection key={'plan-'+a.id} data={data} a={a} kind="manager" onAction={onAction} busy={busy}/>}
  {sheetOnly&&<WorkSheetScoreForm a={a} onAction={onAction} busy={busy} canEdit={currentAssessment(data,a)}/>}
- {moduleEnabled(a,'quality')&&!review&&<MonthlyFormSheet key={a.id+'-'+kind} data={data} a={a} kind={kind} onAction={onAction} onFile={onFile} busy={busy}/>}
+ {mode==='employee'&&a.setupGate&&<div className="sheet-wait" role="status"><Clock size={20}/><div><b>等待HRBP确认考评表</b><p>{gateText(a.setupGate)}。确认后会通知你。{!a.workSheet&&!a.workSheetAccess?.problem&&a.workSheetAccess&&'工作任务还没有填报，请先在上方填报，直属上级和HRBP可以同步查看。'}</p></div></div>}
+ {moduleEnabled(a,'quality')&&!review&&!(kind==='employee'&&a.setupGate)&&<MonthlyFormSheet key={a.id+'-'+kind} data={data} a={a} kind={kind} onAction={onAction} onFile={onFile} busy={busy}/>}
+ {mode==='employee'&&moduleEnabled(a,'collaboration')&&!noCross(a)&&<CrossGuide a={a}/>}
  {!review&&isQuarter(a)&&data.adjustRules&&<QuarterGuide rules={data.adjustRules.rules}/>}
  {!review&&<ScoreAdjustSection key={'adjust-'+a.id} data={data} a={a} onAction={onAction} busy={busy}/>}
  {(mode!=='employee'||a.monthlySubmission?.status==='submitted'||hasModuleExemptions(a))&&<FormSummary data={data} a={a}/>}
