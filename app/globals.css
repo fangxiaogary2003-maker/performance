@@ -1118,3 +1118,41 @@ details.hint>div .setting-row{padding:12px 0}
 @media(max-width:760px){.production-single .history-single-grid .field.wide{grid-column:1/-1}}
 @media(max-width:760px){.page-title-row .etype-help-body{position:fixed;left:16px;right:16px;top:120px;width:auto;max-height:70vh;overflow:auto}}
 .type-grade-sync{margin-bottom:20px}
+
+/* 工作任务考核表 */
+.work-sheet-tools{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px;align-items:center}
+.work-sheet-tools .okr-file{min-height:40px;margin:0}
+.work-sheet-remove{color:var(--ui-danger);margin-left:auto}
+.work-sheet-paste{display:grid;gap:10px;margin-bottom:16px}.work-sheet-paste textarea{min-height:96px}.work-sheet-paste button{width:fit-content}
+.work-sheet-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.work-sheet-table .sheet-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.work-sheet-table details{margin:4px 0 0;padding:10px 12px}
+.work-sheet-total{padding:12px 16px;margin:0;font-size:14px;color:var(--ui-ink);background:var(--ui-accent-soft);border-radius:0 0 8px 8px}
+.work-sheet-total b{font-size:17px;color:var(--ui-accent);font-variant-numeric:tabular-nums}
+.work-sheet-by{margin:12px 0 18px;font-size:13px}.work-sheet-by .text-button{min-height:32px}
+.work-sheet-save{display:flex;align-items:center;gap:10px;margin-top:6px}.work-sheet-save small{flex:1;font-size:13px;color:var(--ui-muted)}
+.work-sheet-problems{margin:0 0 14px;background:var(--ui-warning-soft);border-color:var(--ui-warning-border)}
+.notice-inline.is-error{background:var(--ui-danger-soft);border-color:#f0c6bf;color:var(--ui-danger)}
+.panel-heading .button-row{flex-wrap:wrap}
+@media(min-width:761px){.work-sheet-table{min-width:760px;table-layout:fixed}.work-sheet-table.review-work-table th:nth-child(1){width:33%}.work-sheet-table.review-work-table th:nth-child(2){width:37%}.work-sheet-table.review-work-table th:nth-child(3){width:30%}.work-sheet-table.employee-work-table th:nth-child(1){width:28%}.work-sheet-table.employee-work-table th:nth-child(2){width:20%}.work-sheet-table.employee-work-table th:nth-child(3){width:27%}.work-sheet-table.employee-work-table th:nth-child(4){width:25%}}
+@media(max-width:760px){.work-sheet-tools>*{flex:1 1 40%;justify-content:center}.work-sheet-remove{margin-left:0}.work-sheet-save{flex-wrap:wrap}.work-sheet-save small{flex-basis:100%}.work-sheet-save button{flex:1}}
+/* 季度考核 */
+.quarter-review{display:grid;gap:20px}.quarter-review>.panel{margin:0}
+.quarter-top{display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap}.quarter-top .field{margin:0;min-width:280px}.quarter-top p{flex:1 1 320px;margin:0;font-size:13px;line-height:1.8;color:var(--ui-muted)}
+.quarter-step{display:flex;gap:14px;padding:4px 0 18px}.quarter-step+.quarter-step{border-top:1px solid var(--ui-divider);padding:18px 0 0}
+.quarter-step>b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ui-accent-soft);color:var(--ui-accent);font-size:14px}
+.quarter-step>div{flex:1;min-width:0}.quarter-step h4{margin:2px 0 4px;font-size:15px}.quarter-step p{margin:0 0 12px;font-size:13px;line-height:1.8;color:var(--ui-muted)}.quarter-step .button-row{justify-content:flex-start;flex-wrap:wrap}
+.quarter-review .warn{color:var(--ui-warning)}
+.quarter-profit{display:grid;grid-template-columns:180px minmax(0,1fr) auto;gap:14px;align-items:end}.quarter-profit .field{margin:0}
+.quarter-table small{display:block;font-weight:400}.quarter-table td{vertical-align:top}.quarter-table{min-width:1080px}
+.quarter-actions{display:flex;flex-wrap:wrap;gap:6px}.quarter-actions button{min-height:34px;padding:6px 10px;font-size:13px}
+.quarter-modal{width:680px}.quarter-modal.is-wide{width:860px}
+.quarter-score-item{border:1px solid var(--ui-border);border-radius:9px;padding:16px;margin-bottom:14px}.quarter-score-item .sheet-field:last-child{margin-bottom:0}.quarter-score-item .sheet-field>span{display:flex;gap:10px;align-items:baseline}.quarter-score-item input{max-width:160px}
+.quarter-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.quarter-chips small{color:var(--ui-muted)}
+.quarter-pick,.quarter-members{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:14px;max-height:340px;overflow:auto;padding:2px}
+.quarter-pick button{flex-direction:column;align-items:flex-start;gap:2px;text-align:left}.quarter-pick small,.quarter-members small{display:block;color:var(--ui-muted);font-weight:400}
+.quarter-members label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--ui-border);border-radius:8px;cursor:pointer}.quarter-members label.is-on{border-color:var(--ui-accent-border);background:var(--ui-accent-soft)}
+.quarter-total{display:flex;align-items:baseline;gap:12px}.quarter-total b{font-size:34px;font-variant-numeric:tabular-nums}.quarter-total span{font-size:16px;color:var(--ui-accent);font-weight:600}
+.quarter-formula{font-size:13px;color:var(--ui-muted);line-height:1.8;margin:4px 0 16px}.quarter-note{white-space:pre-wrap;overflow-wrap:anywhere}.quarter-note p{margin:0 0 6px}
+.employee-quarter-title{font-size:18px;margin:26px 0 12px}
+@media(max-width:760px){.quarter-top .field{min-width:0;width:100%}.quarter-profit{grid-template-columns:1fr}.quarter-table{min-width:0}.quarter-table thead{display:none}.quarter-table tr{display:block;padding:12px 16px;border-bottom:8px solid #edf2f5}.quarter-table td{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border:0;text-align:right;flex-wrap:wrap}.quarter-table td:before{content:attr(data-label);color:var(--ui-muted);font-size:13px}.quarter-actions{justify-content:flex-end}.quarter-table td[data-label="员工"]{display:grid;grid-template-columns:auto 1fr;row-gap:2px}.quarter-table td[data-label="员工"] small{grid-column:1/-1}}

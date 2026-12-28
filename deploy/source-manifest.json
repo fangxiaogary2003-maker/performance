@@ -1,15 +1,15 @@
 {
-  "application_version": "0.33.1",
+  "application_version": "0.34.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 693,
+  "tests_passed": 719,
   "frontend_sha256": {
-    "selfhost/public/app.css": "7a3bb3a4374d0a614190f4f263ee50f2bf08902adaaa392e20e8678ccf762433",
-    "selfhost/public/app.js": "b386f13a49ad92544f923ba7880b951ea5371c601b112f8f0b852320adca114f",
+    "selfhost/public/app.css": "6a35dd5e4daa74366c0195aed6bdd2d6b29848985663b348a979704d42d55fac",
+    "selfhost/public/app.js": "330a2af8dd42c151e18e109d59454ea9f8d654ecd3337603dd23e44e91a65bb0",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-23-type-grade-sync",
-  "change_scope": "published_grade_sync_with_person_type",
-  "backup_source_commit": "fbbccb177d52ff23193da2081c1a5df0df1b82be",
+  "ui_revision": "2026-12-27-assessment-architecture",
+  "change_scope": "work_task_sheet_single_manager_form_quarterly_review",
+  "backup_source_commit": "c41344a20386bbca729596236642f987c9ead3a5",
   "preserved_production_patch": "20261126T083543Z-sso-entries",
-  "backup_branch": "backup/before-type-grade-sync-20261223"
+  "backup_branch": "backup/before-assessment-architecture-20261227"
 }

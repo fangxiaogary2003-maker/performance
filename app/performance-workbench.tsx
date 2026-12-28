@@ -5,6 +5,7 @@ import {ClipboardCheck,Users,GitBranch,FileText,ArrowRight,PenLine,Eye,CheckCirc
 import {departmentLabel} from './department-groups';
 import {publishSummary} from './result-publishing';
 import {OkrImportButton} from './okr-import';
+import {WorkSheetImportButton} from './work-sheet';
 import {workbench} from '../lib/workbench.mjs';
 // Badge colours reuse the existing status palette.
 const tone:any={done:'accepted',pending:'submitted',unassigned:'returned',waiting:'planned',closed:'planned',na:'planned'};
@@ -39,7 +40,7 @@ export function PerformanceWorkbench({data,cycleId,access,onTeam,onGo,onMonthlyR
  const popup=(title:string,section:string,items:any[],openOne:(a:any)=>void,label:string,page='')=>()=>{const go=page&&can(page)?page:'';if(!items.length&&go)return onGo(go);if(items.length===1)return openOne(items[0]);Pop({title,section,context,label,page:go});};
  const openTeam=(a:any)=>can('team')?onTeam(a.id):toSection('wb-team');
  const tiles:[string,any,string,any,()=>void][]=[];
- if(w.isManager)tiles.push(['待我评分的下属',w.managerQualityPending.length,'人 · 综合素质',Users,popup('待我评分的下属','wb-subordinates',w.managerQualityPending.map((r:any)=>r.a),openTeam,'去评分','team')]);
+ if(w.isManager)tiles.push(['待我评分的下属',w.managerQualityPending.length,'人 · 一次评完',Users,popup('待我评分的下属','wb-subordinates',w.managerQualityPending.map((r:any)=>r.a),openTeam,'去评分','team')]);
  if(w.isHrbp){tiles.push(['待录入工作任务得分',w.taskEntryPending.length,'人',PenLine,popup('待录入工作任务得分','wb-task-entry',w.taskEntryPending.map((r:any)=>r.a),openTeam,'录入得分','team')]);tiles.push(['待指定跨部门评分人',w.assignPending.length,'人',GitBranch,()=>can('assign')?onGo('assign'):Pop({title:'待指定跨部门评分人',section:'wb-assign',context,label:'',page:''})]);tiles.push(['待HRBP综合素质评分',w.hrbpQualityPending.length,'人',Users,popup('待HRBP综合素质评分','wb-hrbp-quality',w.hrbpQualityPending.map((r:any)=>r.a),openTeam,'去评分','team')]);}
  tiles.push(['待我跨部门评分',w.crossReviews.length,'人',ClipboardCheck,popup('待我跨部门评分','wb-cross',w.crossReviews,(a:any)=>onMonthlyReview(a.id),'开始评分','review')]);
  const popupItems:any={'wb-subordinates':w.managerQualityPending.map((r:any)=>r.a),'wb-task-entry':w.taskEntryPending.map((r:any)=>r.a),'wb-hrbp-quality':w.hrbpQualityPending.map((r:any)=>r.a),'wb-cross':w.crossReviews};
@@ -54,10 +55,10 @@ export function PerformanceWorkbench({data,cycleId,access,onTeam,onGo,onMonthlyR
     <button className={p.ready?'primary':''} onClick={()=>onGo('publish')}><Send size={14}/>{p.ready?'发布考核结果（'+p.ready+' 人可发布）':p.mailPending?'查看发布与邮件（'+p.mailPending+' 人邮件未发）':'查看发布明细'}</button></div>
     <div className="publish-card-body"><span><b className="ok">{p.ready}</b>评分已齐，可发布</span><span><b className="warn">{p.blocked}</b>评分未齐</span><span><b>{p.published}</b>已发布</span><span><b>{p.mailed}</b>结果邮件已发送</span></div>
     </section>;})()}
-  {hasSub&&<section className="panel" id="wb-subordinates"><div className="panel-heading"><h3>下属岗位评分 <span>{w.subordinates.length} 人 · 你负责综合素质中的上级评分</span></h3></div>
+  {hasSub&&<section className="panel" id="wb-subordinates"><div className="panel-heading"><h3>下属岗位评分 <span>{w.subordinates.length} 人 · 工作任务考核表和综合素质在一张表里评完</span></h3></div>
    <WorkTable people={data.people||[]} rows={w.subordinates} isPending={(r:any)=>r.a.status==='active'&&r.quality.state==='pending'} empty="本期没有需要你评分的直属下属。" head={['员工','工作任务评分','综合素质评分（上级）','跨部门评分','操作']} cells={(r:any)=>[who(r.a),<Badge v={r.task}/>,<Badge v={r.quality}/>,<Badge v={r.collaboration}/>,action(r.a,r.a.status==='active'&&r.quality.state==='pending','去评分')]}/></section>}
   {w.isHrbp&&<>
-   {hasTask&&<section className="panel" id="wb-task-entry"><div className="panel-heading"><h3>归属人员工作任务评分 <span>{w.taskEntryRows.length} 人 · 0—100分</span></h3>{onAction&&<OkrImportButton data={data} cycleId={cycleId} onAction={onAction} busy={busy}/>}</div><details className="hint"><summary>OKR得分来源</summary><div>已关联多维表格的员工自动同步 OKR，由管理员确认；其他员工由 HRBP 直接录入0—100分，每人每月一份记录。</div></details>
+   {hasTask&&<section className="panel" id="wb-task-entry"><div className="panel-heading"><h3>归属人员工作任务评分 <span>{w.taskEntryRows.length} 人 · 0—100分</span></h3>{onAction&&<div className="button-row"><WorkSheetImportButton data={data} cycleId={cycleId} onAction={onAction} busy={busy}/><OkrImportButton data={data} cycleId={cycleId} onAction={onAction} busy={busy}/></div>}</div><details className="hint"><summary>工作任务得分来源</summary><div>三种来源选一种：直接录入0—100分；导入工作任务考核表（2026年12月起，HRBP或员工本人导入，上级逐项评分）；已关联多维表格的员工自动同步，由管理员确认。</div></details>
     <WorkTable people={data.people||[]} rows={w.taskEntryRows} isPending={(r:any)=>r.a.status==='active'&&r.task.state==='pending'} empty="本期没有需要你录入工作任务得分的人员。" head={['员工','工作任务得分','操作']} cells={(r:any)=>[who(r.a),<Badge v={r.task}/>,action(r.a,r.a.status==='active'&&r.task.state==='pending','录入得分')]}/></section>}
    {hasAssign&&<section className="panel" id="wb-assign"><div className="panel-heading"><h3>跨部门评分人指定 <span>{w.assignRows.length-w.assignPending.length} / {w.assignRows.length} 人已指定</span></h3>{can('assign')&&<button className={w.assignPending.length?'primary':''} onClick={()=>onGo('assign')}><GitBranch size={14}/>{w.assignPending.length?'去指定评分人':'查看分派'}</button>}</div>
     <div className="setting-bottom">{w.assignPending.length?<><p>以下 {w.assignPending.length} 人还未指定两位异部门评分人：</p>{byDept(w.assignPending,data.people||[]).map(({name,list})=><div className="workbench-dept" key={name}><h4>{name} <small>{list.length} 人</small></h4><div className="workbench-chips">{list.map((r:any)=><span key={r.a.id}>{r.a.employeeName}</span>)}</div></div>)}</>:<p>{w.assignRows.length?'本期归属人员的跨部门评分人均已指定。':'本期没有需要指定跨部门评分人的人员。'}</p>}</div></section>}

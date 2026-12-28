@@ -91,7 +91,7 @@ export function departmentReviews(sql,{connected=false}={}) {
     const user=actor?s.people.find(p=>p.id===actor):{id:'system',active:true,roles:['admin']};
     return linked(d.id,month)&&user&&binding(s,user,d.owner_id,month)?.editable&&
       a.assessmentScope==='hrbp_okr'&&a.collaborationMode==='monthly'&&matchExternalOkrScope(a,p,source)&&
-      (a.externalOkr?a.externalOkr.sourceId===source.sourceId&&a.externalOkr.openId===p.feishuOpenId:!a.hrbpOkrEvaluation);
+      (a.externalOkr?a.externalOkr.sourceId===source.sourceId&&a.externalOkr.openId===p.feishuOpenId:!a.hrbpOkrEvaluation&&!a.workSheet);
   }
   function syncInfo(s,d,month){
     if(!linked(d.id,month))return {};

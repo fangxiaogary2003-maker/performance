@@ -13,7 +13,7 @@ export function ModuleParticipationControls({data,a,onAction,busy}:any){
  const active=a.status==='active',month=data.cycles.find((c:any)=>c.id===a.cycleId)?.month;
  async function save(event:React.FormEvent){
   event.preventDefault();if(busy||!dirty||!reason.trim()||base!==version)return;
-  if((window as any).__performanceFormDirty||(window as any).__performanceOkrDirty){window.alert('当前评分表有未保存内容，请先保存草稿，再调整本月参评项目。');return;}
+  if((window as any).__performanceFormDirty||(window as any).__performanceOkrDirty||(window as any).__performanceSheetDirty){window.alert('当前评分表有未保存内容，请先保存草稿，再调整本月参评项目。');return;}
   const closed=keys.filter((key:string)=>!modules[key]).map((key:string)=>(MODULE_LABELS as any)[key]);
   if(!window.confirm(`确认调整${a.employeeName}的${month}参评项目？${closed.length?'本月关闭：'+closed.join('、')+'。保留项目分别展示分数，不合成总分。':'全部项目重新开启，恢复本月方案计算。'}原填写和评分记录保留；账号及给他人评分的职责不变。`))return;
   const ok=await onAction('setAssessmentModules',{id:a.id,modules,expectedVersion:base,reason:reason.trim()},false);
