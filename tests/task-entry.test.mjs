@@ -10,7 +10,7 @@ import {cycleProgress} from '../lib/cycle-progress.mjs';
 import {plannedCycleIds} from '../lib/assessment-period.mjs';
 import {applyTaskLink} from '../lib/task-links.mjs';
 import {taskTablePreview,tableColumns,columnIds} from '../lib/task-score-table.mjs';
-import {WORK_SHEET_HEADERS,WORK_SHEET_COLUMNS,parseWorkSheetTable,matchWorkSheets,workSheetForms,workSheetTable,extraHeaders} from '../lib/work-sheet.mjs';
+import {WORK_SHEET_HEADERS,WORK_SHEET_COLUMNS,parseWorkSheetTable,matchWorkSheets,workSheetForms,workSheetTable,extraHeaders,weightTotal,scoreLevel,sheetProblems,scoreGuideRows,workSheetTemplate} from '../lib/work-sheet.mjs';
 
 const LINK='https://demo.feishu.cn/base/LdXbbbMZfafzQLsFoArcRBvfnjd?table=tblZaW9PUET9cELA';
 function fixture(){
@@ -80,4 +80,14 @@ test('列名先按模板完全匹配；Excel多出的列同样靠后，数字不
  const [x]=parseWorkSheetTable([['序号','任务完成情况照片','销售额','验收日期',...WORK_SHEET_HEADERS],[1,'图1',46010,46010,'甲',100,'标准','12-20','完成','12-19',8,8,'','','','','','来源']]);
  assert.equal(x.row.result,'完成');assert.deepEqual(x.row.extra,[['任务完成情况照片','图1'],['销售额','46010'],['验收日期','2025-12-19']]);
  const f=fixture(),a=f.A('e1');assert.throws(()=>save(f,'h','hrbp',a,[plan({extra:[['列','x'.repeat(2001)]]})]),/2000字/);assert.throws(()=>save(f,'h','hrbp',a,[plan({extra:Array.from({length:31},(_,i)=>['列'+i,'x'])})]),/格式无效/);
+});
+test('权重合计实时检查；其他内容没填齐时也会提示',()=>{
+ assert.equal(weightTotal([{weight:33.33},{weight:33.33},{weight:33.34}]).ok,true);assert.match(weightTotal([{weight:60},{weight:null}]).message,/目前是60%，还差40%/);assert.match(weightTotal([{weight:60},{weight:55.5}]).message,/超出15.5%/);
+ const list=sheetProblems([plan({weight:50,title:''}),plan({weight:30})],{plan:true});assert.match(list[0],/还差20%/);assert.equal(list.length,2);
+ const f=fixture(),a=f.A('e1');assert.throws(()=>save(f,'m','manager',a,[plan({weight:80})]),/还差20%/);
+});
+test('时效、质量为10分制：等级与标准一致，百分制分数不能保存；模板附评分标准',()=>{
+ for(const [v,name] of [[10,'优秀'],[9,'优秀'],[8.9,'达标'],[7.5,'达标'],[7.4,'预警'],[6,'预警'],[5.9,'待改进'],[4,'待改进'],[3.9,'不合格'],[0,'不合格'],[85,''],[-1,''],[null,'']])assert.equal(scoreLevel(v),name);
+ const f=fixture(),a=f.A('e1');assert.throws(()=>save(f,'e1','employee',a,[plan({...done,selfQuality:85})]),/0—10分（10分制）/);
+ const guide=JSON.stringify(scoreGuideRows());for(const t of ['10分制','远超时间承诺','全面超越交付标准','100%'])assert(guide.includes(t));assert.equal(workSheetTemplate()[0].length,14);
 });

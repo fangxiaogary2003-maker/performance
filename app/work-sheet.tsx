@@ -1,7 +1,7 @@
 'use client';
 import React,{useEffect,useMemo,useState} from 'react';
 import {Upload,Download,X,FileSpreadsheet,Plus,Trash2,Save,ClipboardPaste,PenLine} from 'lucide-react';
-import {WORK_SHEET_RULE,workSheetTemplate,workSheetTable,parseWorkSheetTable,fixPercentWeights,sheetProblems,rowWeighted,workSheetScore,workSheetForms,matchWorkSheets,sheetFilled,rowFilled,planLocked,keepFilled,ENTERED_BY,extraHeaders} from '../lib/work-sheet.mjs';
+import {WORK_SHEET_RULE,scoreGuideRows,workSheetTemplate,workSheetTable,parseWorkSheetTable,fixPercentWeights,sheetProblems,rowWeighted,workSheetScore,workSheetForms,matchWorkSheets,sheetFilled,rowFilled,planLocked,keepFilled,ENTERED_BY,extraHeaders} from '../lib/work-sheet.mjs';
 import {parseTableText} from '../lib/hrbp-okr-import.mjs';
 import {SheetGrid} from './sheet-grid';
 import {readFirstSheet} from '../lib/xlsx-read.mjs';
@@ -70,7 +70,7 @@ export function WorkSheetSection({data,a,kind,onAction,busy,way=''}:Any){
   if(hrbp&&a.hrbpOkrEvaluation&&!window.confirm('这位员工已直接录入 '+a.hrbpOkrEvaluation.score+' 分。保存考核表后改按考核表计分，原分数保留在历史记录中。确认保存？'))return;
   if(await onAction('saveWorkSheet',{id:a.id,kind,version:baseVersion,rows:clean(rows)},false)){R(null);D(false);E('');N(manager?'任务已保存，已同步到HRBP的考评表维护和员工的“我的绩效”。':hrbp?rows.every(rowFilled)?'考核表已保存。':'考核表已保存，已同步到员工的“我的绩效”，由员工填写完成情况和自评。':'考核表已保存，已同步到HRBP的考评表维护。');}
  }
- const template=()=>download(sheetsWorkbookBytes([['工作任务考核表',workSheetTemplate()]]),month+'_工作任务考核表模板.xlsx',XLSX);
+ const template=()=>download(sheetsWorkbookBytes([['工作任务考核表',workSheetTemplate()],['评分标准',scoreGuideRows()]]),month+'_工作任务考核表模板.xlsx',XLSX);
  if(!sheet&&!canEdit)return null;
  const weight=rows?totalWeight(rows):sheet?totalWeight(sheet.rows):0;
  return <section className="sheet-section work-sheet" id={'work-sheet-'+a.id} aria-label="工作任务考核表"><div className="sheet-section-title"><div><h4>工作任务考核表</h4><p>{locked?'任务已由'+(sheet.kind==='manager'?'直属上级':'HRBP')+'录入，请填写每项任务的完成情况、实际完成时间和自评分。':kind==='employee'?'把本月的工作任务、完成情况和自评填在这里，可以在线填写，也可以用 Excel 导入。上级会按这张表逐项评分。':manager&&canEdit?'录入这位下属的任务事项、权重、交付标准和时效要求，保存后自动同步到HRBP的考评表维护；员工填写完成情况和自评后，你再逐项评分。':hrbp?'填写任务事项、权重、交付标准和时效要求即可保存；完成情况和自评由员工填写，评分由直属上级填写，加权得分由系统计算。':'员工填写内容和上级评分。'}</p></div>{(rows||sheet)&&<span className={rows&&Math.abs(weight-100)>0.001?'weight-invalid':''}>权重合计 {weight}%</span>}</div>
@@ -110,8 +110,8 @@ function ImportDialog({data,cycleId,forms,onAction,busy,onClose}:Any){
  const state=(g:Any)=>g.rows[0]?.managerTimeliness!=null?'含上级评分':!g.rows.every(rowFilled)?(g.form?.hasSheet?'将替换现有任务，员工已填内容保留':'任务已设，待员工填写'):g.form?.hasSheet?'将替换现有考核表':g.form?.direct!=null?'将替换已录入的分数':'待上级评分';
  return <div className="overlay modal-overlay" onClick={e=>{if(e.target===e.currentTarget)onClose();}}><section className="modal okr-import" role="dialog" aria-modal="true" aria-label="批量导入工作任务考核表"><div className="drawer-top"><h3><FileSpreadsheet size={16}/> 批量导入 {month} 工作任务考核表 <span>{forms.length} 人可导入</span></h3><button className="icon-button" aria-label="关闭" onClick={onClose}><X/></button></div>
   <div className="modal-content">{done&&<p className="notice-inline" role="status">{done}</p>}
-   <ol className="okr-import-steps"><li><b>下载模板</b>：已列出你负责、本月可导入的员工。<button type="button" onClick={()=>download(sheetsWorkbookBytes([['工作任务考核表',workSheetTemplate(forms)]]),month+'_工作任务考核表模板.xlsx',XLSX)}><Download size={14}/>下载模板（Excel）</button></li>
-    <li><b>填写任务</b>：一人多项任务就写多行，同一人的员工ID和姓名可以只写第一行。任务事项、权重、交付标准、时效要求必填；完成情况和自评可以留空由员工填写，上级评分可以留空由上级评。{WORK_SHEET_RULE}加权得分由系统计算。</li>
+   <ol className="okr-import-steps"><li><b>下载模板</b>：已列出你负责、本月可导入的员工。<button type="button" onClick={()=>download(sheetsWorkbookBytes([['工作任务考核表',workSheetTemplate(forms)],['评分标准',scoreGuideRows()]]),month+'_工作任务考核表模板.xlsx',XLSX)}><Download size={14}/>下载模板（Excel）</button></li>
+    <li><b>填写任务</b>：一人多项任务就写多行，同一人的员工ID和姓名可以只写第一行。任务事项、权重、交付标准、时效要求必填；完成情况和自评可以留空由员工填写，上级评分可以留空由上级评。时效分、质量分按<b>10分制</b>填写，标准见模板第二页；每人权重合计须为100%，上传后自动检查。{WORK_SHEET_RULE}加权得分由系统计算。</li>
     <li><b>上传</b>填好的文件，或复制含表头的区域粘贴到下方。<div className="okr-import-input"><label className="okr-file"><input type="file" accept=".xlsx,.csv,.txt" onChange={e=>{const f=e.target.files?.[0];if(f)file(f);e.target.value='';}}/><Upload size={14}/>{fileName||'选择文件（.xlsx / .csv）'}</label><textarea aria-label="粘贴考核表内容" value={paste} placeholder="或粘贴 Excel / 飞书表格内容" onChange={e=>P(e.target.value)}/><button type="button" disabled={!paste.trim()} onClick={()=>{F('');load(parseTableText(paste));}}>识别粘贴内容</button></div></li></ol>
    {error&&<p className="notice-inline is-error" role="alert">{error}</p>}
    {groups&&<div className="okr-import-preview"><p><b className="ok">{ok.length}</b> 人可导入{bad.length>0&&<>，<b className="warn">{bad.length}</b> 人有问题不会导入</>}。</p><div className="table-scroll"><table className="people-table"><thead><tr><th>员工</th><th>任务</th><th>权重合计</th><th>结果</th></tr></thead><tbody>{groups.map((g:Any)=><tr key={g.lines[0]} className={g.problems.length?'is-bad':''}><td><b>{g.name}</b>{g.form&&<small>{g.form.department}</small>}</td><td>{g.rows.length} 项{extraHeaders(g.rows).length>0&&<small>附加列：{extraHeaders(g.rows).join('、')}</small>}<small>第 {g.lines[0]}{g.lines.length>1?'—'+g.lines[g.lines.length-1]:''} 行</small></td><td>{totalWeight(g.rows)}%</td><td>{g.problems.length?<><span className="badge returned"><i/>不能导入</span><small>{g.problems.slice(0,3).join('；')}{g.problems.length>3?'；等 '+g.problems.length+' 处':''}</small></>:<span className="badge accepted"><i/>{state(g)}</span>}</td></tr>)}</tbody></table></div></div>}
