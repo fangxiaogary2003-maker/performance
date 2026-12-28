@@ -11,12 +11,13 @@ const ITEM_LABEL:any=Object.fromEntries(ITEMS);
 const COLORS=['#1f6f50','#2f6fb5','#c27c1a','#8a4fb3','#c0453a','#3a9aa6','#7a8b2e','#b3477a','#5a6270','#d0a21f'];
 const MAX_LINES=10;
 const compare=(a:string,b:string)=>a.localeCompare(b,'zh-CN',{numeric:true});
+const kindSuffix=(r:any)=>r.kind==='quarter'?'（季度考核）':r.kind==='regular'?'（转正考核）':'';
 const monthLabel=(m:string)=>m?`${m.slice(0,4)}年${Number(m.slice(5))}月`:'—';
 const fmt=(v:any)=>v===null||v===undefined?'—':Number(v).toFixed(Number.isInteger(v)?0:1);
 const STATUS:any={published:'已发布',archived:'已归档'};
 function Empty({text}:{text:string}){return <div className="empty"><b>{text}</b></div>;}
 function ItemTrend({rows}:{rows:any[]}){
- const data=rows.map(r=>({month:monthLabel(r.month),...r.scores}));
+ const data=rows.map(r=>({month:monthLabel(r.month)+(r.kind?kindSuffix(r):''),...r.scores}));
  const shown=ITEMS.filter(([k])=>rows.some(r=>r.scores[k]!==null));
  if(!shown.length)return <Empty text="这些结果没有可展示的分数。"/>;
  return <ResponsiveContainer width="100%" height={300}><LineChart data={data} margin={{top:10,right:20,left:0,bottom:0}}><CartesianGrid strokeDasharray="3 3" stroke="#e6ece8"/><XAxis dataKey="month" tick={{fontSize:11}}/><YAxis domain={[0,100]} tick={{fontSize:11}} width={36}/><Tooltip formatter={(v:any)=>fmt(v)}/><Legend wrapperStyle={{fontSize:12}}/>
@@ -27,7 +28,7 @@ function ItemTrend({rows}:{rows:any[]}){
 function ResultNotice({data,onAck,onSheet}:any){
  const unread=(data.results||[]).filter((r:any)=>r.unread&&r.employeeId===data.user.id);
  if(!unread.length)return null;
- return <div className="result-notice">{unread.map((r:any)=><div key={r.id}><b>你的 {r.month} 绩效考核结果已发布</b><span>总分 {typeof r.scores?.total==='number'?Math.round(r.scores.total*10)/10:'—'}{r.grade?' · 等级 '+r.grade:''}，各项得分见下方结果表。</span>{onSheet&&r.sheet&&<button onClick={()=>onSheet(r.id)}>查看考核表</button>}{onAck&&<button onClick={()=>onAck(r.id)}>我已查看</button>}</div>)}</div>;
+ return <div className="result-notice">{unread.map((r:any)=><div key={r.id}><b>你的 {r.month} {r.kind==='quarter'?'季度考核':r.kind==='regular'?'转正考核':'绩效考核'}结果已发布</b><span>总分 {typeof r.scores?.total==='number'?Math.round(r.scores.total*10)/10:'—'}{r.grade?' · 等级 '+r.grade:''}，各项得分见下方结果表。</span>{onSheet&&r.sheet&&<button onClick={()=>onSheet(r.id)}>查看考核表</button>}{onAck&&<button onClick={()=>onAck(r.id)}>我已查看</button>}</div>)}</div>;
 }
 export function PerformanceResults(props:any){return <><ResultNotice data={props.data} onAck={props.onAck} onSheet={props.onSheet}/><ResultsBody {...props}/></>;}
 function ResultsBody({data,compact,onExport,onSheet}:any){

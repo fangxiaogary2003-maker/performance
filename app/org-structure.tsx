@@ -4,18 +4,24 @@ import {ChevronRight,ChevronDown,Search,UserCog} from 'lucide-react';
 import {Hint} from './hint';
 const compare=(a:string,b:string)=>a.localeCompare(b,'zh-CN',{numeric:true});
 const NONE='';
+// 可选多位：第一位为主责，其余共同负责，权限相同。
+export function HrbpPicker({ids,onChange,candidates,placeholder,disabled}:any){
+ const left=candidates.filter((p:any)=>!ids.includes(p.id)),name=(id:string)=>candidates.find((p:any)=>p.id===id)?.name||'已停用人员';
+ return <div className="hrbp-picker">{ids.length>0&&<div className="quarter-chips">{ids.map((id:string,i:number)=><button type="button" key={id} disabled={disabled} aria-label={'移除HRBP '+name(id)} onClick={()=>onChange(ids.filter((x:string)=>x!==id))}>{name(id)}{i===0&&ids.length>1&&<small>主责</small>}<span aria-hidden="true">×</span></button>)}</div>}
+  <select aria-label="添加HRBP" disabled={disabled||ids.length>=10} value="" onChange={e=>{if(e.target.value)onChange([...ids,e.target.value]);}}><option value="">{ids.length?'再添加一位HRBP':placeholder}</option>{left.map((p:any)=><option key={p.id} value={p.id}>{p.name}{p.dept?' · '+p.dept:''}</option>)}</select></div>;
+}
 // Department head / HRBP editor; head becomes the default direct manager, the HRBP becomes the department HRBP rule.
 function DepartmentEditor({d,org,busy,onAction,onClose}:any){
- const [head,H]=useState(d.headId||NONE),[hrbp,R]=useState(d.hrbpId||NONE),[note,N]=useState('');
+ const [head,H]=useState(d.headId||NONE),[hrbpIds,R]=useState<string[]>(d.hrbpIds||[]),[note,N]=useState('');
  const label=(p:any)=>p.name+(p.dept?' · '+p.dept:'');
  const heads=[...org.candidates.heads].sort((a:any,b:any)=>compare(a.name,b.name)),hrbps=[...org.candidates.hrbps].sort((a:any,b:any)=>compare(a.name,b.name));
- const changed=head!==(d.headId||NONE)||hrbp!==(d.hrbpId||NONE);
- async function save(){if(await onAction('setDepartment',{departmentId:d.id,headId:head||null,hrbpId:hrbp||null,note},false))onClose();}
+ const changed=head!==(d.headId||NONE)||JSON.stringify(hrbpIds)!==JSON.stringify(d.hrbpIds||[]);
+ async function save(){if(await onAction('setDepartment',{departmentId:d.id,headId:head||null,hrbpIds,note},false))onClose();}
  return <div className="relation-editor">
   <label>部门负责人<select value={head} onChange={e=>H(e.target.value)}><option value={NONE}>不设置（跟随飞书直属上级）</option>{heads.map((p:any)=><option key={p.id} value={p.id}>{label(p)}</option>)}</select></label>
-  <label>部门HRBP<select value={hrbp} onChange={e=>R(e.target.value)}><option value={NONE}>{d.parentId?'不单独设置（沿用上级部门）':'不设置'}</option>{hrbps.map((p:any)=><option key={p.id} value={p.id}>{label(p)}</option>)}</select></label>
+  <div className="relation-field">部门HRBP（可多位）<HrbpPicker ids={hrbpIds} onChange={R} candidates={hrbps} placeholder={d.parentId?'不单独设置（沿用上级部门）':'不设置'} disabled={busy}/></div>
   <label className="relation-reason">说明<input maxLength={500} placeholder="选填，例如：组织调整" value={note} onChange={e=>N(e.target.value)}/></label>
-  <p>部门负责人将成为本部门及下级部门（未设负责人的）成员的默认直属上级；负责人本人的上级取上级部门负责人。部门HRBP对本部门及下级部门（未单独设置的）成员生效。手动指定过上级或HRBP的员工不受影响。本期未发布的考核单改由新负责人评分，原评分移入历史记录。</p>
+  <p>部门负责人将成为本部门及下级部门（未设负责人的）成员的默认直属上级；负责人本人的上级取上级部门负责人。部门HRBP对本部门及下级部门（未单独设置的）成员生效；多位HRBP共同负责，任何一位都可以设置、评分和确认发布，每位员工只需一份HRBP评分。手动指定过上级或HRBP的员工不受影响。本期未发布的考核单改由新负责人评分，原评分移入历史记录。</p>
   <div className="relation-actions"><button className="primary" disabled={busy||!changed} onClick={save}>保存设置</button><button disabled={busy} onClick={onClose}>取消</button></div>
  </div>;
 }

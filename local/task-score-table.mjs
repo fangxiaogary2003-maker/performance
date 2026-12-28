@@ -1,3 +1,4 @@
+import {isHrbpOf} from '../lib/hrbp-of.mjs';
 // 用绩效系统现有的飞书应用只读多维表格。不保存表格内容；同一人同时只读取一次。
 import {AppError,ensure} from '../lib/errors.mjs';
 import {parseBaseLink,tableColumns,columnIds,taskTablePreview} from '../lib/task-score-table.mjs';
@@ -22,7 +23,7 @@ export function taskScoreTable({client}){
  async function preview(s,u,b){
   ensure(u.roles?.includes('hrbp'),'仅HRBP可以导入工作任务得分',403);
   const link=parseBaseLink(b?.link);
-  ensure(s.assessments.some(a=>a.cycleId===b.cycleId&&a.hrbpId===u.id),'本月没有你负责的员工',403);
+  ensure(s.assessments.some(a=>a.cycleId===b.cycleId&&isHrbpOf(u,a)),'本月没有你负责的员工',403);
   ensure(!reading.has(u.id),'正在读取上一张表，请稍候',409);reading.add(u.id);
   try{
    const appToken=await source(link);let snapshot;

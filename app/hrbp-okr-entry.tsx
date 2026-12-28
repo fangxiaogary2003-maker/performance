@@ -1,4 +1,5 @@
 'use client';
+import {isHrbpOf} from '../lib/hrbp-of.mjs';
 import {currentAssessment} from '../lib/assessment-eligibility.mjs';
 import React,{useEffect,useRef,useState} from 'react';
 import {hrbpOkrSource,hrbpOkrEditSource} from '../lib/hrbp-okr-source.mjs';
@@ -6,7 +7,7 @@ import {moduleEnabled} from '../lib/module-policy.mjs';
 import {ExternalOkrEntry} from './external-okr-entry';
 export function HrbpOkrEntry(props:any){const {data,a}=props;if(!moduleEnabled(a,'okr'))return null;const key=[data.pilot?.id||'company',a.id,data.user.id].join(':');return a.externalOkr?<ExternalOkrEntry key={key} {...props}/>:<HrbpOkrForm key={key} {...props}/>;}
 function HrbpOkrForm({data,a,onAction,busy}:any){
- const entry=a.hrbpOkrEvaluation,source=hrbpOkrSource({pilotWorkspace:data.pilot},a),editSource=hrbpOkrEditSource({pilotWorkspace:data.pilot},a),[base,SBase]=useState(source),[editBase,SEditBase]=useState(editSource),[score,S]=useState<any>(entry?.score??''),[comment,C]=useState(entry?.comment||''),[dirty,D]=useState(false),[saving,B]=useState(false),pending=useRef(false),canEdit=moduleEnabled(a,'okr')&&currentAssessment(data,a)&&a.hrbpId===data.user.id&&(!a.reassessmentHistory?.length||a.monthlySubmission?.status==='submitted'||!moduleEnabled(a,'quality')),month=data.cycles.find((c:any)=>c.id===a.cycleId)?.month||'',context=(data.pilot?'独立测试':'正式考核')+' · '+a.employeeName+' · '+month+'工作';
+ const entry=a.hrbpOkrEvaluation,source=hrbpOkrSource({pilotWorkspace:data.pilot},a),editSource=hrbpOkrEditSource({pilotWorkspace:data.pilot},a),[base,SBase]=useState(source),[editBase,SEditBase]=useState(editSource),[score,S]=useState<any>(entry?.score??''),[comment,C]=useState(entry?.comment||''),[dirty,D]=useState(false),[saving,B]=useState(false),pending=useRef(false),canEdit=moduleEnabled(a,'okr')&&currentAssessment(data,a)&&isHrbpOf(data.user,a)&&(!a.reassessmentHistory?.length||a.monthlySubmission?.status==='submitted'||!moduleEnabled(a,'quality')),month=data.cycles.find((c:any)=>c.id===a.cycleId)?.month||'',context=(data.pilot?'独立测试':'正式考核')+' · '+a.employeeName+' · '+month+'工作';
  function reset(){S(entry?.score??'');C(entry?.comment||'');SBase(source);SEditBase(editSource);D(false);}
  useEffect(()=>{if(!dirty)reset();},[source,editSource,dirty]);
  useEffect(()=>{(window as any).__performanceOkrDirty=dirty;const warn=(e:BeforeUnloadEvent)=>{if(dirty){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>{(window as any).__performanceOkrDirty=false;window.removeEventListener('beforeunload',warn);};},[dirty]);

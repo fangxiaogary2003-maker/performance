@@ -10,25 +10,25 @@ const s0=()=>({cycles:[{id:'c1',month:'2026-11'}],people:[
  assessments:[{id:'a1',cycleId:'c1',employeeId:'e',employeeName:'员工<一>',managerId:'m',hrbpId:'h',status:'active',department:'研发'}],tasks:[],archives:[],rules:[]});
 const person=(s,id)=>s.people.find(p=>p.id===id);
 
-test('发布权限：管理员、直属上级和负责该员工的HRBP可发布；其他HRBP、其他人和员工本人不可；试跑仅管理员',()=>{
+test('发布权限：负责该员工的HRBP（可多位）和管理员可发布；直属上级、其他HRBP、其他人和员工本人不可；试跑仅管理员',()=>{
  const s=s0(),a=s.assessments[0];
- for(const id of ['admin','m','h'])assert(canPublishResult(s,person(s,id),a));
- for(const id of ['x','e'])assert(!canPublishResult(s,person(s,id),a));
+ for(const id of ['admin','h'])assert(canPublishResult(s,person(s,id),a));
+ for(const id of ['m','x','e'])assert(!canPublishResult(s,person(s,id),a));
  a.hrbpId='x';assert(!canPublishResult(s,person(s,'h'),a),'不是该员工的HRBP不能发布');assert(!canPublishResult(s,person(s,'x'),a),'没有HRBP角色不能凭hrbpId发布');
  a.hrbpId='h';assert.equal(publishingView(s,person(s,'h'),{blockers:()=>[],preview:()=>({finalScore:80,grade:'合格'})}).cycles[0].rows[0].hrbp,true);
- s.people.find(p=>p.id==='h').roles=['hrbp'];s.people.push({id:'h2',name:'HRBP2',roles:['hrbp'],active:true});assert(!canPublishResult(s,person(s,'h2'),a));
+ s.people.find(p=>p.id==='h').roles=['hrbp'];s.people.push({id:'h2',name:'HRBP2',roles:['hrbp'],active:true});assert(!canPublishResult(s,person(s,'h2'),a));a.coHrbpIds=['h2'];assert(canPublishResult(s,person(s,'h2'),a),'共同负责的HRBP可以发布');
  a.managerId='e';assert(!canPublishResult(s,person(s,'e'),a),'本人即使是上级也不能发布自己的结果');
  a.managerId='m';s.pilotWorkspace={active:true};assert(!canPublishResult(s,person(s,'m'),a));assert(canPublishResult(s,person(s,'admin'),a));
 });
 
 test('发布明细：显示可发布、未齐原因、预计分数和邮箱；有发布职责的人出现“发布”入口',()=>{
  const s=s0();s.assessments.push({id:'a2',cycleId:'c1',employeeId:'x',employeeName:'其他主管',managerId:'m',hrbpId:'h',status:'active'});
- const v=publishingView(s,person(s,'m'),{blockers:(s,a)=>a.id==='a1'?[]:['综合素质上级评分未完成'],preview:()=>({finalScore:86.5,grade:'A'})});
+ const v=publishingView(s,person(s,'h'),{blockers:(s,a)=>a.id==='a1'?[]:['综合素质上级评分未完成'],preview:()=>({finalScore:86.5,grade:'A'})});
  const rows=v.cycles[0].rows,r1=rows.find(r=>r.id==='a1'),r2=rows.find(r=>r.id==='a2');
- assert.equal(r1.ready,true);assert.equal(r1.direct,true);assert.equal(publishingView(s,person(s,'admin'),{blockers:()=>[],preview:()=>null}).cycles[0].rows[0].direct,false);assert.equal(r1.total,86.5);assert.equal(r1.grade,'A');assert.equal(r1.email,'e@example.com');
+ assert.equal(r1.ready,true);assert.equal(r1.hrbp,true);assert.equal(publishingView(s,person(s,'m'),{blockers:()=>[],preview:()=>null}),null);assert.equal(publishingView(s,person(s,'admin'),{blockers:()=>[],preview:()=>null}).cycles[0].rows[0].direct,false);assert.equal(r1.total,86.5);assert.equal(r1.grade,'A');assert.equal(r1.email,'e@example.com');
  assert.equal(r2.ready,false);assert.deepEqual(r2.blockers,['综合素质上级评分未完成']);assert.equal(r2.total,null);
  assert.equal(publishingView(s,person(s,'e'),{blockers:()=>[],preview:()=>null}),null);
- assert(workspaceAccess(s,person(s,'m')).pages.includes('publish'));assert(!workspaceAccess(s,person(s,'e')).pages.includes('publish'));
+ assert(workspaceAccess(s,person(s,'h')).pages.includes('publish'));assert(!workspaceAccess(s,person(s,'m')).pages.includes('publish'));assert(!workspaceAccess(s,person(s,'e')).pages.includes('publish'));
 });
 
 test('结果邮件：包含总分、等级、各项得分、评语和系统链接，并转义HTML',()=>{

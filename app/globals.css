@@ -1198,3 +1198,14 @@ details.hint>div .setting-row{padding:12px 0}
 .hrbp-review-steps a.is-done{color:#198777;background:#f3f9f7}
 .hrbp-review-steps i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#eef2f3;font-style:normal;font-size:12px}
 @media(max-width:640px){.adjust-suggestion{flex-direction:column}.adjust-list li{flex-wrap:wrap}.hrbp-review-steps a{width:100%}.adjust-row>button.primary{grid-column:1/-1}.suggest-row{grid-template-columns:1fr}}
+
+/* 考核设置 */
+.kind-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:var(--ui-accent-soft);color:var(--ui-accent);font-size:11px;font-style:normal;font-weight:500;white-space:nowrap}
+.roster-bulk{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:0 20px 14px;font-size:13px}.roster-bulk .check-label{margin:0}.roster-bulk select{min-height:36px;padding:6px 10px;border:1px solid var(--ui-border);border-radius:8px;background:#fff}
+.roster-panel td select{max-width:150px;min-height:34px;padding:5px 8px;border:1px solid var(--ui-border);border-radius:8px;background:#fff;font-size:13px}
+.roster-pick{margin-right:8px;vertical-align:middle}
+.hrbp-picker{display:grid;gap:6px}.hrbp-picker .quarter-chips{margin:0}.hrbp-picker select{width:100%}
+.relation-field{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#58705f;min-width:200px}
+.regular-hints{display:grid;gap:10px;margin-bottom:16px}.regular-hints .notice-inline{display:flex;align-items:center;gap:10px;margin:0}.regular-hints span{flex:1}
+@media(max-width:760px){.roster-bulk{padding:0 14px 12px}.roster-bulk select,.roster-panel td select{font-size:16px;max-width:100%}.regular-hints .notice-inline{flex-wrap:wrap}}
+.roster-panel td .link-button{display:flex;width:max-content;margin-top:6px}

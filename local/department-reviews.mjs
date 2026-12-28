@@ -13,7 +13,7 @@ const admin = user => user.roles.includes('admin');
 function binding(s,user,ownerId,month) {
   const person=s.people.find(p=>p.id===ownerId);
   if(!person?.active || !user?.active || s.pilotWorkspace) return null;
-  const cycle=s.cycles.find(c=>c.month===month);
+  const cycle=s.cycles.find(c=>c.month===month&&!c.regular);
   const a=cycle && s.assessments.find(a=>a.cycleId===cycle.id && a.employeeId===ownerId);
   if(!a || !assessmentWorkflowEnabled(s,a) || !moduleEnabled(a,'okr') || a.assessmentScope==='ratings_only') return null;
   if(!admin(user) && (user.id===ownerId || person.managerId!==user.id || a.managerId!==user.id)) return null;
@@ -80,7 +80,7 @@ export function departmentReviews(sql,{connected=false}={}) {
   let schedule=()=>{};
   const linked=(key,month)=>connected&&month>=firstReviewMonth&&sheets.has(key);
   const company=()=>JSON.parse(sql.prepare("SELECT payload FROM workspaces WHERE id='company'").get().payload);
-  const form=(s,d,month)=>s.assessments.find(a=>a.employeeId===d.owner_id&&a.cycleId===s.cycles.find(c=>c.month===month)?.id);
+  const form=(s,d,month)=>s.assessments.find(a=>a.employeeId===d.owner_id&&a.cycleId===s.cycles.find(c=>c.month===month&&!c.regular)?.id);
   function ownerOf(s,d){
     const person=s.people.find(p=>p.id===d?.owner_id);
     ensure(!s.pilotWorkspace&&person?.active&&person.feishuOpenId&&s.people.filter(p=>p.active&&p.feishuOpenId===person.feishuOpenId).length===1,'负责人飞书身份缺失或重复',409);
@@ -249,7 +249,7 @@ export function departmentReviews(sql,{connected=false}={}) {
     const s=company(),d=catalog().find(d=>d.id===key);
     if(!connected||!d||!sheets.has(key))return null;
     const owner=ownerOf(s,d).feishuOpenId;
-    const months=s.cycles.map(c=>c.month).filter(m=>eligible(s,d,m));
+    const months=s.cycles.filter(c=>!c.regular).map(c=>c.month).filter(m=>eligible(s,d,m));
     return {owner,months};
   }
   function reconcile(key,owner,sheet){
@@ -257,7 +257,7 @@ export function departmentReviews(sql,{connected=false}={}) {
       const s=company(),d=catalog().find(d=>d.id===key),source=sheets.get(key);
       ensure(ownerOf(s,d).feishuOpenId===owner,'负责人已变更',409);
       const intents=[];
-      for(const {month} of s.cycles){
+      for(const {month} of s.cycles.filter(c=>!c.regular)){
         if(!eligible(s,d,month))continue;
         const row=entry(key,month),group=sheet.months.get(month);
         if(!row&&!group?.tasks.length)continue;

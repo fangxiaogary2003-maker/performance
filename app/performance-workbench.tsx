@@ -8,10 +8,11 @@ import {OkrImportButton} from './okr-import';
 import {WorkSheetImportButton} from './work-sheet';
 import {TaskTableImportButton} from './task-table-import';
 import {workbench} from '../lib/workbench.mjs';
+import {KIND_LABELS,formKind} from '../lib/assess-kind.mjs';
 // Badge colours reuse the existing status palette.
 const tone:any={done:'accepted',pending:'submitted',unassigned:'returned',waiting:'planned',closed:'planned',na:'planned'};
 const Badge=({v}:any)=><span className={'badge '+(tone[v.state]||'planned')}><i/>{v.label}</span>;
-const who=(a:any)=><><b>{a.employeeName}</b>{a.status!=='active'&&<small>{a.status==='published'?'已发布':'已归档'}</small>}</>;
+const who=(a:any)=><><b>{a.employeeName}</b>{formKind(a)!=='monthly'&&<em className="kind-tag">{(KIND_LABELS as any)[formKind(a)]}</em>}{a.status!=='active'&&<small>{a.status==='published'?'已发布':'已归档'}</small>}</>;
 const zh=(x:string,y:string)=>x.localeCompare(y,'zh-CN',{numeric:true});
 // Group workbench rows by department (full department path from the person record, else the form).
 function byDept(items:any[],people:any[],formOf=(x:any)=>x.a){
@@ -53,11 +54,11 @@ export function PerformanceWorkbench({data,cycleId,access,onTeam,onGo,onMonthlyR
   {!hasSub&&!hasAssign&&!hasReview&&!hasCross&&!can('publish')&&<p className="workbench-empty">本期暂时没有需要你处理的评分或分派，有新任务时会通过飞书提醒你。</p>}
   {can('publish')&&(()=>{const cs=data.publishing?.cycles||[],c=cs.find((x:any)=>x.cycleId===cycleId)||cs[0];if(!c)return null;const p=publishSummary(c);
    return <section className="panel publish-card"><div className="panel-heading"><h3>发布考核结果 <span>{c.month} · {p.total} 人</span></h3>
-    <button className={p.ready?'primary':''} onClick={()=>onGo('publish')}><Send size={14}/>{p.ready?'发布考核结果（'+p.ready+' 人可发布）':p.mailPending?'查看发布与邮件（'+p.mailPending+' 人邮件未发）':'查看发布明细'}</button></div>
+    <button className={p.ready?'primary':''} onClick={()=>onGo('publish')}><Send size={14}/>{p.ready?'确认并发布（'+p.ready+' 人评分已齐）':p.mailPending?'查看发布与邮件（'+p.mailPending+' 人邮件未发）':'查看发布明细'}</button></div>
     <div className="publish-card-body"><span><b className="ok">{p.ready}</b>评分已齐，可发布</span><span><b className="warn">{p.blocked}</b>评分未齐</span><span><b>{p.published}</b>已发布</span><span><b>{p.mailed}</b>结果邮件已发送</span></div>
     </section>;})()}
-  {hasSub&&(()=>{const quarter=w.subordinates.some((r:any)=>r.quarter.state!=='na');return <section className="panel" id="wb-subordinates"><div className="panel-heading"><h3>下属绩效考评 <span>{w.subordinates.length} 人 · 工作任务、综合素质、加减分建议{quarter?'、季度考核':''}在一张表里填完</span></h3></div>
-   <WorkTable people={data.people||[]} rows={w.subordinates} isPending={(r:any)=>w.managerPending.includes(r)} empty="本期没有需要你评分的直属下属。" head={['员工','工作任务评分','综合素质评分（上级）','加减分',...(quarter?['季度考核']:[]),'跨部门评分','操作']} cells={(r:any)=>[who(r.a),<Badge v={r.task}/>,<Badge v={r.quality}/>,<Badge v={r.adjust.state==='pending'?{...r.adjust,state:'waiting'}:r.adjust}/>,...(quarter?[<Badge v={r.quarter}/>]:[]),<Badge v={r.collaboration}/>,action(r.a,w.managerPending.includes(r),'去考评')]}/></section>;})()}
+  {hasSub&&(()=>{const quarter=w.subordinates.some((r:any)=>formKind(r.a)==='quarter');return <section className="panel" id="wb-subordinates"><div className="panel-heading"><h3>下属绩效考评 <span>{w.subordinates.length} 人 · 工作任务、综合素质、加减分建议{quarter?'、人才建设（季度）':''}在一张表里填完</span></h3></div>
+   <WorkTable people={data.people||[]} rows={w.subordinates} isPending={(r:any)=>w.managerPending.includes(r)} empty="本期没有需要你评分的直属下属。" head={['员工','工作任务评分','综合素质评分（上级）','加减分','跨部门评分','操作']} cells={(r:any)=>[who(r.a),<Badge v={r.task}/>,<Badge v={r.quality}/>,<Badge v={r.adjust.state==='pending'?{...r.adjust,state:'waiting'}:r.adjust}/>,<Badge v={r.collaboration}/>,action(r.a,w.managerPending.includes(r),'去考评')]}/></section>;})()}
   {w.isHrbp&&<>
    {hasReview&&<section className="panel" id="wb-hrbp-review"><div className="panel-heading"><h3>归属人员绩效考评 <span>{w.hrbpPeople.length} 人 · 工作任务、综合素质、加减分在一张表里填完</span></h3>{hasTask&&onAction&&<div className="button-row"><WorkSheetImportButton data={data} cycleId={cycleId} onAction={onAction} busy={busy}/><TaskTableImportButton data={data} cycleId={cycleId} onAction={onAction} busy={busy}/><OkrImportButton data={data} cycleId={cycleId} onAction={onAction} busy={busy}/></div>}</div>{hasTask&&<details className="hint"><summary>工作任务得分来源</summary><div>每人每月只用一种来源：① 直接录入0—100分，可用Excel批量导入；② 导入工作任务考核表（2026年12月起，HRBP或员工本人导入，上级逐项评分）；③ 从飞书多维表格导入：粘贴表格链接，核对后导入得分或考核表；④ 已固定关联多维表格的部门自动同步，由管理员确认。</div></details>}
     <WorkTable people={data.people||[]} rows={w.hrbpPeople} isPending={(r:any)=>w.hrbpPending.includes(r)} empty="本期没有归属你的考核人员。" head={['员工','员工自评','工作任务得分','综合素质评分（HRBP）','加减分','跨部门评分','操作']} cells={(r:any)=>[who(r.a),<span className={'badge '+(r.a.monthlySubmission?.status==='submitted'?'accepted':'planned')}><i/>{r.a.monthlySubmission?.status==='submitted'?'已提交':r.a.monthlySubmission?.status==='returned'?'已退回补充':'未提交'}</span>,<Badge v={r.task}/>,<Badge v={r.quality}/>,<Badge v={r.adjust}/>,<Badge v={r.collaboration}/>,action(r.a,w.hrbpPending.includes(r),'去考评')]}/></section>}

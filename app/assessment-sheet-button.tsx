@@ -1,4 +1,5 @@
 'use client';
+import {isHrbpOf} from '../lib/hrbp-of.mjs';
 import React,{useState} from 'react';
 import {FileDown} from 'lucide-react';
 import {appPath,workspaceHeaders} from '../lib/app-path.mjs';
@@ -7,7 +8,7 @@ import {download} from '../lib/exports.mjs';
 export function canShowSheetExport(data:any,a:any){
  const u=data?.user;if(!u||!a||data.pilot)return false;
  if(u.roles?.includes('admin'))return true;
- return a.employeeId!==u.id&&u.roles?.includes('hrbp')&&(a.hrbpId===u.id||(data.people||[]).find((p:any)=>p.id===a.employeeId)?.hrbpId===u.id);
+ return a.employeeId!==u.id&&u.roles?.includes('hrbp')&&(isHrbpOf(u,a)||isHrbpOf(u,(data.people||[]).find((p:any)=>p.id===a.employeeId)));
 }
 export function AssessmentSheetButton({data,id,className='',label='导出考核表',compact=false}:any){
  const [busy,B]=useState(false),[error,E]=useState('');

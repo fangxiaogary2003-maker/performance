@@ -1,4 +1,5 @@
 'use client';
+import {isHrbpOf} from '../lib/hrbp-of.mjs';
 import React,{useRef,useState} from 'react';
 import {moduleEnabled} from '../lib/module-policy.mjs';
 
@@ -8,7 +9,7 @@ function displayTime(value:any){
 }
 
 export function ExternalOkrEntry({data,a,onAction,busy}:any){
- const source=a.externalOkr,roles=data.user?.roles||[],admin=roles.includes('admin'),canView=admin||roles.includes('hrbp')||roles.includes('manager')||roles.includes('viewer')||a.access?.canReadFull||a.hrbpId===data.user?.id||a.status==='published';
+ const source=a.externalOkr,roles=data.user?.roles||[],admin=roles.includes('admin'),canView=admin||roles.includes('hrbp')||roles.includes('manager')||roles.includes('viewer')||a.access?.canReadFull||isHrbpOf(data.user,a)||a.status==='published';
  const [working,setWorking]=useState(''),[unlocking,setUnlocking]=useState(false),[reason,setReason]=useState(''),[error,setError]=useState(''),pending=useRef(false);
  if(!source||!canView)return null;
  const score=typeof source.score==='number'&&Number.isFinite(source.score)?source.score:null,confirmed=source.state==='confirmed',ready=source.state==='pending'&&score!==null,person=data.people?.find((p:any)=>p.id===a.employeeId),editable=admin&&!data.pilot&&a.status==='active'&&person?.active===true&&!person.assessmentPaused&&moduleEnabled(a,'okr'),disabled=!!busy||!!working;
