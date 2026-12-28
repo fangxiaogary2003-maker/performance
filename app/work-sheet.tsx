@@ -38,7 +38,7 @@ export function WorkSheetScoring({sheet,work,setRow,disabled}:Any){
     <label className="sheet-field">上级评语{must?'（必填）':'（选填）'}<textarea aria-label={'任务'+(i+1)+'上级评语'} required={must} maxLength={3000} value={r.managerComment} disabled={disabled} onChange={e=>setRow(r.id,'comment',e.target.value)}/></label><small>加权得分：{w===null?'填写两项评分后自动计算':r2(w)}</small></td></tr>;})}</tbody></table></div>
   <p className="work-sheet-total">已评 {done.length} / {rows.length} 项{done.length===rows.length&&<>，工作任务得分 <b>{r2(sum)}</b> 分（10分制），换算百分制 <b>{r2(sum*10)}</b> 分</>}</p></>;
 }
-export const WorkSheetScoringSection=({a,...rest}:Any)=><section className="sheet-section" id={'work-sheet-'+a.id}><div className="sheet-section-title"><div><h4>工作任务 · 逐项评分</h4><p>对照交付标准和员工总结，给每项任务的时效和质量打分。{WORK_SHEET_RULE}</p></div><span>{a.workSheet.rows.length} 项任务</span></div><WorkSheetScoring sheet={a.workSheet} {...rest}/></section>;
+export const WorkSheetScoringSection=({a,no='',...rest}:Any)=><section className="sheet-section" id={'work-sheet-'+a.id}><div className="sheet-section-title"><div><h4>{no}工作任务 · 逐项评分</h4><p>对照交付标准和员工总结，给每项任务的时效和质量打分。{WORK_SHEET_RULE}</p></div><span>{a.workSheet.rows.length} 项任务</span></div><WorkSheetScoring sheet={a.workSheet} {...rest}/></section>;
 
 // 综合素质已关闭、只评工作任务时使用的单独评分表。
 export function WorkSheetScoreForm({a,onAction,busy,canEdit}:Any){

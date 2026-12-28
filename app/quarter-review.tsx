@@ -4,6 +4,7 @@ import {Users,X,Search,Send,Download,PenLine,GitBranch,Eye,FilePlus,Save,Plus} f
 import {QUARTER_ITEMS,MANAGER_ITEMS,QUARTER_BANDS,quarterLabel,quarterMonths,totalFormula} from '../lib/quarter-review.mjs';
 import {FORM_TEMPLATE} from '../lib/form-engine.mjs';
 import {DimensionFields} from './form-sections';
+import {QuarterScoreFields} from './quarter-score';
 import {AdjustEditor,AdjustList,SuggestForm,SuggestionList} from './score-adjust';
 import {sheetsWorkbookBytes,download} from '../lib/exports.mjs';
 type Any=any;
@@ -17,7 +18,7 @@ function ManagerDialog({r,onAction,busy,onClose}:Any){
  const [scores,S]=useState<Any>(()=>({...r.manager?.scores})),[notes,N]=useState<Any>(()=>({...r.manager?.notes})),[expected]=useState(r.manager?.at??null);
  return <div className="overlay modal-overlay"><section className="modal quarter-modal" role="dialog" aria-modal="true" aria-label="季度上级评分"><div className="drawer-top"><h3>{r.employeeName} · {quarterLabel(r.quarter)}考核</h3><button className="icon-button" aria-label="关闭" onClick={onClose}><X/></button></div>
   <form onSubmit={async e=>{e.preventDefault();if(await onAction('scoreQuarterManager',{id:r.id,scores,notes,expected},false))onClose();}}><div className="modal-content"><p>请按 {months(r.quarter)} 的整体表现评分，每项 0—10 分，三项一次提交。公司季度利润由管理员录入，跨部门由指定评分人评价。</p>
-   {MANAGER_ITEMS.map((i:Any)=><div className="quarter-score-item" key={i.key}><label className="sheet-field"><span><b>{i.name}</b><small>权重 {i.weight}%</small></span><input aria-label={i.name+'评分'} type="number" required min={0} max={10} step={0.1} value={scores[i.key]??''} onChange={e=>S({...scores,[i.key]:e.target.value===''?undefined:Number(e.target.value)})}/></label><label className="sheet-field">评分依据<textarea aria-label={i.name+'评分依据'} required maxLength={3000} placeholder={i.key==='target'?'季度指标、目标值和实际完成情况':i.key==='values'?'本季度的具体行为事例':'团队培养、梯队建设、招聘与留任情况'} value={notes[i.key]||''} onChange={e=>N({...notes,[i.key]:e.target.value})}/></label></div>)}
+   <QuarterScoreFields required scores={scores} notes={notes} onChange={(x:Any)=>{S(x.scores);N(x.notes);}}/>
   </div><div className="modal-footer"><button type="button" onClick={onClose}>取消</button><button className="primary" disabled={busy}><Save size={15}/>提交评分</button></div></form></section></div>;
 }
 // 负责的HRBP：季度总分基础上的加分项、减分项。

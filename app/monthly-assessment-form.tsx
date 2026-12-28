@@ -16,10 +16,11 @@ import {sheetActive,workSheetScore} from '../lib/work-sheet.mjs';
 import {WorkSheetSection,WorkSheetScoringSection,WorkSheetScoreForm} from './work-sheet';
 import {ScoreAdjustSection} from './score-adjust';
 import {HrbpReviewSheet} from './hrbp-review';
+import {ManagerReviewSheet} from './manager-review';
 import {hrbpReviewForm} from '../lib/hrbp-review.mjs';
 import {availableModules,moduleEnabled,hasModuleExemptions,isIndependentModules,allModulesDisabled,MODULE_LABELS} from '../lib/module-policy.mjs';
 type Any=any;
-const labels:Any={employee:'员工填报',manager:'主管评分',hrbp:'绩效考评'};
+const labels:Any={employee:'员工填报',manager:'上级考评',hrbp:'HRBP考评'};
 const number=(v:string)=>v===''?'':Number(v);
 const show=(v:Any)=>v==null||v===''?'未填写':v;
 const date=(v:string)=>new Date(v).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -50,11 +51,11 @@ function FormSummary({data,a}:Any){
  </details>;
 }
 export function MonthlyAssessmentForm({data,a,mode='employee',onAction,onFile,busy}:Any){
- const roles=(a.formRoles||monthlyFormRoles(a,data.user)).filter((kind:Any)=>mode==='employee'?kind==='employee':kind!=='employee'),[selected,select]=useState(roles[0]||'readonly'),kind=roles.includes(selected)?selected:roles[0]||'readonly',sheet=sheetActive(a),unified=mode!=='employee'&&roles.includes('hrbp')&&hrbpReviewForm(a),review=unified&&kind==='hrbp',sheetOnly=mode!=='employee'&&sheet&&!moduleEnabled(a,'quality')&&a.managerId===data.user.id;
- return <div className="monthly-sheet"><AssessmentContext data={data} a={a}/><div className="sheet-heading"><div><small>{data.cycles.find((c:Any)=>c.id===a.cycleId)?.month} 工作月份</small><h3>{mode==='employee'?'我的月度绩效表':a.employeeName+' · 月度评分表'}</h3><p>{a.access?.readOnly?'部门范围只读。可查看员工填报和评分结果，评分操作由本单指定人员完成。':!moduleEnabled(a,'quality')?'本月核心素质已关闭，无需填写自评或进行核心素质评分。其他保留项目继续按本单安排完成。':workInputsDisabled(a)?(mode==='employee'?(a.workSheetAccess?'先填工作任务考核表，再填':'填写')+'综合素质六项自评分。'+QUALITY_SELF_REASON_POLICY+'提交后由直属上级及HRBP评分，跨部门评分人由HRBP指定。':review?'工作任务得分、综合素质和加减分在同一张表里填写，一次提交。':kind==='manager'&&sheet?'工作任务和综合素质在同一张表里，评完一次提交。':'参考员工自评和原因，填写你负责的综合素质评分。'):mode==='employee'?'在这张表中完成工作填写、核心素质自评和自评原因。':'查看员工填报，在同一张表中完成你负责的评分。'}</p></div><span className="sheet-role">{labels[kind]||'查看绩效'}</span></div>
+ const roles=(a.formRoles||monthlyFormRoles(a,data.user)).filter((kind:Any)=>mode==='employee'?kind==='employee':kind!=='employee'),[selected,select]=useState(roles[0]||'readonly'),kind=roles.includes(selected)?selected:roles[0]||'readonly',sheet=sheetActive(a),unified=mode!=='employee'&&hrbpReviewForm(a)&&(roles.includes('hrbp')||roles.includes('manager')),review=unified&&['hrbp','manager'].includes(kind),sheetOnly=mode!=='employee'&&sheet&&!moduleEnabled(a,'quality')&&a.managerId===data.user.id;
+ return <div className="monthly-sheet"><AssessmentContext data={data} a={a}/><div className="sheet-heading"><div><small>{data.cycles.find((c:Any)=>c.id===a.cycleId)?.month} 工作月份</small><h3>{mode==='employee'?'我的月度绩效表':a.employeeName+(review?' · 绩效考评表':' · 月度评分表')}</h3><p>{a.access?.readOnly?'部门范围只读。可查看员工填报和评分结果，评分操作由本单指定人员完成。':!moduleEnabled(a,'quality')?'本月核心素质已关闭，无需填写自评或进行核心素质评分。其他保留项目继续按本单安排完成。':workInputsDisabled(a)?(mode==='employee'?(a.workSheetAccess?'先填工作任务考核表，再填':'填写')+'综合素质六项自评分。'+QUALITY_SELF_REASON_POLICY+'提交后由直属上级及HRBP评分，跨部门评分人由HRBP指定。':review?(kind==='manager'?'这位下属的全部考评内容都在这张表里，填完一次提交。':'工作任务得分、综合素质和加减分在同一张表里填写，一次提交。'):kind==='manager'&&sheet?'工作任务和综合素质在同一张表里，评完一次提交。':'参考员工自评和原因，填写你负责的综合素质评分。'):mode==='employee'?'在这张表中完成工作填写、核心素质自评和自评原因。':'查看员工填报，在同一张表中完成你负责的评分。'}</p></div><span className="sheet-role">{labels[kind]||'查看绩效'}</span></div>
  {hasModuleExemptions(a)&&<div className="module-exemption-notice" role="status"><b>{allModulesDisabled(a)?'本月考评项目均已关闭':'本月按保留项目考评'}</b><p>{availableModules(a).filter((key:string)=>!moduleEnabled(a,key)).map((key:string)=>MODULE_LABELS[key]).join('、')}已关闭，原填写和评分记录保留；本月不合成总分或总体等级。</p></div>}
  {moduleEnabled(a,'quality')&&roles.length>1&&<div className="sheet-role-tabs" role="group" aria-label="评分身份">{roles.map((role:Any)=><button type="button" aria-pressed={kind===role} key={role} onClick={()=>{if(!((window as Any).__performanceFormDirty||(window as Any).__performanceOkrDirty||(window as Any).__performanceSheetDirty||(window as Any).__performanceAdjustDirty)||window.confirm('当前填写尚未保存，确定切换评分身份吗？'))select(role);}}>{labels[role]}</button>)}</div>}
- {review&&<HrbpReviewSheet key={'review-'+a.id} data={data} a={a} onAction={onAction} busy={busy}/>}
+ {review&&(kind==='manager'?<ManagerReviewSheet key={'manager-'+a.id} data={data} a={a} onAction={onAction} busy={busy}/>:<HrbpReviewSheet key={'review-'+a.id} data={data} a={a} onAction={onAction} busy={busy}/>)}
  {isHrbpOkr(a)&&mode!=='employee'&&!sheet&&!unified&&<HrbpOkrEntry data={data} a={a} onAction={onAction} busy={busy}/>}
  {moduleEnabled(a,'okr')&&!a.externalOkr&&!review&&(mode==='employee'?<WorkSheetSection key={'sheet-'+a.id} data={data} a={a} kind="employee" onAction={onAction} busy={busy}/>:kind!=='manager'&&(!sheetOnly||a.hrbpId===data.user.id)&&<WorkSheetSection key={'sheet-'+a.id} data={data} a={a} kind={a.hrbpId===data.user.id?'hrbp':'readonly'} onAction={onAction} busy={busy}/>)}
  {sheetOnly&&<WorkSheetScoreForm a={a} onAction={onAction} busy={busy} canEdit={currentAssessment(data,a)}/>}
