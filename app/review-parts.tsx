@@ -2,6 +2,7 @@
 import React,{useEffect} from 'react';
 import {Save,Send,CheckCircle2} from 'lucide-react';
 import {FORM_TEMPLATE} from '../lib/form-engine.mjs';
+import {qualityItems,qualityName,weightText} from '../lib/quarter-items.mjs';
 import {qualitySelfItemComplete} from '../lib/quality-self-review.mjs';
 type Any=any;
 const show=(v:Any)=>v==null||v===''?'未填写':v;
@@ -15,14 +16,14 @@ export function useReviewDirty(dirty:boolean,id:string){
 }
 export const ReviewSteps=({steps}:Any)=><nav className="hrbp-review-steps" aria-label="考评内容">{steps.map(([id,label,done]:Any,n:number)=><a key={id} href={'#'+id} className={done?'is-done':''}>{done?<CheckCircle2 size={15}/>:<i>{n+1}</i>}{label}</a>)}</nav>;
 export const filledQuality=(values:Any)=>FORM_TEMPLATE.quality.filter((i:Any)=>typeof values?.[i.key]==='number').length;
-export function qualityProblem(values:Any,comment:string){
+export function qualityProblem(values:Any,comment:string,name='综合素质'){
  const bad=FORM_TEMPLATE.quality.filter((i:Any)=>{const v=values[i.key];return typeof v!=='number'||v<0||v>10;});
- return bad.length?'综合素质请填写0—10分：'+bad.map((i:Any)=>i.name).join('、')+'。还没评完可以先保存草稿':!comment.trim()?'请填写综合素质评分说明':'';
+ return bad.length?name+'请填写0—10分：'+bad.map((i:Any)=>i.name).join('、')+'。还没评完可以先保存草稿':!comment.trim()?'请填写'+name+'评分说明':'';
 }
 export function QualityScores({a,no,who,values,comment,hint,disabled,onValue,onComment}:Any){
- return <section className="sheet-section quality-scoring" id={'quality-score-'+a.id}><div className="sheet-section-title"><div><h4>{no} 综合素质 · 六项评分</h4><p>{hint}</p></div><span>评分 {filledQuality(values)}/6</span></div>
-   <div className="sheet-table-scroll"><table className="sheet-table quality-sheet-table has-self-review review-quality"><thead><tr><th scope="col">综合素质与评分标准</th><th scope="col">员工自评（参考）</th><th scope="col">自评原因（当月事例）</th><th scope="col">{who}评分</th></tr></thead><tbody>{FORM_TEMPLATE.quality.map((i:Any)=><tr key={i.key}><th scope="row"><b>{i.name}</b><small>权重 {i.weight}%</small><p>{i.standard}</p></th><td data-label="员工自评（参考）"><b className="quality-self-reference">{show(a.qualitySelfEvaluation?.values?.[i.key])}<small> / 10</small></b></td><td data-label="自评原因（当月事例）"><p className="sheet-text">{a.qualityCases?.[i.key]||(qualitySelfItemComplete(a.qualitySelfEvaluation?.values?.[i.key],'')?'未填写（该分数段选填）':'尚未填写')}</p></td><td data-label={who+'评分'}><label className="sheet-field">{i.name}{who}评分<input aria-label={i.name+who+'评分'} type="number" min={0} max={10} step={0.1} value={values?.[i.key]??''} disabled={disabled} onChange={e=>onValue(i.key,numeric(e.target.value))}/></label></td></tr>)}</tbody></table></div>
-   <label className="sheet-field sheet-overall-comment">综合素质评分说明<textarea aria-label="综合素质评分说明" maxLength={3000} value={comment||''} disabled={disabled} onChange={e=>onComment(e.target.value)}/></label></section>;
+ return <section className="sheet-section quality-scoring" id={'quality-score-'+a.id}><div className="sheet-section-title"><div><h4>{no} {qualityName(a)} · 六项评分</h4><p>{hint}</p></div><span>评分 {filledQuality(values)}/6</span></div>
+   <div className="sheet-table-scroll"><table className="sheet-table quality-sheet-table has-self-review review-quality"><thead><tr><th scope="col">{qualityName(a)}与评分标准</th><th scope="col">员工自评（参考）</th><th scope="col">自评原因（当月事例）</th><th scope="col">{who}评分</th></tr></thead><tbody>{qualityItems(a).map((i:Any)=><tr key={i.key}><th scope="row"><b>{i.name}</b><small>{weightText(i)}</small><p>{i.standard}</p></th><td data-label="员工自评（参考）"><b className="quality-self-reference">{show(a.qualitySelfEvaluation?.values?.[i.key])}<small> / 10</small></b></td><td data-label="自评原因（当月事例）"><p className="sheet-text">{a.qualityCases?.[i.key]||(qualitySelfItemComplete(a.qualitySelfEvaluation?.values?.[i.key],'')?'未填写（该分数段选填）':'尚未填写')}</p></td><td data-label={who+'评分'}><label className="sheet-field">{i.name}{who}评分<input aria-label={i.name+who+'评分'} type="number" min={0} max={10} step={0.1} value={values?.[i.key]??''} disabled={disabled} onChange={e=>onValue(i.key,numeric(e.target.value))}/></label></td></tr>)}</tbody></table></div>
+   <label className="sheet-field sheet-overall-comment">{qualityName(a)}评分说明<textarea aria-label={qualityName(a)+'评分说明'} maxLength={3000} value={comment||''} disabled={disabled} onChange={e=>onComment(e.target.value)}/></label></section>;
 }
 export function ReviewNotices({draftStale,stale,onReload}:Any){
  return <>{draftStale&&<p className="sheet-warning">原草稿对应的绩效内容已更新，当前显示最新记录，请重新核对。</p>}

@@ -1276,3 +1276,11 @@ details.hint>div .setting-row{padding:12px 0}
 .score-guide.kpi-guide{padding:10px 14px;margin:0 0 12px;border:1px solid var(--ui-border);color:var(--ui-ink);font-size:13px}.kpi-guide b{color:var(--ui-accent)}
 .template-buttons{display:inline-flex;flex-wrap:wrap;gap:8px;margin-left:8px;vertical-align:middle}
 .kpi-basis{margin-top:7px;font-size:12px;line-height:1.6;color:var(--ui-muted);white-space:pre-wrap;overflow-wrap:anywhere}.kpi-basis p{margin:0 0 4px}.kpi-basis b{display:block;font-weight:600;color:var(--ui-ink)}@media(max-width:760px){.kpi-basis{display:none}}
+
+.quarter-profit{grid-template-columns:repeat(3,minmax(0,1fr)) auto auto}.profit-result{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;min-height:44px;font-size:13px;color:var(--ui-muted)}.profit-result b{font-size:17px;color:var(--ui-ink);font-variant-numeric:tabular-nums}.profit-result small{flex-basis:100%;color:var(--ui-warning)}
+.talent-table thead th:first-child{width:72%}.sheet-score-records th small{display:block;font-weight:400;color:var(--ui-muted)}.rule-only{display:block;margin-top:4px;color:var(--ui-muted);font-weight:400}
+.red-lines{margin:0 0 16px;padding:14px 16px;border:1px solid var(--ui-border);border-left:3px solid var(--ui-danger,#b42318);border-radius:8px}.red-lines h5{margin:0 0 8px;font-size:14px}.red-lines ol{margin:0;padding-left:20px;display:grid;gap:5px;font-size:13px;line-height:1.7;color:var(--ui-muted)}.red-lines li b{color:var(--ui-ink)}.red-lines .is-hit b,.red-lines em{color:var(--ui-danger,#b42318)}.red-lines em{margin-left:8px;font-style:normal;font-weight:600}
+@media(max-width:1100px){.quarter-profit{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.quarter-profit{grid-template-columns:1fr}.profit-table{min-width:0}.profit-table thead{display:none}.profit-table tr{display:block}.profit-table td{display:flex;justify-content:space-between;gap:12px}.profit-table td:before{content:attr(data-label);color:var(--ui-muted)}}
+.setting-bottom>.red-lines{margin-top:16px}
+.sheet-summary .sheet-score-records+.sheet-score-records{margin-top:18px}

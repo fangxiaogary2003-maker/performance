@@ -1,7 +1,7 @@
 'use client';
 import React,{useState} from 'react';
 import {Plus,Minus,Trash2,Send,AlertTriangle,Check,X,Undo2} from 'lucide-react';
-import {ADJUST_LABEL,ADJUST_RULE,ADJUST_LIMIT,ZERO_TEXT,adjustPoints,adjustTotals,keptItems,normalizeAdjust,ruleEffect} from '../lib/score-adjust.mjs';
+import {rulesFor,ADJUST_LABEL,ADJUST_RULE,ADJUST_LIMIT,ZERO_TEXT,adjustPoints,adjustTotals,keptItems,normalizeAdjust,ruleEffect} from '../lib/score-adjust.mjs';
 type Any=any;
 const LABEL=ADJUST_LABEL as Any;
 const signed=(i:Any)=>adjustPoints(i,'−');
@@ -66,6 +66,6 @@ export function ScoreAdjustSection({data,a,onAction,busy}:Any){
  return <section className="sheet-section adjust-section" id={'score-adjust-'+a.id}><div className="sheet-section-title"><div><h4>加分项与减分项</h4><p>{suggest?'你可以建议加分或减分，HRBP 审核采纳后计入总分。':'在绩效总分基础上直接加减；部门负责人可以建议，由 HRBP 审核。'}</p></div><span>{zero?'判 0 分':plus||minus?[plus&&'+'+plus,minus&&'−'+minus].filter(Boolean).join(' / ')+' 分':'无'}</span></div>
   <AdjustList items={x?.items}/>{total!=null&&p?.referenceTotal!=null&&(plus>0||minus>0||zero)&&<p className="adjust-total">加减前 {p.referenceTotal} 分，计入后 <b>{total} 分</b></p>}
   {!own&&a.adjustSuggestions?.length>0&&<><h5>建议记录</h5><SuggestionList suggestions={a.adjustSuggestions} items={x?.items} userId={data.user.id} busy={busy} onWithdraw={published?null:(s:Any)=>onAction('withdrawScoreSuggestion',{id:a.id,suggestionId:s.id},false)}/></>}
-  {suggest&&<><h5>建议加减分</h5><SuggestForm rules={data.adjustRules.rules} name={a.employeeName} busy={busy} onSubmit={(item:Any)=>onAction('suggestScoreAdjust',{id:a.id,item},false)}/></>}
+  {suggest&&<><h5>建议加减分</h5><SuggestForm rules={rulesFor(data.adjustRules.rules,a)} name={a.employeeName} busy={busy} onSubmit={(item:Any)=>onAction('suggestScoreAdjust',{id:a.id,item},false)}/></>}
  </section>;
 }

@@ -52,9 +52,9 @@ test('规则维护：HRBP可改文字、可添加；基本规则不能删除或�
  const f=fixture(),base=structuredClone(BASE_ADJUST_RULES);
  for(const t of ['岗位职责之外','不服从上级合理安排','泄露商业机密','职场霸凌','损害客户利益'])assert(JSON.stringify(adjustRules(f.s)).includes(t));
  for(const who of [f.e,f.m])if(!f.P(who).roles.some(r=>['hrbp','admin'].includes(r)))assert.throws(()=>f.rules([...base,{kind:'plus',effect:'points',max:3,name:'x',text:'y'}],who),/仅HRBP或管理员/);
- const next=[base[0],{...base[1],text:base[1].text+'\n⑤ 私自对外承诺',effect:'points',kind:'plus'},{kind:'plus',effect:'points',max:3,name:'合理化建议',text:'建议被采纳'}];f.rules(next);
- const now=adjustRules(f.s);assert.equal(now[1].effect,'zero');assert.equal(now[1].kind,'minus');assert.match(now[1].text,/⑤/);assert(now[2].id);assert.equal(f.s.adjustRules.history.length,1);
- assert.throws(()=>f.rules(base,f.h,null),/刚被他人更新/);assert.throws(()=>f.rules(now),/没有变化/);assert.throws(()=>f.rules([base[0]]),/不能删除/);
+ const next=[base[0],{...base[1],text:base[1].text+'\n⑤ 私自对外承诺',effect:'points',kind:'plus'},{kind:'plus',effect:'points',max:3,name:'合理化建议',text:'建议被采纳'},...base.slice(2)];f.rules(next);
+ const now=adjustRules(f.s);assert.equal(now[1].effect,'zero');assert.equal(now[1].kind,'minus');assert.match(now[1].text,/⑤/);assert.equal(now.at(-1).name,'合理化建议');assert(now.at(-1).id);assert.equal(f.s.adjustRules.history.length,1);
+ assert.throws(()=>f.rules(base,f.h,null),/刚被他人更新/);assert.throws(()=>f.rules(now),/没有变化/);assert.throws(()=>f.rules(base.filter(r=>r.id!=='red-1')),/不能删除/);
  for(const [r,why] of [[{kind:'plus',effect:'points',max:11,name:'a',text:'b'},/不超过10/],[{kind:'plus',effect:'zero',name:'a',text:'b'},/计分方式/],[{kind:'minus',effect:'zero',name:'',text:'b'},/规则名称/],[{kind:'minus',effect:'zero',name:'a',text:' '},/适用情形/],[{kind:'minus',effect:'zero',name:base[0].name,text:'b'},/重复/]])assert.throws(()=>normalizeRules([...base,r]),why);
  assert.equal(view(f.s,f.P(f.h),false).adjustRules.canEdit,true);assert.equal(view(f.s,f.P(f.e),false).adjustRules.byName,undefined);
 });

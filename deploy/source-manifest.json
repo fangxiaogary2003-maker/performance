@@ -1,15 +1,15 @@
 {
-  "application_version": "0.43.0",
+  "application_version": "0.44.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 781,
+  "tests_passed": 788,
   "frontend_sha256": {
-    "selfhost/public/app.css": "bf45a4e07f23d1d170d2dbd1f91d1cccdd719c159ce7f2a303b0991d89518f32",
-    "selfhost/public/app.js": "11c8ca54e6a7aa346e36ba4f23bc84601cb1dc3681db7875db55216835e09a91",
+    "selfhost/public/app.css": "1f319d9e54bd4cb465c98d58faf31e46e9195342d12cc0f38817c5a71d36ddbf",
+    "selfhost/public/app.js": "53f8c5b77a4b525c6edfd86b00c984f86a9bd04335b1e5f6b8ead8d6af43fb39",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-28-kpi-sheet",
-  "change_scope": "kpi_indicator_sheet_alongside_okr_tasks",
-  "backup_source_commit": "c1cfa4f9d5a7fab84654fab7a84c7bf9a06bd06d",
+  "ui_revision": "2026-12-28-quarter-sections",
+  "change_scope": "quarter_sections_profit_formula_talent_items_and_red_lines",
+  "backup_source_commit": "bb23b34dfcdaa0c6417ec853e37f8dc549153c32",
   "preserved_production_patch": "20261126T083543Z-sso-entries",
-  "backup_branch": "backup/before-kpi-sheet-20261228"
+  "backup_branch": "backup/before-quarter-sections-20261228"
 }
