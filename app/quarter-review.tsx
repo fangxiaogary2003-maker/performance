@@ -4,7 +4,7 @@ import {Users,X,Search,Send,Download,PenLine,GitBranch,Eye,FilePlus,Save,Plus} f
 import {QUARTER_ITEMS,MANAGER_ITEMS,QUARTER_BANDS,quarterLabel,quarterMonths,totalFormula} from '../lib/quarter-review.mjs';
 import {FORM_TEMPLATE} from '../lib/form-engine.mjs';
 import {DimensionFields} from './form-sections';
-import {AdjustEditor,AdjustList} from './score-adjust';
+import {AdjustEditor,AdjustList,SuggestForm,SuggestionList} from './score-adjust';
 import {sheetsWorkbookBytes,download} from '../lib/exports.mjs';
 type Any=any;
 const fmt=(v:Any)=>v==null?'—':String(v);
@@ -23,7 +23,11 @@ function ManagerDialog({r,onAction,busy,onClose}:Any){
 // 负责的HRBP：季度总分基础上的加分项、减分项。
 function AdjustDialog({r,onAction,busy,onClose}:Any){
  const [expected]=useState(r.adjust?.at??null),leave=()=>{if(!(window as Any).__performanceAdjustDirty||window.confirm('放弃当前未保存的加分项、减分项？'))onClose();};
- return <Dialog wide title={r.employeeName+' · '+quarterLabel(r.quarter)+'加分项与减分项'} onClose={leave}><p>在季度总分基础上直接加减，不需要审批，保存后计入总分；结果发布后本人可以看到分数和原因。</p><AdjustEditor items={r.adjust?.items} busy={busy} onCancel={onClose} onSave={(items:Any)=>onAction('saveQuarterAdjust',{id:r.id,expected,items},false)}/></Dialog>;
+ return <Dialog wide title={r.employeeName+' · '+quarterLabel(r.quarter)+'加分项与减分项'} onClose={leave}><p>在季度总分基础上直接加减。直属上级的建议采纳后才计入总分；结果发布后本人可以看到分数和原因。</p><AdjustEditor items={r.adjust?.items} suggestions={r.suggestions} busy={busy} onCancel={onClose} onSave={(body:Any)=>onAction('saveQuarterAdjust',{id:r.id,expected,...body},false)}/></Dialog>;
+}
+// 直属上级：建议季度加减分，由HRBP审核。
+function SuggestDialog({r,userId,onAction,busy,onClose}:Any){
+ return <Dialog wide title={r.employeeName+' · '+quarterLabel(r.quarter)+'加减分建议'} onClose={onClose}><p>HRBP 审核采纳后计入季度总分。</p><AdjustList items={r.adjust?.items}/><SuggestionList suggestions={r.suggestions} items={r.adjust?.items} userId={userId} busy={busy} onWithdraw={(s:Any)=>onAction('withdrawQuarterSuggestion',{id:r.id,suggestionId:s.id},false)}/><SuggestForm name={r.employeeName} busy={busy} onSubmit={(item:Any)=>onAction('suggestQuarterAdjust',{id:r.id,item},false)}/></Dialog>;
 }
 function ReviewerDialog({r,onAction,busy,onClose}:Any){
  const [values,V]=useState<Any>(()=>({...r.evaluation?.values})),[comment,C]=useState(r.evaluation?.comment||''),[expected]=useState(r.evaluation?.at??null);
@@ -83,10 +87,11 @@ export function QuarterReview({data,onAction,busy,compact=false}:Any){
     {d.admin&&<td data-label="选择"><input type="checkbox" aria-label={'选择'+r.employeeName} disabled={r.status!=='active'||!r.result.ready} checked={chosen.includes(r.id)} onChange={e=>P(e.target.checked?[...picked,r.id]:picked.filter(x=>x!==r.id))}/></td>}
     <td data-label="员工"><b>{r.employeeName}</b><small>{r.department}</small><small>上级：{r.managerName||'未设置'}</small></td>{QUARTER_ITEMS.map((i:Any)=><td key={i.key} data-label={i.name}>{fmt(r.result.items[i.key])}</td>)}<td data-label="加减分">{r.result.adjust?.plus||r.result.adjust?.minus?<>{r.result.adjust.plus>0&&<span className="adjust-plus">+{r.result.adjust.plus}</span>} {r.result.adjust.minus>0&&<span className="adjust-minus">−{r.result.adjust.minus}</span>}</>:'—'}</td><td data-label="总分"><b>{fmt(r.result.total)}</b>{r.result.grade&&<small>{r.result.grade}</small>}</td>
     <td data-label="进度">{r.status==='published'?<span className="badge accepted"><i/>已发布</span>:r.result.ready?<span className="badge submitted"><i/>可发布</span>:<><span className="badge planned"><i/>评分中</span>{r.result.missing.map((m:string)=><small key={m}>{m}</small>)}</>}</td>
-    <td data-label="操作"><div className="quarter-actions">{r.canScore&&<button className={r.manager?'':'primary'} onClick={()=>O({type:'score',id:r.id})}><PenLine size={13}/>{r.manager?'修改评分':'去评分'}</button>}{r.canAssign&&<button className={r.reviewerIds.length===2?'':'primary'} onClick={()=>O({type:'assign',id:r.id})}><GitBranch size={13}/>{r.reviewerIds.length===2?'更换评分人':'指定评分人'}</button>}{r.canAdjust&&<button onClick={()=>O({type:'adjust',id:r.id})}><Plus size={13}/>加减分</button>}{(!r.own||r.status==='published')&&<button onClick={()=>O({type:'detail',id:r.id})}><Eye size={13}/>明细</button>}{d.admin&&r.status==='active'&&<button className="text-button" disabled={busy} onClick={()=>{const reason=window.prompt('将'+r.employeeName+'移出本季度考核？已有评分会保留在记录中。请填写原因：');if(reason?.trim())onAction('removeQuarterReview',{id:r.id,version:r.version,reason},false);}}>移出</button>}</div></td></tr>)}</tbody></table></div><div className="setting-bottom"><p className="subtle">{QUARTER_BANDS}。</p></div></section>}
+    <td data-label="操作"><div className="quarter-actions">{r.canScore&&<button className={r.manager?'':'primary'} onClick={()=>O({type:'score',id:r.id})}><PenLine size={13}/>{r.manager?'修改评分':'去评分'}</button>}{r.canAssign&&<button className={r.reviewerIds.length===2?'':'primary'} onClick={()=>O({type:'assign',id:r.id})}><GitBranch size={13}/>{r.reviewerIds.length===2?'更换评分人':'指定评分人'}</button>}{r.canAdjust&&<button className={r.suggestions.some((x:Any)=>x.status==='pending')?'primary':''} onClick={()=>O({type:'adjust',id:r.id})}><Plus size={13}/>{r.suggestions.some((x:Any)=>x.status==='pending')?'审核加减分':'加减分'}</button>}{r.canSuggest&&<button onClick={()=>O({type:'suggest',id:r.id})}><Plus size={13}/>建议加减分</button>}{(!r.own||r.status==='published')&&<button onClick={()=>O({type:'detail',id:r.id})}><Eye size={13}/>明细</button>}{d.admin&&r.status==='active'&&<button className="text-button" disabled={busy} onClick={()=>{const reason=window.prompt('将'+r.employeeName+'移出本季度考核？已有评分会保留在记录中。请填写原因：');if(reason?.trim())onAction('removeQuarterReview',{id:r.id,version:r.version,reason},false);}}>移出</button>}</div></td></tr>)}</tbody></table></div><div className="setting-bottom"><p className="subtle">{QUARTER_BANDS}。</p></div></section>}
   {!rows.length&&!own&&!toRate.length&&!d.admin&&<section className="panel"><div className="setting-bottom"><p>本季度还没有需要你处理的季度考核。</p></div></section>}
   {open?.type==='members'&&<MembersDialog members={members} onAction={onAction} busy={busy} onClose={close}/>}
   {dialogRow&&open.type==='score'&&<ManagerDialog r={dialogRow} onAction={onAction} busy={busy} onClose={close}/>}
+  {dialogRow&&open.type==='suggest'&&<SuggestDialog r={dialogRow} userId={data.user.id} onAction={onAction} busy={busy} onClose={close}/>}
   {dialogRow&&open.type==='adjust'&&<AdjustDialog r={dialogRow} onAction={onAction} busy={busy} onClose={close}/>}
   {dialogRow&&open.type==='rate'&&<ReviewerDialog r={dialogRow} onAction={onAction} busy={busy} onClose={close}/>}
   {dialogRow&&open.type==='assign'&&<AssignDialog r={dialogRow} candidates={d.candidates} onAction={onAction} busy={busy} onClose={close}/>}

@@ -9,6 +9,9 @@ import {hrbpOkrSource} from '../lib/hrbp-okr-source.mjs';
 import {assessmentSheet} from '../lib/assessment-sheet.mjs';
 import {resultMailContent} from '../lib/result-publishing.mjs';
 import {normalizeAdjust,applyAdjust} from '../lib/score-adjust.mjs';
+import {hrbpReviewSource} from '../lib/hrbp-review.mjs';
+import {workbench} from '../lib/workbench.mjs';
+import {publishBlockers} from '../lib/performance.mjs';
 import {cycleProgress,cycleReportSheets} from '../lib/cycle-progress.mjs';
 const vals=(items,n)=>Object.fromEntries(items.map(i=>[i.key,n])),plus=(points,reason='重大贡献')=>({kind:'plus',points,reason}),minus=(points,reason='迟报数据')=>({kind:'minus',points,reason});
 function fixture(month='2026-12',okr=80,quality=8){
@@ -51,4 +54,41 @@ test('发布前员工看不到，发布后可见；考核表、邮件和汇总�
  assert.equal(out.sheets[0][1].find(r=>r[0]==='总分计算')[1],'（工作事项 × 70% + 核心素质 × 30%）× 10 + 加分 - 减分 = （8 × 70% + 8 × 30%）× 10 + 5 - 2 = 83 分');
  assert(resultMailContent(f.s,f.a,{publisher:'x'}).text.includes('加分项：+5（挽回大客户）'));
  const table=cycleReportSheets(cycleProgress(f.s,f.c.id))[0][1],row=table.find(r=>r[1]===f.e.name);assert.equal(row[table[0].indexOf('加分')],3);assert.equal(table[0].length,16);assert.equal(row.length,16);
+});
+
+const suggest=(f,u,item)=>mutate(f.s,u,'suggestScoreAdjust',{id:f.id,item}),decide=(f,items,decisions)=>mutate(f.s,f.h,'saveScoreAdjust',{id:f.id,expected:f.a.scoreAdjust?.at??null,items,decisions});
+test('直属上级和部门负责人可以建议，未审核不计分并阻止发布，采纳后才计入',()=>{
+ const f=fixture(),head=f.s.people.find(p=>![f.e.id,f.m.id,f.h.id].includes(p.id));
+ for(const u of [f.e,f.h,head])assert.throws(()=>suggest(f,u,plus(3)),/仅该员工的直属上级或部门负责人/);
+ Object.assign(f.s.people.find(p=>p.id===f.e.id),{departmentPathIds:['d2','d1'],departmentPath:'产品中心 > 设计部'});f.s.departmentSettings=[{departmentId:'d1',headId:head.id}];
+ suggest(f,f.m,plus(5,'攻克难题'));suggest(f,head,minus(2,'漏交资料'));assert.throws(()=>suggest(f,f.m,plus(11)),/不超过10/);
+ assert.equal(f.p.finalScore,80);assert(publishBlockers(f.s,f.a).some(x=>/2条加减分建议/.test(x)));assert.throws(()=>mutate(f.s,f.h,'publish',{id:f.id}));
+ const row=cycleProgress(f.s,f.c.id).rows.find(r=>r.id===f.id);assert.deepEqual(row.pending.map(p=>[p.key,p.responsibleIds]),[['adjust_review',[f.h.id]]]);
+ const own=JSON.stringify(view(f.s,f.e,false));assert(!/攻克难题|漏交资料|条加减分建议/.test(own));
+ const w=workbench(view(f.s,f.h,false),f.h,f.c.id);assert.equal(w.hrbpPending.length>=1&&w.hrbpPending.some(r=>r.a.id===f.id&&r.adjust.state==='pending'),true);
+ const [x,y]=f.a.adjustSuggestions;
+ assert.throws(()=>decide(f,[],[{id:x.id,approve:true}]),/须计入加减分/);assert.throws(()=>decide(f,[],[{id:y.id,approve:false,note:' '}]),/填写原因/);assert.throws(()=>decide(f,[{...plus(5),suggestionId:x.id}],[]),/未采纳/);assert.throws(()=>decide(f,[{...minus(5),suggestionId:x.id}],[{id:x.id,approve:true}]),/不能把加分改成减分/);
+ assert(f.a.adjustSuggestions.every(x=>x.status==='pending'));
+ decide(f,[{...plus(4,'攻克难题'),suggestionId:x.id},plus(1,'HRBP补充')],[{id:x.id,approve:true},{id:y.id,approve:false,note:'资料已补交'}]);
+ assert.equal(f.p.finalScore,85);assert.deepEqual(f.a.adjustSuggestions.map(x=>x.status),['approved','rejected']);assert.equal(f.a.scoreAdjust.items[0].suggestedBy,f.m.name);assert.throws(()=>decide(f,[],[{id:y.id,approve:false,note:'x'}]),/已处理/);
+ suggest(f,f.m,plus(2));const z=f.a.adjustSuggestions.at(-1);assert.throws(()=>mutate(f.s,head,'withdrawScoreSuggestion',{id:f.id,suggestionId:z.id}),/只能撤回自己/);mutate(f.s,f.m,'withdrawScoreSuggestion',{id:f.id,suggestionId:z.id});
+ mutate(f.s,f.h,'publish',{id:f.id});assert.equal(f.a.finalScore,85);const seen=view(f.s,f.e,false).assessments.find(a=>a.id===f.id);assert.deepEqual(Object.keys(seen.scoreAdjust.items[0]),['kind','points','reason']);assert.equal(seen.adjustSuggestions,undefined);
+ mutate(f.s,f.s.people.find(p=>p.roles.includes('admin')),'archive',{id:f.id});assert(!/漏交资料|资料已补交/.test(JSON.stringify(view(f.s,f.e,false))));
+});
+test('HRBP一张表一次保存：可只保存填好的部分，任何一部分不通过则全部不保存',()=>{
+ const f=fixture(),src=()=>hrbpReviewSource(f.s,f.a),send=(b,u=f.h)=>mutate(f.s,u,'submitHrbpReview',{id:f.id,source:src(),...b});suggest(f,f.m,plus(3));const x=f.a.adjustSuggestions[0];
+ assert.throws(()=>send({okr:{score:90}},f.m),/仅负责该员工的HRBP/);assert.throws(()=>send({}),/没有需要保存/);
+ const before=JSON.stringify(f.s);assert.throws(()=>send({okr:{score:90},quality:{values:vals(FORM_TEMPLATE.quality,9),comment:'好'},adjust:{items:[plus(11)],decisions:[]}}),/不超过10/);assert.equal(JSON.stringify(f.s),before);
+ const old=src();send({okr:{score:90,comment:'达成'},quality:{values:vals(FORM_TEMPLATE.quality,9),comment:'好'},adjust:{items:[{...plus(3),suggestionId:x.id}],decisions:[{id:x.id,approve:true}]}});
+ assert.equal(f.a.hrbpOkrEvaluation.score,90);assert.equal(f.a.qualityEvaluations.hrbp.comment,'好');assert.equal(f.a.scoreAdjust.items.length,1);
+ assert.throws(()=>mutate(f.s,f.h,'submitHrbpReview',{id:f.id,source:old,okr:{score:80}}),/已更新/);
+ send({okr:{score:88}});assert.equal(f.a.hrbpOkrEvaluation.score,88);assert.equal(f.a.scoreAdjust.items.length,1);assert.equal(f.a.qualityEvaluations.hrbp.values[FORM_TEMPLATE.quality[0].key],9);
+});
+test('员工提交自评前，HRBP可以先保存工作任务得分和加减分；草稿保留三部分输入',()=>{
+ const s=emptyState();s.people=demoState().people;const [e,m,h]=s.people;enableQualitySelfReview(s,monthlyFormSource);enableHrbpOkr(s,monthlyFormSource);mutate(s,h,'openCycle',{month:'2026-12'});const a=()=>s.assessments.find(a=>a.employeeId===e.id),id=a().id;
+ mutate(s,h,'submitHrbpReview',{id,source:hrbpReviewSource(s,a()),okr:{score:85},adjust:{items:[plus(1)],decisions:[]}});assert.equal(a().hrbpOkrEvaluation.score,85);assert.equal(a().scoreAdjust.items[0].points,1);
+ assert.throws(()=>mutate(s,h,'submitHrbpReview',{id,source:hrbpReviewSource(s,a()),quality:{values:vals(FORM_TEMPLATE.quality,8),comment:'x'}}),/等待员工提交/);
+ mutate(s,e,'submitMonthlyForm',{id,kind:'employee',source:monthlyFormSource(s,a(),'employee'),form:{tasks:[],qualitySelfValues:vals(FORM_TEMPLATE.quality,8),cases:vals(FORM_TEMPLATE.quality,'')}});
+ const source=hrbpReviewSource(s,a());mutate(s,h,'saveMonthlyFormDraft',{id,kind:'hrbp',source:monthlyFormSource(s,a(),'hrbp'),form:{tasks:[],values:{[FORM_TEMPLATE.quality[0].key]:7},comment:'',review:{source,okr:{score:86,comment:''},adjust:[{kind:'minus',points:'',reason:'待补'}],decisions:[]}}});
+ const d=view(s,h,false).assessments.find(x=>x.id===id).monthlyFormDrafts.hrbp.form;assert.equal(d.review.source,source);assert.equal(d.review.okr.score,86);assert.equal(d.review.adjust[0].reason,'待补');assert.equal(a().hrbpOkrEvaluation.score,85);
 });

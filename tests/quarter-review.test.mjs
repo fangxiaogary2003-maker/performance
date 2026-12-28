@@ -39,3 +39,11 @@ test('季度加分项、减分项：仅负责的HRBP可填，计入总分并封�
  f.act('admin','publishQuarter',{ids:[f.r.id]});assert.equal(f.r.result.total,89);assert.equal(f.see('mgr').reviews[0].result.adjust.items.length,2);assert.throws(()=>adjust('hr',[]),/已发布/);
  const g=fixture();full(g);boss(g,10,10,10);g.act('hr','saveQuarterAdjust',{id:g.r.id,expected:null,items:[plus(10)]});assert.equal(g.see('hr').reviews[0].result.total,100);
 });
+
+test('季度加减分建议：直属上级提出，HRBP采纳前不计分且不能发布',()=>{
+ const f=fixture();full(f);const base=f.see('hr').reviews[0].result.total,item={kind:'plus',points:4,reason:'拿下标杆客户'};
+ for(const who of ['mgr','hr','admin'])assert.throws(()=>f.act(who,'suggestQuarterAdjust',{id:f.r.id,item}),/直属上级/);
+ f.act('boss','suggestQuarterAdjust',{id:f.r.id,item});assert.equal(f.see('hr').reviews[0].result.total,base);assert.throws(()=>f.act('admin','publishQuarter',{ids:[f.r.id]}),/建议待HRBP审核/);assert(!/标杆客户/.test(JSON.stringify(f.see('mgr'))));
+ const x=f.r.adjustSuggestions[0];f.act('hr','saveQuarterAdjust',{id:f.r.id,expected:null,items:[{...item,points:3,suggestionId:x.id}],decisions:[{id:x.id,approve:true}]});assert.equal(f.see('boss').reviews[0].result.total,base+3);
+ f.act('admin','publishQuarter',{ids:[f.r.id]});assert.deepEqual(Object.keys(f.see('mgr').reviews[0].result.adjust.items[0]),['kind','points','reason']);
+});

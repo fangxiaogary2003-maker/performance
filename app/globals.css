@@ -1180,3 +1180,21 @@ details.hint>div .setting-row{padding:12px 0}
 .adjust-plus{color:#198777;font-weight:600}.adjust-minus{color:#b7791f;font-weight:600}
 .quarter-adjust{margin:16px 0}.quarter-adjust h4{margin:0 0 6px}
 @media(max-width:640px){.adjust-row{grid-template-columns:1fr auto}.adjust-row .sheet-field{grid-column:1/-1}.adjust-row .sheet-remove{grid-column:2;grid-row:1}}
+.adjust-section h5,.adjust-review h5{margin:16px 0 8px;font-size:14px}
+.adjust-list li>span{flex:1}.adjust-list small{display:block;margin-top:4px;color:#66757b;font-size:12px}
+.adjust-list li.is-closed{background:#f6f8f8;border-color:#c5cfd2}
+.adjust-list li>button{flex:none;align-self:center}
+.adjust-kind small{display:block;margin-top:4px;color:#66757b;font-size:12px;overflow-wrap:anywhere}
+.suggest-row{grid-template-columns:110px 120px minmax(0,1fr) auto}
+.adjust-row>.notice-inline{grid-column:1/-1;margin:0}
+.adjust-row>button.primary{align-self:end}
+.adjust-review{display:grid;gap:8px}.adjust-review h5{margin:0}
+.adjust-suggestion{display:flex;gap:16px;justify-content:space-between;align-items:flex-start;padding:12px;border:1px solid #dbe4e4;border-left:3px solid #198777;border-radius:6px;background:#fff}
+.adjust-suggestion.is-minus{border-left-color:#b7791f}
+.adjust-suggestion>div:first-child{flex:1;min-width:0}.adjust-suggestion p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}.adjust-suggestion small{color:#66757b;font-size:12px}
+.adjust-suggestion .sheet-field{margin-top:10px}.adjust-suggestion .button-row{flex:none;margin:0}
+.hrbp-review-steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.hrbp-review-steps a{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #dbe4e4;border-radius:6px;font-size:13px;color:inherit;text-decoration:none;background:#fff}
+.hrbp-review-steps a.is-done{color:#198777;background:#f3f9f7}
+.hrbp-review-steps i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#eef2f3;font-style:normal;font-size:12px}
+@media(max-width:640px){.adjust-suggestion{flex-direction:column}.adjust-list li{flex-wrap:wrap}.hrbp-review-steps a{width:100%}.adjust-row>button.primary{grid-column:1/-1}.suggest-row{grid-template-columns:1fr}}
