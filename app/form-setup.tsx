@@ -1,11 +1,12 @@
 'use client';
 import React,{useMemo,useRef,useState} from 'react';
-import {PenLine,X,Save,FileSpreadsheet,Table2,Hash,Check} from 'lucide-react';
+import {PenLine,X,Save,Copy,FileSpreadsheet,Table2,Hash,Check} from 'lucide-react';
 import {DepartmentGroups} from './department-groups';
 import {Hint} from './hint';
 import {AdjustRulesPanel,RuleRows} from './adjust-rules';
 import {extraRules,normalizeExtraRules,ruleEffect,rulesFor} from '../lib/score-adjust.mjs';
-import {WorkSheetImportButton,WorkSheetSection,useDirty} from './work-sheet';
+import {WorkSheetSection,useDirty} from './work-sheet';
+import {SheetSources} from './sheet-sources';
 import {TaskTableImportButton,TaskTableLinks} from './task-table-import';
 import {cycleLabel} from '../lib/assessment-period.mjs';
 import {KIND_LABELS,KIND_FROM} from '../lib/assess-kind.mjs';
@@ -39,8 +40,8 @@ export function FormSetup({data,cycleId,onAction,busy}:Any){
   if(await onAction('setCrossReview',{ids,enabled},false))P([]);
  }
  const current=openId&&all.find((r:Any)=>r.assessmentId===openId),a=current&&data.assessments.find((x:Any)=>x.id===openId);
- return <><section className="panel"><div className="panel-heading"><h3>考评表设置 <span>{all.length} 人 · {todo?todo+' 人未设置工作任务':'工作任务已全部设置'}</span></h3><div className="button-row"><WorkSheetImportButton data={data} cycleId={cycleId} onAction={onAction} busy={busy}/><TaskTableImportButton data={data} cycleId={cycleId} onAction={onAction} busy={busy}/></div></div>
-   <div className="setting-bottom"><Hint>点“设置”逐人配置：是否需要跨部门评分、工作任务怎么评。员工或直属上级录入的任务会自动出现在这里；你保存后也会同步到考评任务和员工的“我的绩效”。上方按钮可一次导入多人。{!crossOn&&'本月只能直接填写任务分；2026年12月起可以设置考核表和跨部门。'}</Hint></div>
+ return <><section className="panel"><div className="panel-heading"><h3>考评表设置 <span>{all.length} 人 · {todo?todo+' 人未设置工作任务':'工作任务已全部设置'}</span></h3></div>
+   <div className="setting-bottom"><Hint>点“设置”逐人配置：是否需要跨部门评分、工作任务怎么评。员工或直属上级录入的任务会自动出现在这里；你保存后也会同步到考评任务和员工的“我的绩效”。考核表按单个员工导入，也可以引用同岗位或上周期的考核表。{!crossOn&&'本月只能直接填写任务分；2026年12月起可以设置考核表和跨部门。'}</Hint></div>
    <TaskTableLinks data={data} cycleId={cycleId} onAction={onAction} busy={busy}/>
    {(choices.length>0||todo>0)&&<div className="form-batch">{choices.length>0&&<><label className="check-label"><input type="checkbox" checked={chosen.length===choices.length} onChange={e=>P(e.target.checked?choices.map((r:Any)=>r.assessmentId):[])}/>全选</label><span>已选 {chosen.length} 人</span><button disabled={busy||!crossIds.length} onClick={()=>cross(false,crossIds)}>不配置跨部门</button><button disabled={busy||!crossIds.length} onClick={()=>cross(true,crossIds)}>配置跨部门</button><button disabled={busy||!directIds.length} title="只对还没有设置工作任务的员工生效，分数在考评任务中填写" onClick={async()=>{if(await onAction('setDirectScore',{ids:directIds},false))P([]);}}>直接填写任务分{directIds.length?'（'+directIds.length+' 人）':''}</button></>}{todo>0&&<label className="check-label form-only"><input type="checkbox" checked={only} onChange={e=>F(e.target.checked)}/>只看未设置的 {todo} 人</label>}</div>}
    <DepartmentGroups rows={rows} head={['姓名','考核类别','跨部门评分','工作任务来源','工作任务得分','操作']} colSpan={6} expandAll={only||all.length<=8} empty={only?'已全部设置。':'本期还没有你负责的考核人员，请先发起考核周期。'} summary={(l:Any[])=>{const n=l.filter(unset).length;return n?'未设置 '+n+' 人':'已设置';}} renderRow={(r:Any)=><tr><td><label className="check-label form-pick">{canPick(r)&&<input type="checkbox" aria-label={'选择'+r.name} checked={chosen.includes(r.assessmentId)} onChange={e=>P(e.target.checked?[...chosen,r.assessmentId]:chosen.filter(x=>x!==r.assessmentId))}/>}<b>{r.name}</b></label></td><td>{(KIND_LABELS as Any)[r.kind]}</td><td>{r.noCross?<span className="subtle">不配置</span>:'配置'}</td><td>{!r.task?'—':<span className={'badge '+(unset(r)?'returned':'accepted')}><i/>{sourceLabel(r)}</span>}{r.task?.linkId?<small>多维表格联动</small>:r.task?.enteredBy&&<small>{(ENTERED_BY as Any)[r.task.enteredBy]}{r.task.enteredBy!=='employee'&&r.task.enteredByName?' · '+r.task.enteredByName:''}</small>}</td><td>{r.task?.score!=null?r.task.score+' 分':r.task?.source==='考核表'?(r.task.filled?'待上级评分':'待员工填写'):r.task?.source==='HRBP录入'?'考评时填写':'—'}</td><td>{r.task&&<button onClick={()=>O(r.assessmentId)}><PenLine size={13}/>{!active(r)?'查看':'设置'}</button>}</td></tr>}/></section>
@@ -49,7 +50,7 @@ export function FormSetup({data,cycleId,onAction,busy}:Any){
    {([...(!kinds.length||kinds.some(k=>k!=='quarter')?[['价值观（综合素质）六项',FORM_TEMPLATE.quality],['跨部门五项',FORM_TEMPLATE.collaboration]]:[]),...(kinds.includes('quarter')?[['季度考核 · 价值观六项',qualityItems({kind:'quarter'})],['季度考核 · 跨部门五项',crossItems({kind:'quarter'})],['季度考核 · 人才建设三项',TALENT_ITEMS]]:[])] as Any).map(([title,list]:Any)=><details className="form-template" key={title}><summary>{title}评分标准</summary><div className="table-scroll"><table className="people-table"><tbody>{list.map((x:Any)=><tr key={x.key}><td><b>{x.name}</b><small>{weightText(x)}</small></td><td>{x.standard}</td></tr>)}</tbody></table></div></details>)}</section>
   {a&&<SetupDialog key={a.id} data={data} a={a} row={current} cycle={cycle} weights={w} canCross={canCross(current)} onAction={onAction} busy={busy} onClose={()=>O(null)}/>}</>;
 }
-const WAYS:Any=[['excel','Excel 导入',FileSpreadsheet,'上传填好的任务考核表'],['online','在线录入',PenLine,'在这里逐项填写任务或指标'],['bitable','飞书多维表联动',Table2,'读取表格，更新后自动同步'],['direct','直接填写任务分',Hash,'不列任务，考评时再填分数']];
+const WAYS:Any=[['excel','Excel 导入',FileSpreadsheet,'上传填好的任务考核表'],['online','在线录入',PenLine,'在这里逐项填写任务或指标'],['copy','引用考核表',Copy,'同岗位或上周期的考核表'],['bitable','飞书多维表联动',Table2,'读取表格，更新后自动同步'],['direct','直接填写任务分',Hash,'不列任务，考评时再填分数']];
 // 单个员工的考评表设置：跨部门配置、指标类型在表头下选择，所有修改由“保存设置”一次保存。
 function SetupDialog({data,a,row,cycle,weights,canCross,onAction,busy,onClose}:Any){
  const kind=row.kind,mine=isHrbpOf(data.user,a)&&a.employeeId!==data.user.id,live=a.status==='active',sheets=cycle.month>=WORK_SHEET_FROM,okrOn=moduleEnabled(a,'okr');
@@ -61,7 +62,7 @@ function SetupDialog({data,a,row,cycle,weights,canCross,onAction,busy,onClose}:A
  const crossChanged=canCross&&off!==savedOff,directChanged=edit&&way==='direct'&&!directChosen,changes=[crossChanged&&'跨部门评分',directChanged&&'直接填写任务分',sheet.dirty&&'工作任务考核表',extraChanged&&'加减分项'].filter(Boolean),dirty=crossChanged||sheet.dirty||extraChanged||(directChanged&&sheets);
  useDirty(dirty);
  const close=()=>{if(!dirty||window.confirm('有未保存的修改，确认放弃？'))onClose();};
- const hasSheet=(k:string)=>k==='excel'||k==='online'||(k==='bitable'&&!!a.workSheet);
+ const hasSheet=(k:string)=>k==='excel'||k==='online'||k==='copy'||(k==='bitable'&&!!a.workSheet);
  function pick(k:string){if(k===way)return;if(!hasSheet(k)&&sheet.dirty){if(!window.confirm('考核表有未保存的内容，确认放弃？'))return;S({...sheet,dirty:false,type:rowsType(a.workSheet?.rows)});}E('');W(k);}
  function pickType(t:string){if(t===sheet.type)return;E('');if(edit&&hasSheet(way)&&api.current&&!api.current.switchType(t))return;S((x:Any)=>({...x,type:t}));if(a.workSheet&&!hasSheet(way))W('online');}
  async function save(){
@@ -72,7 +73,7 @@ function SetupDialog({data,a,row,cycle,weights,canCross,onAction,busy,onClose}:A
   if(extraChanged)try{body.extra={expected:a.extraAdjustRules?.at??null,rules:normalizeExtraRules(extra,data.adjustRules?.rules)};}catch(e:Any){E(e.message);return;}
   if(await onAction('saveFormSetup',body,false)){C(null);G(null);if(body.sheet)api.current?.saved();V(true);}
  }
- const crossText=kind==='quarter'?'必评，季度考核固定项目':off?'不配置':'配置',canType=edit&&sheets&&way!=='direct'&&(way!=='bitable'||a.workSheet),typeText=a.externalOkr?'由部门多维表格同步':!okrOn?'本期已关闭':way==='direct'||(!edit&&directChosen)?'直接填写任务分，不用选择':edit&&way==='bitable'?'按多维表格的表头自动识别':a.workSheet?(SHEET_TYPES as Any)[sheet.type]:'未设置';
+ const crossText=kind==='quarter'?'必评，季度考核固定项目':off?'不配置':'配置',toCopy=edit&&way==='copy'&&!a.workSheet&&!sheet.dirty,canType=edit&&sheets&&way!=='direct'&&!toCopy&&(way!=='bitable'||a.workSheet),typeText=a.externalOkr?'由部门多维表格同步':!okrOn?'本期已关闭':way==='direct'||(!edit&&directChosen)?'直接填写任务分，不用选择':toCopy?'与引用的考核表一致':edit&&way==='bitable'?'按多维表格的表头自动识别':a.workSheet?(SHEET_TYPES as Any)[sheet.type]:'未设置';
  return <div className="overlay modal-overlay" onClick={e=>{if(e.target===e.currentTarget)close();}}><section className="modal form-setup" role="dialog" aria-modal="true" aria-label={a.employeeName+'的考评表设置'}><div className="form-head"><div className="drawer-top"><h3>{a.employeeName} · {cycle.regular?'转正考核':Number(cycle.month.slice(0,4))+'年'+Number(cycle.month.slice(5))+'月'}考评表 <span>{(KIND_LABELS as Any)[kind]}</span></h3><button className="icon-button" aria-label="关闭" onClick={close}><X/></button></div>
   {sheets&&<div className="form-options">
    <div className="form-option"><b>跨部门评分</b>{canCross?<div className="publish-scope" role="group" aria-label="跨部门评分"><button type="button" className={off?'':'is-active'} aria-pressed={!off} disabled={busy} onClick={()=>C(true)}>配置跨部门</button><button type="button" className={off?'is-active':''} aria-pressed={off} disabled={busy} onClick={()=>C(false)}>不配置跨部门</button></div>:<span>{crossText}</span>}</div>
@@ -82,10 +83,11 @@ function SetupDialog({data,a,row,cycle,weights,canCross,onAction,busy,onClose}:A
    <section className="sheet-section"><div className="sheet-section-title"><div><h4>1 考核项目与权重</h4><p>{kind==='quarter'?'季度考核五项固定，跨部门为必评项目。':off?'该岗位不配置跨部门评分，权重已并入工作任务。':'该岗位没有跨部门协作时，可在上方选择“不配置跨部门”，权重自动并入工作任务。'}</p></div></div>
     <div className="form-weights">{itemsOf(kind,weights,off).map((x:Any)=><div key={x.key} className={x.weight==='不配置'?'is-off':''}><small>{x.name}</small><b>{x.weight}</b><span>{x.by}</span></div>)}</div>
     {canCross&&kind==='monthly'&&<p className="subtle">跨部门的选择会沿用到该员工之后的月度考核。{!off&&row.reviewerNames?.length<2&&'跨部门评分人在“考核人员维护 → 跨部门评分人指定”中设置。'}</p>}</section>
-   <section className="sheet-section"><div className="sheet-section-title"><div><h4>2 工作任务考评项</h4><p>{a.externalOkr?'该员工的得分由部门固定关联的多维表格同步，由管理员确认，不在这里设置。':!okrOn?'本期工作任务考评已关闭。':!live?'结果已发布，只能查看。':!mine?'由该员工的HRBP设置，你可以查看。':sheets?'选择一种方式。前三种用同一张考核表；员工填写完成情况和自评，上级评分后自动算出得分；员工或直属上级也可以自己录入任务。':'2026年12月之前的考核只能直接填写任务分。'}</p></div><span>{score===null?'未评':score+' / 100'}</span></div>
+   <section className="sheet-section"><div className="sheet-section-title"><div><h4>2 工作任务考评项</h4><p>{a.externalOkr?'该员工的得分由部门固定关联的多维表格同步，由管理员确认，不在这里设置。':!okrOn?'本期工作任务考评已关闭。':!live?'结果已发布，只能查看。':!mine?'由该员工的HRBP设置，你可以查看。':sheets?'选择一种方式。前四种用同一张考核表；员工填写完成情况和自评，上级评分后自动算出得分；员工或直属上级也可以自己录入任务。':'2026年12月之前的考核只能直接填写任务分。'}</p></div><span>{score===null?'未评':score+' / 100'}</span></div>
     {edit&&sheets&&<div className="form-ways" role="radiogroup" aria-label="工作任务考评方式">{WAYS.map(([k,l,Icon,d]:Any)=><button type="button" role="radio" aria-checked={way===k} key={k} className={way===k?'is-active':''} onClick={()=>pick(k)}><Icon size={17}/><span><b>{l}{now===k&&<i><Check size={12}/>使用中</i>}</b><small>{d}</small></span></button>)}</div>}
     {edit&&way==='direct'&&<DirectChoice data={data} a={a} chosen={directChosen} onAction={onAction} busy={busy}/>}
-    {edit&&way==='bitable'&&<div className="form-bitable"><p>粘贴多维表格链接，系统按员工和考核月份读取，一次可以带入你负责的所有人，导入后立即生效。保持联动后，表格更新会在约15分钟内自动同步；在系统里改过的、上级已评分的不再覆盖。</p><div className="button-row"><TaskTableImportButton data={data} cycleId={cycle.id} onAction={onAction} busy={busy}/></div><TaskTableLinks data={data} cycleId={cycle.id} onAction={onAction} busy={busy}/></div>}
+    {edit&&way==='bitable'&&<div className="form-bitable"><p>粘贴多维表格链接，系统只读取{a.employeeName}本期的数据，表里的其他人不会带入，导入后立即生效。保持联动后，表格更新会在约15分钟内自动同步；在系统里改过的、上级已评分的不再覆盖。</p><div className="button-row"><TaskTableImportButton data={data} a={a} onAction={onAction} busy={busy}/></div><TaskTableLinks data={data} cycleId={cycle.id} a={a} onAction={onAction} busy={busy}/></div>}
+    {edit&&way==='copy'&&<SheetSources data={data} a={a} busy={busy} onPick={(rows:Any,message:string)=>{E('');api.current?.load(rows,message);}}/>}
     {(edit?hasSheet(way):a.workSheet)&&<WorkSheetSection way={way==='bitable'?'online':way} data={data} a={a} kind={edit?'hrbp':'readonly'} setup={edit?{api,type:sheet.type,onChange:S}:undefined} onAction={onAction} busy={busy}/>}
    </section>
    {adjustOn&&(canAdjust||extra.length>0)&&<section className="sheet-section"><div className="sheet-section-title"><div><h4>3 加减分项</h4><p>{canAdjust?'统一规则已自动包含。需要给这位员工额外添加加分项或减分项时，在这里添加，只用于这张考评表；是否加减、加减多少，在考评时填写。':'这张考评表额外添加的加减分项，由HRBP设置。'}</p></div><span>额外 {extra.length} 条</span></div>

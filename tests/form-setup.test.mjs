@@ -10,6 +10,7 @@ import {sheetWaiting,managerSheetPending,sheetFilled} from '../lib/work-sheet.mj
 import {assessmentSheet} from '../lib/assessment-sheet.mjs';
 import {employeeTodo} from '../lib/employee-todos.mjs';
 import {applyTaskLink} from '../lib/task-links.mjs';
+import {sheetSources,copyPlan} from '../lib/sheet-sources.mjs';
 import {taskScoreTable} from '../local/task-score-table.mjs';
 
 const LINK='https://demo.feishu.cn/base/LdXbbbMZfafzQLsFoArcRBvfnjd?table=tblZaW9PUET9cELA';
@@ -105,4 +106,23 @@ test('考评表设置一次保存：跨部门、考核表、直接填分一起�
  send({cross:false,sheet:{version:0,rows:[plan()]},extra:{expected:null,rules:[{kind:'plus',effect:'points',max:3,name:'合理化建议',text:'被采纳'}]}});assert(noCross(A('e1')));assert.equal(a.workSheet.rows.length,1);assert.equal(a.extraAdjustRules.rules.length,1);
  const before=JSON.stringify(s);assert.throws(()=>send({cross:true,sheet:{version:a.workSheet.version,rows:[plan({weight:60})]}}),/100/);assert.throws(()=>send({cross:true,sheet:{version:0,rows:[plan()]}}),/刚被更新/);assert.throws(()=>send({cross:true,direct:{source:'旧'}}),/刚被更新/);assert.throws(()=>send({}),/没有需要保存/);assert.throws(()=>send({cross:true},'m'),/HRBP/);assert.equal(JSON.stringify(s),before);
  send({cross:true,direct:{source:hrbpOkrSource(s,a)}});assert(!noCross(A('e1')));assert(!a.workSheet);assert.equal(a.directScore.byName,'HRBP甲');assert.equal(a.workSheetHistory.length,1);
+});
+test('引用考核表：本人上周期、本期同岗位、上周期同岗位；只带任务内容，只能引用自己能查看的考核单',()=>{
+ const {s,c,P,A}=fixture();for(const id of ['e1','e2','e3'])P(id).position='客服专员';for(const a of s.assessments)a.position=P(a.employeeId).position||'';
+ savePlan(s,P,A('e1'),[plan({title:'十二月任务',source:'内部链接'})]);fill(s,P,A('e1'));savePlan(s,P,A('e2'),[plan({title:'李四的任务'})]);savePlan(s,P,A('e3'),[plan({title:'别的HRBP的任务'})],'h3');
+ mutate(s,P('admin'),'openCycle',{month:'2027-01'});const c2=s.cycles.find(x=>x.month==='2027-01'),now=id=>A(id,c2.id);savePlan(s,P,now('e2'),[plan({title:'一月任务'})]);
+ const see=(u,id)=>{const d=project(s,P(u),false);return sheetSources(d,d.assessments.find(a=>a.employeeId===id&&a.cycleId===c2.id));},names=l=>l.map(x=>x.name+x.cycle.month+x.sheet.rows[0].title);
+ const x=see('h','e1');assert.equal(x.position,'客服专员');assert.deepEqual(names(x.own),['张三2026-12十二月任务']);assert.deepEqual(names(x.peers),['李四2027-01一月任务']);assert.deepEqual(names(x.past),['李四2026-12李四的任务']);
+ const [row]=copyPlan(x.own[0].sheet);assert.deepEqual(row,{title:'十二月任务',weight:100,standard:'全部功能可用',due:'12月20日前'});savePlan(s,P,now('e1'),[plan(row)]);assert.equal(now('e1').workSheet.rows[0].title,'十二月任务');assert.equal(now('e1').workSheet.rows[0].result,'');
+ P('e2').position='设计师';const z=see('h','e1');assert.deepEqual([z.peers.length,z.past.length],[0,1]);
+ P('e1').position='';now('e1').position='';const y=see('h','e1');assert.equal(y.position,'');assert.equal(y.own.length,1);assert.deepEqual([y.peers.length,y.past.length],[0,0]);
+ const k=copyPlan({rows:[{id:'w1',type:'kpi',title:'准时率',weight:100,goal:'95%',standard:'标准',due:'月底',criteria:'每低1%扣1分',result:'96%',selfScore:9,managerScore:9,source:'评分说明',extra:[['备注','x']]}]})[0];assert.deepEqual(Object.keys(k).sort(),['criteria','due','goal','standard','title','type','weight']);
+});
+test('多维表联动按单个员工：表里的其他人不会带入；停止一人不影响另一人，停止后上级可以修改',()=>{
+ const {s,c,P,A}=fixture(),a=A('e1'),b=A('e2'),table=due=>snap(SHEET,[['e1','张三','2026-12','任务甲','100%','标准',due],['e2','李四','2026-12','任务乙','100%','标准',due]]),put=(x,title)=>mutate(s,P('h'),'importWorkSheets',{cycleId:c.id,from:'bitable',link:LINK,keepLink:true,items:[{id:x.id,version:0,rows:[plan({title,standard:'标准',due:'12-20'})]}]});
+ put(a,'任务甲');const id=s.taskLinks[0].id;let r=applyTaskLink(s,id,{snapshot:table('12-25')},mutate);assert.equal(r.updated,1);assert.equal(a.workSheet.rows[0].due,'12-25');assert(!b.workSheet);
+ put(b,'任务乙');assert.equal(s.taskLinks.length,1);assert.deepEqual(s.taskLinks[0].formIds,[a.id,b.id]);
+ mutate(s,P('h'),'removeTaskLink',{id,formId:a.id});assert.equal(a.workSheet.linkId,undefined);assert.equal(b.workSheet.linkId,id);assert.throws(()=>mutate(s,P('h'),'removeTaskLink',{id,formId:a.id}),/已停止/);
+ r=applyTaskLink(s,id,{snapshot:table('12-30')},mutate);assert.equal(r.updated,1);assert.equal(a.workSheet.rows[0].due,'12-25');assert.equal(b.workSheet.rows[0].due,'12-30');
+ mutate(s,P('m'),'saveWorkSheet',{id:a.id,kind:'manager',version:a.workSheet.version,rows:[plan({title:'上级修改'})]});assert.equal(a.workSheet.rows[0].title,'上级修改');mutate(s,P('h'),'removeTaskLink',{id,formId:b.id});assert.equal(s.taskLinks.length,0);
 });
