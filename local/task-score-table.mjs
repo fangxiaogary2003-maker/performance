@@ -3,6 +3,8 @@ import {isHrbpOf} from '../lib/hrbp-of.mjs';
 import {AppError,ensure} from '../lib/errors.mjs';
 import {parseBaseLink,tableColumns,columnIds,taskTablePreview} from '../lib/task-score-table.mjs';
 import {readBaseV3Snapshot} from './base-v3-reader.mjs';
+import {activeTaskLinks,taskLinksOf,applyTaskLink} from '../lib/task-links.mjs';
+const SYNC_EVERY=15*60000;
 
 const DENIED='绩效系统的飞书应用还不能读取这张表。请表格管理员打开该多维表格，在右上角“…”→“更多”→“添加文档应用”中加入绩效系统应用并给“可阅读”权限，再重试';
 function explain(error,wiki){
@@ -13,12 +15,28 @@ function explain(error,wiki){
  if(error.http===404||['1254040','1254041','91402'].includes(code))return new AppError('没有找到链接对应的多维表格或数据表，请重新复制链接（错误码：'+code+'）',404);
  return error;
 }
-export function taskScoreTable({client}){
- const reading=new Set();
+export function taskScoreTable({client,now=Date.now}){
+ const reading=new Set(),checked=new Map();
  async function source(link){
   if(link.kind==='base')return link.token;
   let node;try{node=(await client.wikiNode(link.token)).data?.node;}catch(e){throw explain(e,true);}
   ensure(node?.obj_type==='bitable'&&node.obj_token,'这个知识库页面不是多维表格');return node.obj_token;
+ }
+ async function read(link){
+  const appToken=await source(link);
+  try{return await readBaseV3Snapshot({source:{appToken,tableId:link.tableId,viewId:link.viewId},request:client.readReview,fieldIds:fields=>columnIds(tableColumns(fields))});}catch(e){throw explain(e);}
+ }
+ // 联动：读取一个已保存的链接。读取失败也返回，由调用方记录提示。
+ async function readLink(l){checked.set(l.id,now());try{return {snapshot:await read(parseBaseLink(l.link))};}catch(error){return {error};}}
+ // 定时同步：每个链接约15分钟读取一次。读取在前、写入在后，写入时按最新数据重新比对。
+ async function tick({load,save,mutate}){
+  const {state}=await load(),ids=new Set(taskLinksOf(state).map(l=>l.id));for(const id of checked.keys())if(!ids.has(id))checked.delete(id);
+  let updated=0,failed=0;
+  for(const l of activeTaskLinks(state).filter(l=>now()-(checked.get(l.id)??0)>=SYNC_EVERY)){
+   const found=await readLink(l),latest=await load(),result=applyTaskLink(latest.state,l.id,found,mutate);if(result.error)failed++;
+   if(result.changed){await save(latest.revision,latest.state);updated+=result.updated;}
+  }
+  return {updated,failed};
  }
  async function preview(s,u,b){
   ensure(u.roles?.includes('hrbp'),'仅HRBP可以导入工作任务得分',403);
@@ -26,10 +44,8 @@ export function taskScoreTable({client}){
   ensure(s.assessments.some(a=>a.cycleId===b.cycleId&&isHrbpOf(u,a)),'本月没有你负责的员工',403);
   ensure(!reading.has(u.id),'正在读取上一张表，请稍候',409);reading.add(u.id);
   try{
-   const appToken=await source(link);let snapshot;
-   try{snapshot=await readBaseV3Snapshot({source:{appToken,tableId:link.tableId,viewId:link.viewId},request:client.readReview,fieldIds:fields=>columnIds(tableColumns(fields))});}catch(e){throw explain(e);}
-   return {...taskTablePreview(s,u,b.cycleId,snapshot),filtered:!!link.viewId};
+   return {...taskTablePreview(s,u,b.cycleId,await read(link)),filtered:!!link.viewId};
   }finally{reading.delete(u.id);}
  }
- return {preview};
+ return {preview,readLink,tick};
 }

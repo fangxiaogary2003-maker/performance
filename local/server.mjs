@@ -143,5 +143,8 @@ let collaborationTicking=false;
 async function syncCollaboration(){if(demo||collaborationTicking)return;collaborationTicking=true;try{const {state}=await readStore(env.DB,'company',false);await env.COLLABORATION.tick(state,env.APP_MESSAGING.status(state.calendar).config.formalLaunchDate);await env.COLLABORATION.tickPilots();}catch{console.error('Collaboration scheduler: sync deferred');}finally{collaborationTicking=false;}}
 let externalOkrTicking=false;
 async function syncExternalOkr(){if(externalOkrTicking)return;externalOkrTicking=true;try{const result=await env.EXTERNAL_OKR.tick();if(result.sources?.some(source=>source.failed))console.error('External OKR scheduler: source sync deferred');}catch{console.error('External OKR scheduler: sync deferred');}finally{externalOkrTicking=false;}}
-const timer=setInterval(()=>{tick();remind();syncCollaboration();syncExternalOkr();void leadSync?.tick();},60000);timer.unref();await tick();await remind();await syncExternalOkr();
+let taskTableTicking=false;
+// 考评表维护中保存的多维表格联动。
+async function syncTaskTables(){if(demo||taskTableTicking||!env.TASK_TABLE)return;taskTableTicking=true;try{const r=await env.TASK_TABLE.tick({load:()=>readStore(env.DB,'company',false),save:(revision,state)=>writeStore(env.DB,'company',revision,state),mutate});if(r.updated)env.APP_MESSAGING?.kick('company');}catch{console.error('Task table scheduler: sync deferred');}finally{taskTableTicking=false;}}
+const timer=setInterval(()=>{tick();remind();syncCollaboration();syncExternalOkr();syncTaskTables();void leadSync?.tick();},60000);timer.unref();await tick();await remind();await syncExternalOkr();
 for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{clearInterval(timer);server.close(()=>{env.sql.close();process.exit(0);});});

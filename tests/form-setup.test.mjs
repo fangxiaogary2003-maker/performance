@@ -1,0 +1,102 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {emptyState,mutate,view as project} from '../lib/performance.mjs';
+import {FORM_TEMPLATE,formPreview} from '../lib/form-engine.mjs';
+import {monthlyFormSource,monthlyFormEditSource} from '../lib/monthly-form.mjs';
+import {noCross,formWeights,hasModuleExemptions} from '../lib/module-policy.mjs';
+import {hrbpOkrSource} from '../lib/hrbp-okr-source.mjs';
+import {effectiveOkr} from '../lib/external-okr.mjs';
+import {sheetWaiting,managerSheetPending,sheetFilled} from '../lib/work-sheet.mjs';
+import {assessmentSheet} from '../lib/assessment-sheet.mjs';
+import {employeeTodo} from '../lib/employee-todos.mjs';
+import {applyTaskLink} from '../lib/task-links.mjs';
+import {taskScoreTable} from '../local/task-score-table.mjs';
+
+const LINK='https://demo.feishu.cn/base/LdXbbbMZfafzQLsFoArcRBvfnjd?table=tblZaW9PUET9cELA';
+function fixture(month='2026-12'){
+ const s=emptyState();s.assessmentScope='hrbp_okr';s.qualitySelfReviewEnabled=true;
+ const person=(id,name,roles=[],extra={})=>({id,name,dept:'A部',roles,active:true,...extra});
+ s.people=[person('e1','张三',[],{managerId:'m',hrbpId:'h',coHrbpIds:['h2']}),person('e2','李四',[],{managerId:'m',hrbpId:'h'}),person('e3','王五',[],{managerId:'m',hrbpId:'h3'}),person('m','主管',['manager']),person('h','HRBP甲',['hrbp']),person('h2','HRBP乙',['hrbp']),person('h3','HRBP丙',['hrbp']),person('r1','评分一'),person('r2','评分二'),person('admin','管理员',['admin'])];
+ const P=id=>s.people.find(p=>p.id===id);mutate(s,P('admin'),'openCycle',{month});mutate(s,P('admin'),'saveFormRule',{name:'规则',approvalReference:'测试批准',weights:FORM_TEMPLATE.referenceWeights,qualityScorer:'manager_hrbp',bonusEnabled:false,confirmed:true});
+ const c=s.cycles[0];mutate(s,P('admin'),'bindRule',{cycleId:c.id,ruleId:s.rules[0].id});
+ // 保存会替换考核单对象，测试中始终读取最新的一份。
+ const find=(id,cycleId)=>s.assessments.find(a=>a.employeeId===id&&a.cycleId===cycleId),A=(id,cycleId=c.id)=>new Proxy({},{get:(_,k)=>find(id,cycleId)[k],set:(_,k,v)=>{find(id,cycleId)[k]=v;return true;}});return {s,c,P,A};
+}
+const plan=(over={})=>({title:'上线客服系统',weight:100,standard:'全部功能可用',due:'12月20日前',result:'',finishedAt:'',selfTimeliness:null,selfQuality:null,selfNote:'',source:'',managerTimeliness:null,managerQuality:null,managerComment:'',...over});
+const done={result:'已上线',finishedAt:'12月18日',selfTimeliness:8,selfQuality:8,selfNote:''};
+const keys=list=>Object.fromEntries(list.map(i=>[i.key,8]));
+function submitSelf(s,P,a){const u=P(a.employeeId);mutate(s,u,'submitMonthlyForm',{id:a.id,kind:'employee',source:monthlyFormSource(s,a,'employee'),editSource:monthlyFormEditSource(s,a,'employee',u.id),form:{tasks:[],qualitySelfValues:keys(FORM_TEMPLATE.quality),cases:Object.fromEntries(FORM_TEMPLATE.quality.map(i=>[i.key,'当月事例']))}});}
+const savePlan=(s,P,a,rows=[plan()],u='h')=>mutate(s,P(u),'saveWorkSheet',{id:a.id,kind:'hrbp',version:a.workSheet?.version||0,rows});
+const fill=(s,P,a,over={})=>mutate(s,P(a.employeeId),'saveWorkSheet',{id:a.id,kind:'employee',version:a.workSheet.version,rows:a.workSheet.rows.map(r=>({...r,...done,...over}))});
+
+test('不配置跨部门：权重并入工作任务，照常合成总分；重新配置后恢复',()=>{
+ const {s,P,A}=fixture(),a=A('e1'),w=FORM_TEMPLATE.referenceWeights;
+ mutate(s,P('h'),'setCrossReview',{ids:[a.id],enabled:false});
+ assert(noCross(a));assert.equal(hasModuleExemptions(a),false);const fw=formWeights(a,w);assert.equal(fw.okr,w.okr+w.collaboration);assert.equal(fw.collaboration,0);
+ mutate(s,P('h'),'setDirectScore',{id:a.id,source:hrbpOkrSource(s,a),score:90});
+ a.qualityEvaluations={manager:{values:keys(FORM_TEMPLATE.quality)},hrbp:{values:keys(FORM_TEMPLATE.quality)}};
+ const x=formPreview(s,a,s.rules[0]);assert.equal(x.work,90);assert.equal(x.finalScore,90*w.work/100+80*w.quality/100);assert(!x.blockers.some(m=>/跨部门/.test(m)));
+ mutate(s,P('h'),'setCrossReview',{ids:[a.id],enabled:true});assert.equal(noCross(a),false);assert(formPreview(s,a,s.rules[0]).blockers.some(m=>/跨部门/.test(m)));
+});
+test('不配置跨部门：导出和考核表不出现跨部门；指定评分人时说明原因',()=>{
+ const {s,P,A}=fixture(),a=A('e1');mutate(s,P('h'),'setCrossReview',{ids:[a.id],enabled:false});
+ assert.throws(()=>mutate(s,P('h'),'assignMonthlyCollaboration',{assessmentIds:[a.id],reviewerIds:['r1','r2']}),/不配置跨部门评分/);
+ const text=JSON.stringify(assessmentSheet(s,P('h'),a.id).sheets.map(x=>x.title||x[0]||x.name));assert(!/跨部门/.test(text),text);
+});
+test('选择沿用到以后的月份；季度考核不能取消跨部门；别的HRBP、员工和上级不能设置',()=>{
+ const {s,P,A}=fixture(),a=A('e1');mutate(s,P('h2'),'setCrossReview',{ids:[a.id],enabled:false});
+ mutate(s,P('admin'),'openCycle',{month:'2027-01'});const c2=s.cycles.find(c=>c.month==='2027-01');assert(noCross(A('e1',c2.id)));assert(!noCross(A('e2',c2.id)));
+ mutate(s,P('h'),'setCrossReview',{ids:[a.id],enabled:true});assert(!noCross(A('e1',c2.id)));
+ for(const u of ['h3','m','e1'])assert.throws(()=>mutate(s,P(u),'setCrossReview',{ids:[a.id],enabled:false}),/仅管理员|不能调整本人/);
+ A('e2').kind='quarter';assert.throws(()=>mutate(s,P('h'),'setCrossReview',{ids:[A('e2').id],enabled:false}),/季度考核/);
+ A('e2').noCross=true;assert.equal(noCross(A('e2')),false);
+});
+test('11月及以前不能设置跨部门',()=>{const {s,P,A}=fixture('2026-11');assert.throws(()=>mutate(s,P('h'),'setCrossReview',{ids:[A('e1').id],enabled:false}),/2026年12月起/);});
+test('HRBP先设任务，员工补齐后才能提交，之后上级才能评分',()=>{
+ const {s,P,A}=fixture(),a=A('e1');savePlan(s,P,a);
+ assert(sheetWaiting(a));assert.equal(managerSheetPending(a),false);assert.equal(employeeTodo(a,[],P('e1')).stage,'work_sheet');assert.throws(()=>submitSelf(s,P,a),/工作任务考核表/);
+ assert.throws(()=>mutate(s,P('m'),'scoreWorkSheet',{id:a.id,version:a.workSheet.version,rows:[{id:a.workSheet.rows[0].id,timeliness:8,quality:8,comment:''}]}),/员工填写|提交/);
+ assert.throws(()=>fill(s,P,a,{result:''}),/完成情况/);assert.throws(()=>fill(s,P,a,{selfQuality:9.5}),/自评说明/);
+ fill(s,P,a,{title:'改名',weight:50,standard:'降低要求',due:'随便'});
+ assert.deepEqual([a.workSheet.rows[0].title,a.workSheet.rows[0].weight,a.workSheet.rows[0].standard,a.workSheet.rows[0].due],['上线客服系统',100,'全部功能可用','12月20日前']);assert(sheetFilled(a.workSheet));
+ submitSelf(s,P,a);assert(managerSheetPending(a));
+ mutate(s,P('m'),'scoreWorkSheet',{id:a.id,version:a.workSheet.version,rows:[{id:a.workSheet.rows[0].id,timeliness:8,quality:9,comment:''}]});assert.equal(effectiveOkr(a).score,85);
+});
+test('HRBP必须填齐任务、权重、标准、时效；重新保存任务时保留员工已填内容',()=>{
+ const {s,P,A}=fixture(),a=A('e1');
+ for(const k of ['title','standard','due'])assert.throws(()=>savePlan(s,P,a,[plan({[k]:''})]));assert.throws(()=>savePlan(s,P,a,[plan({weight:60})]),/100/);
+ savePlan(s,P,a);fill(s,P,a);mutate(s,P('h'),'importWorkSheets',{cycleId:a.cycleId,items:[{id:a.id,version:a.workSheet.version,rows:[plan({due:'12月25日前'})]}]});
+ assert.equal(a.workSheet.rows[0].due,'12月25日前');assert.equal(a.workSheet.rows[0].result,'已上线');
+});
+test('提交后才下发任务，员工仍可补填',()=>{const {s,P,A}=fixture(),a=A('e1');submitSelf(s,P,a);savePlan(s,P,a);assert.equal(employeeTodo(a,[],P('e1')).stage,'work_sheet');fill(s,P,a);assert(managerSheetPending(a));assert.throws(()=>fill(s,P,a),/提交/);});
+test('改为直接填分：一次完成，考核表进历史；共同HRBP的分数有效',()=>{
+ const {s,P,A}=fixture(),a=A('e1');savePlan(s,P,a);const old=hrbpOkrSource(s,a);
+ assert.throws(()=>mutate(s,P('h'),'setDirectScore',{id:a.id,source:old,score:120}));assert(a.workSheet);
+ mutate(s,P('h2'),'setDirectScore',{id:a.id,source:old,score:88});assert(!a.workSheet);assert(a.workSheetHistory?.length);assert.equal(effectiveOkr(a).score,88);
+ assert.throws(()=>mutate(s,P('h'),'setDirectScore',{id:a.id,source:old,score:70}),/刚被更新/);assert.throws(()=>mutate(s,P('h3'),'setDirectScore',{id:a.id,source:hrbpOkrSource(s,a),score:70}),/不是你负责/);
+});
+const snap=(names,rows)=>({fields:names.map((name,i)=>({id:'f'+i,name,type:'text'})),records:rows.map((r,n)=>({record_id:'rec'+n,fields:Object.fromEntries(r.map((v,i)=>['f'+i,v]))}))});
+const SHEET=['员工ID','姓名','考核月份','任务事项','权重','交付标准要求','交付时效要求'];
+test('多维表联动：表格变化才更新，手工改过的、上级已评的不覆盖，员工已填保留',()=>{
+ const {s,c,P,A}=fixture(),a=A('e1'),b=A('e2'),rows=(due='12-20',t='任务甲')=>[['e1','张三','2026-12',t,'100%','标准',due],['e2','李四','2026-12','任务乙','100%','标准',due],['e3','王五','2026-12','别人的','100%','标准',due]];
+ const clean=r=>{const {id,...x}=r;return x;};
+ mutate(s,P('h'),'importWorkSheets',{cycleId:c.id,from:'bitable',link:LINK,keepLink:true,items:[a,b].map((x,i)=>({id:x.id,version:0,rows:[plan({title:i?'任务乙':'任务甲',standard:'标准',due:'12-20'})]}))});
+ const l=s.taskLinks[0];assert.equal(s.taskLinks.length,1);assert.equal(a.workSheet.linkId,l.id);
+ const v=a.workSheet.version;let r=applyTaskLink(s,l.id,{snapshot:snap(SHEET,rows())},mutate);assert.equal(r.error,'');assert.equal(r.changed,false);assert.equal(a.workSheet.version,v);
+ fill(s,P,a);assert.equal(a.workSheet.linkId,l.id);savePlan(s,P,b,[plan({title:'手工改过'})]);
+ r=applyTaskLink(s,l.id,{snapshot:snap(SHEET,rows('12-28'))},mutate);assert.equal(r.updated,1);assert.equal(a.workSheet.rows[0].due,'12-28');assert.equal(a.workSheet.rows[0].result,'已上线');assert.equal(b.workSheet.rows[0].title,'手工改过');assert(!A('e3').workSheet);
+ submitSelf(s,P,a);mutate(s,P('m'),'scoreWorkSheet',{id:a.id,version:a.workSheet.version,rows:[{id:a.workSheet.rows[0].id,timeliness:8,quality:8,comment:''}]});
+ r=applyTaskLink(s,l.id,{snapshot:snap(SHEET,rows('12-31'))},mutate);assert.equal(r.updated,0);assert.equal(a.workSheet.rows[0].due,'12-28');
+ r=applyTaskLink(s,l.id,{error:new Error('x')},mutate);assert(r.changed);assert.match(s.taskLinks[0].error,/稍后自动重试/);assert.equal(applyTaskLink(s,l.id,{error:new Error('x')},mutate).changed,false);
+ const seen=project(s,P('h3'),false);assert.equal(seen.taskLinks.length,0);assert.equal(project(s,P('h'),false).taskLinks.length,1);
+ assert.throws(()=>mutate(s,P('h3'),'removeTaskLink',{id:l.id}),/仅设置人/);mutate(s,P('h'),'removeTaskLink',{id:l.id});assert.equal(s.taskLinks.length,0);assert(a.workSheet);
+});
+test('多维表联动任务得分：定时器每15分钟读取一次并写回',async()=>{
+ const {s,c,P,A}=fixture(),a=A('e1');mutate(s,P('h'),'importHrbpOkr',{cycleId:c.id,from:'bitable',link:LINK,keepLink:true,scale:'100',items:[{id:a.id,score:80,comment:''}]});
+ let t=1e9,score='91',reads=0,saves=0,state=s;
+ const client={readReview:async()=>{throw Error('unused')}};const service=taskScoreTable({client,now:()=>t});
+ service.tick;const l=s.taskLinks[0],r=applyTaskLink(s,l.id,{snapshot:snap(['员工ID','姓名','考核月份','工作任务得分'],[['e1','张三','2026-12',score]])},mutate);
+ assert.equal(r.updated,1);assert.equal(effectiveOkr(a).score,91);assert.equal(a.hrbpOkrEvaluation.linkId,l.id);
+ const io={load:async()=>{reads++;return {revision:1,state:structuredClone(state)};},save:async(_,x)=>{saves++;state=x;},mutate};
+ const first=await service.tick(io);assert.equal(first.failed,1);assert.equal(saves,1);const n=reads;await service.tick(io);assert.equal(reads,n+1);t+=16*60000;await service.tick(io);assert.equal(saves,1);
+});
