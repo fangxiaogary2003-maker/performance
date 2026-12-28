@@ -3,7 +3,7 @@ import React,{useMemo,useState} from 'react';
 import {Table2,X,RefreshCw,Unlink} from 'lucide-react';
 import {appPath,workspaceHeaders} from '../lib/app-path.mjs';
 import {okrImportForms} from '../lib/hrbp-okr-import.mjs';
-import {workSheetForms,parseWorkSheetTable,matchWorkSheets,rowFilled,WORK_SHEET_FROM} from '../lib/work-sheet.mjs';
+import {workSheetForms,parseWorkSheetTable,matchWorkSheets,rowFilled,rowHasScore,rowsType,WORK_SHEET_FROM} from '../lib/work-sheet.mjs';
 import {SCORE_SCALES,scoreRows,scaleUnclear} from '../lib/task-score-table.mjs';
 type Any=any;
 // 工作任务得分：粘贴飞书多维表格链接 → 读取 → 核对 → 导入。
@@ -36,7 +36,7 @@ function Dialog({data,cycleId,forms,onAction,busy,onClose}:Any){
    <form className="task-table-link" onSubmit={read}><label className="sheet-field">多维表格链接<input aria-label="多维表格链接" type="url" value={link} placeholder="https://…feishu.cn/base/…?table=tbl…" onChange={e=>L(e.target.value)}/></label><button className="primary" disabled={loading||!link.trim()}>{loading?'正在读取…':'读取表格'}</button></form>
    <details className="hint" open={!found&&!done||undefined}><summary>表格要求</summary><div><ul className="missing-list">
     <li><b>每人一行总分</b>：需要“员工”（或“姓名”）、“工作任务得分”、“考核月份”三列，“评分说明”选填。</li>
-    {month>=WORK_SHEET_FROM&&<li><b>每行一项任务</b>：列名与工作任务考核表模板一致，另加“员工”和“考核月份”列。任务事项、权重、交付标准要求、交付时效要求必需，其余列没有时由员工和上级在系统里填写。表里多出来的列会自动带入，排在考核表最后。</li>}
+    {month>=WORK_SHEET_FROM&&<li><b>每行一项任务（OKR）或一项指标（KPI）</b>：列名与对应的模板一致，另加“员工”和“考核月份”列。OKR必需：任务事项、权重、交付标准要求、交付时效要求；KPI必需：考核指标、权重、季度目标（或月度目标）、交付标准要求、交付时间要求、评分标准。其余列没有时由员工和上级在系统里填写。表里多出来的列会自动带入，排在考核表最后。</li>}
     <li>第一次使用前，请表格管理员在多维表格右上角“…”→“更多”→“添加文档应用”中加入绩效系统应用，给“可阅读”权限。</li>
     <li>系统只读取，不会改动原表。开启联动后，原表更新会在约15分钟内自动同步；在系统里改过的、上级已评分或已发布的不再覆盖。</li></ul></div></details>
    {(error||sheet.error)&&<p className="notice-inline is-error" role="alert">{error||sheet.error}</p>}
@@ -47,7 +47,7 @@ function Dialog({data,cycleId,forms,onAction,busy,onClose}:Any){
     {unclear&&<label className="sheet-field task-table-check">表里的分数都不超过10，请选择计分方式<select aria-label="计分方式" value={scale} onChange={e=>S(e.target.value)}><option value="">请选择</option>{SCORE_SCALES.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>}
     {!found.hasMonth&&ok.length>0&&<label className="check task-table-check"><input type="checkbox" checked={sure} onChange={e=>Y(e.target.checked)}/>表里没有月份列，我确认这些是 {month} 的数据</label>}
     {ok.length>0&&!data.pilot&&(found.hasMonth?<label className="check task-table-check"><input type="checkbox" checked={keep} onChange={e=>K(e.target.checked)}/>保持联动：表格更新后自动同步到考评任务</label>:<p>表里没有“考核月份”列，只能导入一次，不能联动。</p>)}
-    {items.length>0&&<div className="table-scroll"><table className="people-table">{found.mode==='sheet'?<><thead><tr><th>员工</th><th>任务</th><th>结果</th></tr></thead><tbody>{items.map(g=><tr key={g.lines[0]} className={isBad(g)?'is-bad':''}><td><b>{g.name}</b>{g.form&&<small>{g.form.department}</small>}</td><td>{g.rows.length} 项</td><td>{isBad(g)?<><span className="badge returned"><i/>不能导入</span><small>{g.problems.slice(0,3).join('；')}{g.problems.length>3?'；等 '+g.problems.length+' 处':''}</small></>:<span className="badge accepted"><i/>{g.rows[0]?.managerTimeliness!=null?'含上级评分':!g.rows.every(rowFilled)?'任务已设，待员工填写':g.form.hasSheet?'将替换现有考核表':g.form.direct!=null?'将替换已录入的分数':'待上级评分'}</span>}</td></tr>)}</tbody></>
+    {items.length>0&&<div className="table-scroll"><table className="people-table">{found.mode==='sheet'?<><thead><tr><th>员工</th><th>任务</th><th>结果</th></tr></thead><tbody>{items.map(g=><tr key={g.lines[0]} className={isBad(g)?'is-bad':''}><td><b>{g.name}</b>{g.form&&<small>{g.form.department}</small>}</td><td>{rowsType(g.rows)==='kpi'?'KPI':'OKR'} {g.rows.length} 项</td><td>{isBad(g)?<><span className="badge returned"><i/>不能导入</span><small>{g.problems.slice(0,3).join('；')}{g.problems.length>3?'；等 '+g.problems.length+' 处':''}</small></>:<span className="badge accepted"><i/>{rowHasScore(g.rows[0])?'含上级评分':!g.rows.every(rowFilled)?'任务已设，待员工填写':g.form.hasSheet?'将替换现有考核表':g.form.direct!=null?'将替换已录入的分数':'待上级评分'}</span>}</td></tr>)}</tbody></>
      :<><thead><tr><th>员工</th><th>原分数</th><th>表中分数</th><th>导入分数（百分制）</th><th>评分说明</th><th>结果</th></tr></thead><tbody>{items.filter(r=>!r.skip).map(r=><tr key={r.line} className={isBad(r)?'is-bad':''}><td><b>{r.name}</b>{r.department&&<small>{r.department}</small>}</td><td>{r.previous??'—'}</td><td>{r.raw||'—'}</td><td>{needScale||r.problem?'—':r.score}</td><td><small>{r.comment}</small></td><td>{r.problem?<span className="badge returned"><i/>{r.problem}</span>:<span className="badge accepted"><i/>{r.previous!=null?'将替换原分数':'可导入'}</span>}</td></tr>)}</tbody></>}</table></div>}
    </div>}
   </div><div className="modal-footer"><button onClick={onClose}>{done?'完成':'取消'}</button><button className="primary" disabled={busy||loading||!ready} onClick={confirm}>导入 {ok.length} 人</button></div></section></div>;

@@ -1269,3 +1269,10 @@ details.hint>div .setting-row{padding:12px 0}
 @media(max-width:760px){.rule-row-top{grid-template-columns:1fr}.rule-base{padding:0}.adjust-row,.suggest-row{grid-template-columns:1fr auto}.adjust-row :is(.adjust-rule,.rule-zero,.sheet-field,.sheet-field:has(textarea)){grid-column:1/-1;grid-row:auto}.adjust-row .rule-zero{margin:0}.adjust-row .sheet-remove{grid-column:2;grid-row:1}.adjust-row>button.primary{grid-column:1/-1}}
 .rule-row .sheet-field :is(input,select,textarea){width:100%;min-width:0;max-width:none}
 @media(max-width:640px){.adjust-list li{display:block}.adjust-list li>span{display:block;margin-top:6px}.adjust-list li>button{margin-top:10px}}
+
+/* 指标类型：OKR任务 / KPI指标 */
+.sheet-types{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin:0 0 14px;font-size:14px}.sheet-types small{color:var(--ui-muted);font-size:13px}.sheet-types .publish-scope{margin:0}
+.sheet-type{display:inline-block;margin-left:9px;padding:2px 9px;border-radius:99px;background:var(--ui-accent-soft);color:var(--ui-accent);font-size:12px;font-weight:600;vertical-align:middle}
+.score-guide.kpi-guide{padding:10px 14px;margin:0 0 12px;border:1px solid var(--ui-border);color:var(--ui-ink);font-size:13px}.kpi-guide b{color:var(--ui-accent)}
+.template-buttons{display:inline-flex;flex-wrap:wrap;gap:8px;margin-left:8px;vertical-align:middle}
+.kpi-basis{margin-top:7px;font-size:12px;line-height:1.6;color:var(--ui-muted);white-space:pre-wrap;overflow-wrap:anywhere}.kpi-basis p{margin:0 0 4px}.kpi-basis b{display:block;font-weight:600;color:var(--ui-ink)}@media(max-width:760px){.kpi-basis{display:none}}

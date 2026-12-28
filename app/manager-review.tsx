@@ -7,7 +7,7 @@ import {talentDone} from '../lib/quarter-review.mjs';
 import {isQuarter} from '../lib/assess-kind.mjs';
 import {qualityEvaluationComplete} from '../lib/quality-review.mjs';
 import {qualitySelfReviewRequired,qualitySelfReviewComplete} from '../lib/quality-self-review.mjs';
-import {sheetActive,sheetReady,workSheetScore,noteRequired} from '../lib/work-sheet.mjs';
+import {sheetActive,sheetReady,workSheetScore,noteRequired,workValueScores} from '../lib/work-sheet.mjs';
 import {effectiveOkr} from '../lib/external-okr.mjs';
 import {normalizeAdjust} from '../lib/score-adjust.mjs';
 import {WorkSheetScoringSection,WorkSheetSection} from './work-sheet';
@@ -33,7 +33,7 @@ export function ManagerReviewSheet({data,a,onAction,busy}:Any){
  function parts(){
   const now=saved(),body:Any={},r=form.rating;
   if(rateEdit&&!same(r,now.rating)){
-   for(const [n,row] of (r.work||[]).entries()){if([row.timeliness,row.quality].some((v:Any)=>typeof v!=='number'||v<0||v>10))throw Error('工作任务请评完全部任务，每项0—10分：第'+(n+1)+'项还没评完。还没评完可以先保存草稿');if(noteRequired(row.timeliness,row.quality)&&!row.comment.trim())throw Error('工作任务第'+(n+1)+'项：评分大于9分或小于7.5分，请填写上级评语');}
+   for(const [n,row] of (r.work||[]).entries()){if(workValueScores(row).some((v:Any)=>typeof v!=='number'||v<0||v>10))throw Error('工作任务请评完全部任务，每项0—10分：第'+(n+1)+'项还没评完。还没评完可以先保存草稿');if(noteRequired(...workValueScores(row))&&!row.comment.trim())throw Error('工作任务第'+(n+1)+'项：评分大于9分或小于7.5分，请填写上级评语');}
    const p=qualityProblem(r.values,r.comment);if(p)throw Error(p);body.rating=r;
   }
   if(suggestEdit&&form.suggestions.length)body.suggestions=suggested(form.suggestions,'加减分建议',data.adjustRules.rules);
