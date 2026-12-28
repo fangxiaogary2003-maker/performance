@@ -20,7 +20,7 @@ export function ProfitTable({p}:Any){
 export const ProfitSection=({a}:Any)=>{const p=a.calculationSnapshot||a.preview;return <section className="sheet-section"><div className="sheet-section-title"><div><h4>4 公司利润（占总分 10%）</h4><p>管理员统一录入，全体相同，不用评分。{PROFIT_RULE}</p></div><span>{p?.profit==null?'待录入':p.profit+' / 10'}</span></div><ProfitTable p={p}/></section>;};
 export function RedLineList({rules,a}:Any){
  const list=redLines(rules);
- return <div className="red-lines"><h5>{RED_TITLE}</h5><ol>{list.map((r:Any)=><li key={r.id} className={a&&redTouched(a,r.id)?'is-hit':''}><b>{r.name.replace(/^执行红线\d+：/,'')}</b>：{r.text}{a&&redTouched(a,r.id)&&<em>已触碰</em>}</li>)}</ol></div>;
+ return <div className="red-lines"><h5>{RED_TITLE}</h5>{list.map((r:Any)=><p key={r.id} className={'rule-text'+(a&&redTouched(a,r.id)?' is-hit':'')}>{r.text}{a&&redTouched(a,r.id)&&<em>已触碰</em>}</p>)}</div>;
 }
 // 评分结果里的分项明细：价值观、人才建设逐项综合得分，公司利润。
 export function QuarterDetail({a}:Any){
@@ -30,5 +30,5 @@ export function QuarterDetail({a}:Any){
 }
 // 员工填表时可查看的季度各板块标准。
 export function QuarterGuide({rules}:Any){
- return <details className="sheet-summary"><summary>人才建设、公司利润标准和执行红线</summary><table className="sheet-table sheet-score-records"><thead><tr><th>人才建设</th><th>评分标准</th></tr></thead><tbody>{TALENT_ITEMS.map((i:Any)=><tr key={i.key}><th scope="row">{i.name}<small>{weightText(i)}</small></th><td>{i.standard}</td></tr>)}</tbody></table><p><b>公司利润（占总分 10%）</b>：{PROFIT_RULE}</p><RedLineList rules={rules}/></details>;
+ return <details className="sheet-summary"><summary>人才建设、公司利润标准和季度考核红线项</summary><table className="sheet-table sheet-score-records"><thead><tr><th>人才建设</th><th>评分标准</th></tr></thead><tbody>{TALENT_ITEMS.map((i:Any)=><tr key={i.key}><th scope="row">{i.name}<small>{weightText(i)}</small></th><td>{i.standard}</td></tr>)}</tbody></table><p><b>公司利润（占总分 10%）</b>：{PROFIT_RULE}</p><RedLineList rules={rules}/></details>;
 }

@@ -1,15 +1,15 @@
 {
-  "application_version": "0.44.0",
+  "application_version": "0.45.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 788,
+  "tests_passed": 790,
   "frontend_sha256": {
-    "selfhost/public/app.css": "1f319d9e54bd4cb465c98d58faf31e46e9195342d12cc0f38817c5a71d36ddbf",
-    "selfhost/public/app.js": "53f8c5b77a4b525c6edfd86b00c984f86a9bd04335b1e5f6b8ead8d6af43fb39",
+    "selfhost/public/app.css": "4d5e04626c85b7466d26ce1fedfb68d083f95154ae0b07782393372fa97f90fb",
+    "selfhost/public/app.js": "127c214a0e1771acbcba7c3302ce1f8f9e9ce05e43b65f1471b84decb05d07d5",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-28-quarter-sections",
-  "change_scope": "quarter_sections_profit_formula_talent_items_and_red_lines",
-  "backup_source_commit": "bb23b34dfcdaa0c6417ec853e37f8dc549153c32",
+  "ui_revision": "2026-12-28-form-setup-save",
+  "change_scope": "form_setup_header_options_single_save_red_line_merged_and_per_form_adjust_items",
+  "backup_source_commit": "65d44c52f4e20fddeab864550c9ccfd61b566a05",
   "preserved_production_patch": "20261126T083543Z-sso-entries",
-  "backup_branch": "backup/before-quarter-sections-20261228"
+  "backup_branch": "backup/before-form-setup-save-20261228"
 }

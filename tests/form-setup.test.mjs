@@ -100,3 +100,9 @@ test('多维表联动任务得分：定时器每15分钟读取一次并写回',a
  const io={load:async()=>{reads++;return {revision:1,state:structuredClone(state)};},save:async(_,x)=>{saves++;state=x;},mutate};
  const first=await service.tick(io);assert.equal(first.failed,1);assert.equal(saves,1);const n=reads;await service.tick(io);assert.equal(reads,n+1);t+=16*60000;await service.tick(io);assert.equal(saves,1);
 });
+test('考评表设置一次保存：跨部门、考核表、直接填分一起生效；有一项不通过则都不保存',()=>{
+ const {s,P,A}=fixture(),a=A('e1'),send=(b,u='h')=>mutate(s,P(u),'saveFormSetup',{id:a.id,...b});
+ send({cross:false,sheet:{version:0,rows:[plan()]},extra:{expected:null,rules:[{kind:'plus',effect:'points',max:3,name:'合理化建议',text:'被采纳'}]}});assert(noCross(A('e1')));assert.equal(a.workSheet.rows.length,1);assert.equal(a.extraAdjustRules.rules.length,1);
+ const before=JSON.stringify(s);assert.throws(()=>send({cross:true,sheet:{version:a.workSheet.version,rows:[plan({weight:60})]}}),/100/);assert.throws(()=>send({cross:true,sheet:{version:0,rows:[plan()]}}),/刚被更新/);assert.throws(()=>send({cross:true,direct:{source:'旧'}}),/刚被更新/);assert.throws(()=>send({}),/没有需要保存/);assert.throws(()=>send({cross:true},'m'),/HRBP/);assert.equal(JSON.stringify(s),before);
+ send({cross:true,direct:{source:hrbpOkrSource(s,a)}});assert(!noCross(A('e1')));assert(!a.workSheet);assert.equal(a.directScore.byName,'HRBP甲');assert.equal(a.workSheetHistory.length,1);
+});

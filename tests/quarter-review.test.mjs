@@ -80,13 +80,14 @@ test('人才建设三项由上级和HRBP分别评分，按比例合成；缺一�
  send('hr2','hrbp',three(5));const p=f.see('hr1').assessments.find(x=>x.id===a.id).preview;assert.equal(p.managerTalent,8.2);assert.equal(p.hrTalent,5);assert.equal(p.talent,6.92);assert(p.ready);assert(!hrbpQualityEvents(f.s).some(e=>e.assessmentId===a.id));
  f.act('hr1','returnToScorer',{id:a.id,target:'manager',reason:'再核对',submissionId:a.monthlySubmission.id});assert.equal(a.talentEvaluations.manager,undefined);assert(a.talentEvaluations.hrbp);assert.equal(a.talentHistory.length,1);
 });
-test('执行红线：只用于季度考核，触碰即判0分；考核表列出五条红线和触碰情况',()=>{
- const f=fixture({plan:{mgr:'both'}}),a=f.of('mgr'),e=f.of('emp'),item={kind:'minus',reason:'P0问题未闭环就过节点',ruleId:'red-1'},save=x=>f.act('hr1','saveScoreAdjust',{id:x.id,expected:null,items:[item]});
- const red=adjustRules(f.s).filter(r=>r.only==='quarter');assert.equal(red.length,5);assert(red.every(r=>r.effect==='zero'&&r.kind==='minus'));assert.throws(()=>save(e),/规则/);assert.throws(()=>f.act('mgr','suggestScoreAdjust',{id:e.id,item}),/规则/);save(a);
- const p=f.see('hr1').assessments.find(x=>x.id===a.id).preview;assert.equal(p.finalScore,0);assert(p.ready);assert.match(p.gradeReason,/触碰执行红线/);f.act('hr1','publish',{id:a.id});assert.equal(a.finalScore,0);assert.equal(a.grade,'不合格');
- const rows=assessmentSheet(f.s,f.P('hr1'),a.id).sheets.at(-1);assert.match(rows[0],/执行红线/);assert.deepEqual(rows[1].slice(1).map(r=>r[2]),['触碰，总分判0分','未触碰','未触碰','未触碰','未触碰']);
+test('季度考核红线项：五条合并为一条规则，只用于季度考核，触碰即判0分；考核表列出触碰情况',()=>{
+ const f=fixture({plan:{mgr:'both'}}),a=f.of('mgr'),e=f.of('emp'),item={kind:'minus',reason:'P0问题未闭环就过节点',ruleId:'red-line'},save=x=>f.act('hr1','saveScoreAdjust',{id:x.id,expected:null,items:[item]});
+ const red=adjustRules(f.s).filter(r=>r.only==='quarter');assert.equal(red.length,1);assert.equal(red[0].name,'季度考核红线项');assert.equal(red[0].effect,'zero');for(const t of ['牺牲质量','弄虚作假','问题瞒报','绕开流程','推诿甩锅'])assert(red[0].text.includes('严禁')&&red[0].text.includes(t));
+ assert.throws(()=>save(e),/规则/);assert.throws(()=>f.act('mgr','suggestScoreAdjust',{id:e.id,item}),/规则/);save(a);
+ const p=f.see('hr1').assessments.find(x=>x.id===a.id).preview;assert.equal(p.finalScore,0);assert(p.ready);assert.match(p.gradeReason,/触碰季度考核红线项/);f.act('hr1','publish',{id:a.id});assert.equal(a.finalScore,0);assert.equal(a.grade,'不合格');
+ const rows=assessmentSheet(f.s,f.P('hr1'),a.id).sheets.at(-1);assert.match(rows[0],/季度考核红线项/);assert.deepEqual(rows[1].slice(1).map(r=>r[2]),['触碰，总分判0分']);
 });
-test('以前保存过的加减分规则自动补上执行红线，自定义规则和改过的文字保留',()=>{
- const f=fixture(),old=adjustRules(f.s).slice(0,2);f.s.adjustRules={rules:[{...old[0],text:'改过的文字'},old[1],{id:'x1',kind:'minus',effect:'points',max:2,name:'迟到',text:'三次以上'}],at:'2026-12-20T00:00:00Z'};
- const now=adjustRules(f.s);assert.equal(now.length,8);assert.equal(now[0].text,'改过的文字');assert.equal(now[7].id,'x1');f.act('hr1','saveAdjustRules',{expected:f.s.adjustRules.at,rules:now.map(r=>r.id==='red-2'?{...r,text:'补充说明'}:r)});assert.equal(adjustRules(f.s)[3].text,'补充说明');assert.equal(adjustRules(f.s)[3].only,'quarter');
+test('以前保存过的统一规则自动补上季度考核红线项，改过的文字保留',()=>{
+ const f=fixture(),old=adjustRules(f.s).slice(0,2);f.s.adjustRules={rules:[{...old[0],text:'改过的文字'},old[1]],at:'2026-12-20T00:00:00Z'};
+ const now=adjustRules(f.s);assert.deepEqual(now.map(r=>r.id),['base-plus','base-zero','red-line']);assert.equal(now[0].text,'改过的文字');f.act('hr1','saveAdjustRules',{expected:f.s.adjustRules.at,rules:now.map(r=>r.id==='red-line'?{...r,text:'补充说明'}:r)});assert.equal(adjustRules(f.s)[2].text,'补充说明');assert.equal(adjustRules(f.s)[2].only,'quarter');
 });
