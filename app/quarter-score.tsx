@@ -3,14 +3,15 @@ import React from 'react';
 import {TALENT_ITEMS,PROFIT_RULE,combinedItem,qualityItems,crossItems,weightText,yuan} from '../lib/quarter-items.mjs';
 import {RED_TITLE,redLines,redTouched} from '../lib/score-adjust.mjs';
 import {isQuarter} from '../lib/assess-kind.mjs';
-import {numeric} from './review-parts';
+import {ScoreInput} from './score-input';
+import {itemGuide} from '../lib/score-options.mjs';
 type Any=any;
 const show=(v:Any)=>v==null||v===''?'未评':v;
 export const talentFilled=(values:Any)=>TALENT_ITEMS.filter((i:Any)=>typeof values?.[i.key]==='number').length;
 // 季度考核的人才建设三项：直属上级和HRBP分别评分。
 export function TalentScores({a,who,value,disabled,hint,done,onChange}:Any){
  return <section className="sheet-section" id={'quarter-score-'+a.id} data-score="人才建设"><div className="sheet-section-title"><div><h4>3 人才建设 · 三项评分</h4><p>{hint}</p></div><span>{done?'已评分':'评分 '+talentFilled(value.values)+'/3'}</span></div>
-  <div className="sheet-table-scroll"><table className="sheet-table quality-sheet-table talent-table"><thead><tr><th scope="col">考核维度与评分标准</th><th scope="col">{who}评分</th></tr></thead><tbody>{TALENT_ITEMS.map((i:Any)=><tr key={i.key}><th scope="row"><b>{i.name}</b><small>{weightText(i)}</small><p>{i.standard}</p></th><td data-label={who+'评分'}><label className="sheet-field">{i.name}{who}评分<input aria-label={i.name+who+'评分'} type="number" required placeholder="0-10" min={0} max={10} step={0.1} value={value.values?.[i.key]??''} disabled={disabled} onChange={e=>onChange({...value,values:{...value.values,[i.key]:numeric(e.target.value)}})}/></label></td></tr>)}</tbody></table></div>
+  <div className="sheet-table-scroll"><table className="sheet-table quality-sheet-table talent-table"><thead><tr><th scope="col">考核维度与评分标准</th><th scope="col">{who}评分</th></tr></thead><tbody>{TALENT_ITEMS.map((i:Any)=><tr key={i.key}><th scope="row"><b>{i.name}</b><small>{weightText(i)}</small><p>{i.standard}</p></th><td data-label={who+'评分'}><label className="sheet-field">{i.name}{who}评分<ScoreInput label={i.name+who+'评分'} guide={itemGuide(i)} required value={value.values?.[i.key]} disabled={disabled} onChange={(v:Any)=>onChange({...value,values:{...value.values,[i.key]:v}})}/></label></td></tr>)}</tbody></table></div>
   <label className="sheet-field sheet-overall-comment">人才建设评分说明<textarea aria-label="人才建设评分说明" required maxLength={3000} value={value.comment||''} disabled={disabled} placeholder="分工与匹配、骨干培养、低绩效处理的具体事实" onChange={e=>onChange({...value,comment:e.target.value})}/></label></section>;
 }
 // 公司利润：HRBP统一录入，考评表里只读。

@@ -1,4 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
+import {ScoreInput} from './score-input';
+import {taskGuide} from '../lib/score-options.mjs';
 import {Check,ChevronDown,ChevronRight,ExternalLink,FileUp,Link2,Plus,Save,X} from 'lucide-react';
 import {appPath,workspaceHeaders} from '../lib/app-path.mjs';
 import {contribution,linkedChildren,parseReviewChildren,parseReviewTasks,summarizeReview} from '../lib/department-review.mjs';
@@ -248,9 +250,9 @@ export function DepartmentOkr({actor,month}:{actor:string,month:string}){
               </button>{t.progress&&<small className="dor-text">{t.progress}</small>}</td>
               <td>{t.weight==null?'待填写':t.weight+'%'}</td><td>{t.time??'—'} / {t.quality??'—'}</td>
               {(['time','quality'] as const).map(field=><td key={field}>
-                <input type="number" min="0" max="10" step="0.1" inputMode="decimal" placeholder="—" disabled={!dept.editable||!!t.problem||!!t.pending?.conflict||!!(dept.sync&&!t.remote)}
-                  aria-label={t.title+(field==='time'?' 上级时效':' 上级质量')} value={rating[field]??''}
-                  onChange={e=>edit(t.id,field,e.target.value,!e.target.validity.valid)}/>
+                <ScoreInput guide={taskGuide(field==='time'?'timeliness':'quality')} disabled={!dept.editable||!!t.problem||!!t.pending?.conflict||!!(dept.sync&&!t.remote)}
+                  label={t.title+(field==='time'?' 上级时效':' 上级质量')} value={rating[field]}
+                  onChange={(v:number|'')=>edit(t.id,field,String(v),false)}/>
               </td>)}
               <td><textarea aria-label={t.title+' 上级评语'} rows={2} maxLength={2000} placeholder="选填" disabled={!dept.editable||!!t.problem||!!t.pending?.conflict||!!(dept.sync&&!t.remote)} value={rating.note??''} onChange={e=>edit(t.id,'note',e.target.value)}/></td>
               <td><strong>{numberLabel(contribution(t,rating))}</strong></td></tr>

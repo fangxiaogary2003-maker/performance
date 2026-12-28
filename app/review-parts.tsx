@@ -3,6 +3,8 @@ import React,{useEffect} from 'react';
 import {Save,Send,CheckCircle2} from 'lucide-react';
 import {FORM_TEMPLATE} from '../lib/form-engine.mjs';
 import {qualityItems,qualityName,weightText} from '../lib/quarter-items.mjs';
+import {ScoreInput} from './score-input';
+import {itemGuide} from '../lib/score-options.mjs';
 import {qualitySelfItemComplete} from '../lib/quality-self-review.mjs';
 type Any=any;
 const show=(v:Any)=>v==null||v===''?'未填写':v;
@@ -22,7 +24,7 @@ export function qualityProblem(values:Any,comment:string,name='综合素质'){
 }
 export function QualityScores({a,no,who,values,comment,hint,disabled,onValue,onComment,required=true}:Any){
  return <section className="sheet-section quality-scoring" id={'quality-score-'+a.id} data-score={required?qualityName(a):undefined}><div className="sheet-section-title"><div><h4>{no} {qualityName(a)} · 六项评分</h4><p>{hint}</p></div><span>评分 {filledQuality(values)}/6</span></div>
-   <div className="sheet-table-scroll"><table className="sheet-table quality-sheet-table has-self-review review-quality"><thead><tr><th scope="col">{qualityName(a)}与评分标准</th><th scope="col">员工自评（参考）</th><th scope="col">自评原因（当月事例）</th><th scope="col">{who}评分</th></tr></thead><tbody>{qualityItems(a).map((i:Any)=><tr key={i.key}><th scope="row"><b>{i.name}</b><small>{weightText(i)}</small><p>{i.standard}</p></th><td data-label="员工自评（参考）"><b className="quality-self-reference">{show(a.qualitySelfEvaluation?.values?.[i.key])}<small> / 10</small></b></td><td data-label="自评原因（当月事例）"><p className="sheet-text">{a.qualityCases?.[i.key]||(qualitySelfItemComplete(a.qualitySelfEvaluation?.values?.[i.key],'')?'未填写（该分数段选填）':'尚未填写')}</p></td><td data-label={who+'评分'}><label className="sheet-field">{i.name}{who}评分<input aria-label={i.name+who+'评分'} type="number" required={required} placeholder="0-10" min={0} max={10} step={0.1} value={values?.[i.key]??''} disabled={disabled} onChange={e=>onValue(i.key,numeric(e.target.value))}/></label></td></tr>)}</tbody></table></div>
+   <div className="sheet-table-scroll"><table className="sheet-table quality-sheet-table has-self-review review-quality"><thead><tr><th scope="col">{qualityName(a)}与评分标准</th><th scope="col">员工自评（参考）</th><th scope="col">自评原因（当月事例）</th><th scope="col">{who}评分</th></tr></thead><tbody>{qualityItems(a).map((i:Any)=><tr key={i.key}><th scope="row"><b>{i.name}</b><small>{weightText(i)}</small><p>{i.standard}</p></th><td data-label="员工自评（参考）"><b className="quality-self-reference">{show(a.qualitySelfEvaluation?.values?.[i.key])}<small> / 10</small></b></td><td data-label="自评原因（当月事例）"><p className="sheet-text">{a.qualityCases?.[i.key]||(qualitySelfItemComplete(a.qualitySelfEvaluation?.values?.[i.key],'')?'未填写（该分数段选填）':'尚未填写')}</p></td><td data-label={who+'评分'}><label className="sheet-field">{i.name}{who}评分<ScoreInput label={i.name+who+'评分'} guide={itemGuide(i)} required={required} value={values?.[i.key]} disabled={disabled} onChange={(v:Any)=>onValue(i.key,v)}/></label></td></tr>)}</tbody></table></div>
    <label className="sheet-field sheet-overall-comment">{qualityName(a)}评分说明<textarea aria-label={qualityName(a)+'评分说明'} required={required} maxLength={3000} value={comment||''} disabled={disabled} onChange={e=>onComment(e.target.value)}/></label></section>;
 }
 export function ReviewNotices({draftStale,stale,onReload}:Any){

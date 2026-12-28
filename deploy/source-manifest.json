@@ -1,15 +1,15 @@
 {
-  "application_version": "0.52.1",
+  "application_version": "0.53.0",
   "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
-  "tests_passed": 810,
+  "tests_passed": 816,
   "frontend_sha256": {
-    "selfhost/public/app.css": "4cb858a3367d25ca896d6c99acf27078fbbd3e58f1b34d1a6d86159289b1fada",
-    "selfhost/public/app.js": "b80c8dff9c508520f65769d578fe9ce8a4436653f8567b0ada0f44d08a2e81cb",
+    "selfhost/public/app.css": "088c0598dc60efeaa34f89fd6b07e394285ef1e90c3d33ca7687e798a9a6a58c",
+    "selfhost/public/app.js": "f96fb90f4a4452b1eee3560600075f04995f1773f85c9ace22968c89e54dd756",
     "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
   },
-  "ui_revision": "2026-12-28-team-without-self",
-  "change_scope": "team_scoring_list_excludes_self",
-  "backup_source_commit": "4c61ce1d2508c81b225fda8cadd29c8140fba746",
+  "ui_revision": "2026-12-28-score-picker",
+  "change_scope": "score_picker_half_point_steps_with_standards",
+  "backup_source_commit": "0bf1010cfd0b9a2d7b38da3ce6ed97c6d59b6f6d",
   "preserved_production_patch": "20261126T083543Z-sso-entries",
-  "backup_branch": "backup/before-team-self-20261228"
+  "backup_branch": "backup/before-score-picker-20261228"
 }
