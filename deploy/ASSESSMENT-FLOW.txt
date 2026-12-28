@@ -32,5 +32,12 @@
 六、分部门发起（v0.37.0）
 - 同一个月只有一个考核周期，各HRBP分别发起自己的部门。HRBP不能发起本人和不归自己负责的人员，本人由其他HRBP或管理员发起。
 - 还有人没发起的月份记为部分发起。管理员发起该月，或自动开启（AUTO_OPEN_CYCLES）运行时，补齐其余人员；已发起的考核单、已移出名单的人员不变。
-- AUTO_OPEN_CYCLES=true 时，每月仍会自动为全员开启当月考核。希望完全由HRBP和管理员手动发起时，需要关闭该开关；本次没有改动。
+- 已确定（2026-12-28）：关闭每月自动开启，月度、季度考核全部由HRBP和管理员手动发起。服务器配置 AUTO_OPEN_CYCLES 应为 false，见下方步骤。
 - 原“人员管理”链接：HRBP会进入“考核人员维护”；管理员的“人员管理”只保留账号、员工类型、人员关系和飞书同步。
+
+七、关闭每月自动开启
+1. sudo /usr/local/sbin/performance-maint-service config set AUTO_OPEN_CYCLES false
+2. sudo /usr/local/sbin/performance-maint-service restart，再用 config show 确认为 false，并检查 /performance/health。
+- 只影响以后的月份；已经开启的月份、考核单和评分不变，飞书提醒照常发送。
+- 关闭后，没有发起的月份不会生成考核单，也不会有提醒。
+- v0.37.0 上线前关闭的，由管理员在“管理设置”中手动开启月份；上线后HRBP和管理员在“考核周期启动”发起。
