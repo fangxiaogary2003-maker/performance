@@ -1,6 +1,6 @@
 'use client';
 import React,{useEffect,useRef,useState} from 'react';
-import {Trash2,Plus,CheckCircle2,AlertTriangle,Maximize2,Minimize2} from 'lucide-react';
+import {Trash2,Plus,CheckCircle2,AlertTriangle,Table2,Minimize2} from 'lucide-react';
 import {sheetColumns,rowsType,selfScores,managerScores,extraHeaders,extraValue,noteRequired,rowWeighted,weightTotal,scoreLevel,SCORE_LEVELS,SCORE_GUIDES,SCORE_NOTE_HINT} from '../lib/work-sheet.mjs';
 type Any=any;
 const WIDTH:Any={title:176,weight:84,standard:186,due:112,result:200,finishedAt:112,selfTimeliness:78,selfQuality:78,selfNote:150,managerTimeliness:78,managerQuality:78,weighted:78,managerComment:150,source:116};
@@ -16,14 +16,26 @@ function ScoreGuide({show}:Any){
  return <details className="score-guide" open={open}><summary><b>时效、质量按10分制评分</b>，请填0—10分，不是百分制 · 评分标准</summary><div className="score-guide-table"><table><thead><tr><th scope="col">分数</th>{SCORE_GUIDES.map(g=><th scope="col" key={g.key}>{g.title}<small>{g.basis}</small></th>)}</tr></thead><tbody>{SCORE_LEVELS.map((l:Any)=><tr key={l.name}><th scope="row">{l.range} <span>{l.name}</span></th>{SCORE_GUIDES.map(g=><td key={g.key}>{l[g.key]}</td>)}</tr>)}</tbody></table></div><p>{SCORE_NOTE_HINT}</p></details>;
 }
 const plainLabel=(l:string)=>l.replace(/（.*?）/g,'');
-// 工作任务考核表（OKR任务或KPI指标，按行内的指标类型显示对应的列）：在线录入、明细和上级评分共用这一张表，列名和顺序与导入模板一致，附加列排在最后。
+// 卡片里每一行分三格：左、中、右。中间一格可并排放几个短内容；[字段,占几格]。
+const PLAN_ROWS:Any={okr:[[['title'],['weight','due'],['standard']]],kpi:[[['title'],['weight','due'],['goal']],[['standard'],['criteria',2]]]};
+// 任务名称和权重不可改时放到卡片标题里，其余内容排开。
+const PLAN_READ:Any={okr:[[['standard',2],['due']]],kpi:[[['goal'],['due'],['standard']],[['criteria',3]]]};
+const SELF_ROW:Any={okr:[['result'],['finishedAt','selfTimeliness','selfQuality'],['selfNote']],kpi:[['result'],['selfScore'],['selfNote']]};
+const MANAGER_ROW:Any={okr:[['managerTimeliness','managerQuality'],['weighted'],['managerComment']],kpi:[['managerScore'],['weighted'],['managerComment']]};
+const has=(v:Any)=>v!==null&&v!==undefined&&v!=='';
+// 选填且还没有内容的部分先收起；有了内容（例如导入后）自动展开。
+function FoldRow({title,hint,filled,children}:Any){
+ const [open,O]=useState(!!filled);useEffect(()=>{if(filled)O(true);},[filled]);
+ return <details className="wt-row wt-fold" open={open} onToggle={e=>O(e.currentTarget.open)}><summary><b>{title}</b><span>{hint}</span></summary>{children}</details>;
+}
+// 工作任务考核表（OKR任务或KPI指标，按行内的指标类型显示对应的列）：在线录入、明细和上级评分共用这一个组件。平时每项一张卡片，不用左右滑动；“表格视图”铺满窗口，列名和顺序与导入模板一致，附加列排在最后。
 // can(key) 决定哪些列可填；need 为必填列；waiting 是上级评分未出时的提示。
 export function SheetGrid({rows,can=()=>false,need=[],set,onAdd,onRemove,setExtra,waiting='待评分',disabled=false,goal}:Any){
  const kpi=rowsType(rows)==='kpi',COLUMNS=sheetColumns(kpi?'kpi':'okr',goal),SIZE=kpi?KPI_WIDTH:WIDTH,noun=kpi?'指标':'任务',levelOf=(k:string,v:Any)=>/Score$/.test(k)?'':scoreLevel(v);
- // 放大：只是铺满窗口，不重新加载，已填内容不受影响。
+ // 表格视图：铺满窗口显示整张表，已填内容不受影响。
  const [full,F]=useState(false);useEffect(()=>{if(!full)return;const key=(e:KeyboardEvent)=>{if(e.key==='Escape')F(false);};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[full]);
  // 上级评分时，打开就停在评分列，左侧任务名称保持可见。
- const box=useRef<HTMLDivElement>(null),rateable=can('managerTimeliness')||can('managerScore'),rating=rateable&&!can('title');useEffect(()=>{const el=box.current,th=el?.querySelector<HTMLElement>('th[data-key="managerComment"]');if(rating&&!full&&el&&th)el.scrollLeft+=th.getBoundingClientRect().right-el.getBoundingClientRect().right;},[rating,full]);
+ const box=useRef<HTMLDivElement>(null),rateable=can('managerTimeliness')||can('managerScore'),rating=rateable&&!can('title');useEffect(()=>{const el=box.current,th=el?.querySelector<HTMLElement>('th[data-key="managerComment"]');if(rating&&full&&el&&th)el.scrollLeft+=th.getBoundingClientRect().right-el.getBoundingClientRect().right;},[rating,full]);
  const extras=extraHeaders(rows),width=COLUMNS.reduce((n,c)=>n+SIZE[c.key],0)+extras.length*130,size=(w:number)=>({width:full?w/width*100+'%':w});
  const cell=(r:Any,i:number,key:string,label:string)=>{
   const L=noun+(i+1)+plainLabel(label),v=r[key];
@@ -36,9 +48,25 @@ export function SheetGrid({rows,can=()=>false,need=[],set,onAdd,onRemove,setExtr
   return <textarea aria-label={L} rows={3} maxLength={LONG[key]} required={must} className={must&&!v?.trim()?'is-needed':''} placeholder={must?'必填：评分大于9分或小于7.5分':''} value={v||''} disabled={disabled} onChange={e=>set(i,key,e.target.value)}/>;
  };
  const scoring=SCORES.some(k=>can(k)),weight=can('weight')?weightTotal(rows):null;
- return <div className={'sheet-grid-box'+(full?' is-full':'')}><div className="sheet-grid-bar"><small>共 {COLUMNS.length} 列，与导入表格一致{extras.length>0&&'；另有附加列 '+extras.length+' 列'}{full?'':'，可左右滑动'}</small><div className="button-row">{full&&onAdd&&<button type="button" onClick={onAdd}><Plus size={14}/>新增一项{noun}</button>}<button type="button" onClick={()=>F(!full)}>{full?<Minimize2 size={14}/>:<Maximize2 size={14}/>}{full?'退出放大':'放大表格'}</button></div></div>{scoring&&kpi&&<p className="score-guide kpi-guide"><b>自评分、上级评分均为10分制</b>，请填0—10分，不是百分制；按每项指标的“评分标准”打分。</p>}{scoring&&!kpi&&<ScoreGuide show={SCORES.some(k=>need.includes(k))}/>}<div ref={box} className="sheet-table-scroll sheet-grid-scroll" tabIndex={0} role="region" aria-label="工作任务考核表，可左右滑动"><table className="sheet-table sheet-grid" style={{'--grid-w':width+'px'} as Any}>
+ const labelOf=(k:string)=>k==='finishedAt'?'实际完成时间':plainLabel(COLUMNS.find(c=>c.key===k)?.label||'')+(k==='weight'?'（%）':''),titled=can('title'),kind=kpi?'kpi':'okr';
+ const field=(r:Any,i:number,k:string)=><div className={'wt-field is-'+k} key={k}><span className="wt-label">{labelOf(k)}{need.includes(k)&&can(k)&&<i aria-label="必填">*</i>}{k==='source'&&<em>选填</em>}</span>{cell(r,i,k,COLUMNS.find(c=>c.key===k)!.label)}</div>;
+ const zones=(r:Any,i:number,row:Any[])=><div className="wt-zones" key={row.map((z:Any)=>z[0]).join()}>{row.map((z:Any)=>{const span=typeof z.at(-1)==='number'?z.at(-1):1,keys=z.filter((k:Any)=>typeof k==='string');return <div key={keys[0]} className={'wt-zone n'+keys.length+(span>1?' span'+span:'')}>{keys.map((k:string)=>field(r,i,k))}</div>;})}</div>;
+ const part=(r:Any,i:number,title:string,row:Any[],empty:string,hint:string)=>{
+  const keys=row.flat().filter((k:Any)=>typeof k==='string'&&k!=='weighted'),edit=keys.some((k:string)=>can(k)),filled=keys.some((k:string)=>has(r[k])),score=keys.some((k:string)=>SCORES.includes(k)&&can(k));
+  if(!edit&&!filled)return <div className="wt-row is-waiting" key={title}><b className="wt-part">{title}</b><p className="subtle">{empty}</p></div>;
+  if(edit&&!keys.some((k:string)=>need.includes(k)))return <FoldRow key={title} title={title} hint={hint} filled={filled}>{zones(r,i,row)}</FoldRow>;
+  return <div className={'wt-row'+(edit?' is-edit':'')} key={title}><b className="wt-part">{title}{score&&<small>评分为10分制</small>}</b>{zones(r,i,row)}</div>;
+ };
+ const card=(r:Any,i:number)=><article className="wt-card" key={r.id||'n'+i} aria-label={noun+(i+1)}>
+  <header><span className="wt-no">{noun} {i+1}</span>{!titled&&<><h5>{r.title||'—'}</h5>{has(r.weight)&&<span className="wt-weight">权重 {r.weight}%</span>}</>}{onRemove&&rows.length>1&&<button type="button" className="text-button" aria-label={'删除'+noun+(i+1)} onClick={()=>onRemove(i)}><Trash2 size={14}/>删除</button>}</header>
+  <div className={'wt-row'+(titled?' is-edit':'')}><b className="wt-part">{kpi?'指标设定':'任务计划'}</b><div className="wt-lines">{(titled?PLAN_ROWS:PLAN_READ)[kind].map((row:Any)=>zones(r,i,row))}</div></div>
+  {part(r,i,'员工填写',SELF_ROW[kind],'待员工填写','完成情况和自评，可以留给员工填写')}
+  {part(r,i,'上级评分',MANAGER_ROW[kind],waiting,'评分和评语，可以留给直属上级填写')}
+  {(can('source')||has(r.source)||extras.length>0)&&<div className="wt-row is-more"><b className="wt-part">补充信息</b><div className="wt-zones">{(can('source')||has(r.source))&&<div className={'wt-zone n1'+(extras.length?'':' span3')}>{field(r,i,'source')}</div>}{extras.map(k=><div className="wt-zone n1" key={k}><div className="wt-field"><span className="wt-label">{k}</span>{setExtra?<textarea aria-label={noun+(i+1)+k} rows={2} maxLength={2000} value={extraValue(r,k)} disabled={disabled} onChange={e=>setExtra(i,k,e.target.value)}/>:<div className="sheet-text">{extraValue(r,k)||'—'}</div>}</div></div>)}</div></div>}
+ </article>;
+ return <div className={'sheet-grid-box'+(full?' is-full':'')}><div className="sheet-grid-bar"><small>{full?<>共 {COLUMNS.length} 列，与导入表格一致{extras.length>0&&'；另有附加列 '+extras.length+' 列'}</>:<>共 {rows.length} 项{noun}</>}</small><div className="button-row">{full&&onAdd&&<button type="button" onClick={onAdd}><Plus size={14}/>新增一项{noun}</button>}<button type="button" onClick={()=>F(!full)}>{full?<Minimize2 size={14}/>:<Table2 size={14}/>}{full?'返回卡片视图':'表格视图'}</button></div></div>{scoring&&kpi&&<p className="score-guide kpi-guide"><b>自评分、上级评分均为10分制</b>，请填0—10分，不是百分制；按每项指标的“评分标准”打分。</p>}{scoring&&!kpi&&<ScoreGuide show={SCORES.some(k=>need.includes(k))}/>}{!full?<div className="wt-cards">{rows.map(card)}</div>:<div ref={box} className="sheet-table-scroll sheet-grid-scroll" tabIndex={0} role="region" aria-label="工作任务考核表，可左右滑动"><table className="sheet-table sheet-grid" style={{'--grid-w':width+'px'} as Any}>
   <colgroup>{COLUMNS.map(c=><col key={c.key} style={size(SIZE[c.key])}/>)}{extras.map(k=><col key={k} style={size(130)}/>)}</colgroup>
   <thead><tr>{COLUMNS.map(c=><th scope="col" key={c.key} data-key={c.key} className={can(c.key)?'is-edit':''} title={SCORES.includes(c.key)?guideText(c.key):undefined}>{c.label.replace('（10分制）','')}{need.includes(c.key)&&can(c.key)&&<i aria-label="必填">*</i>}{(SCORES.includes(c.key)||c.key==='criteria')&&<small>10分制</small>}</th>)}{extras.map(k=><th scope="col" key={k} className="is-extra">{k}</th>)}</tr></thead>
   <tbody>{rows.map((r:Any,i:number)=><tr key={r.id||'n'+i}>{COLUMNS.map((c,n)=><td key={c.key} data-label={c.label} className={can(c.key)?'is-edit':''}>{n===0&&<div className="sheet-grid-no"><span>{noun} {i+1}</span>{onRemove&&rows.length>1&&<button type="button" className="icon-button" aria-label={'删除'+noun+(i+1)} title="删除此项" onClick={()=>onRemove(i)}><Trash2 size={14}/></button>}</div>}{cell(r,i,c.key,c.label)}{n===0&&kpi&&rating&&<div className="kpi-basis"><p><b>目标</b>{r.goal}</p><p><b>评分标准</b>{r.criteria}</p></div>}</td>)}
-   {extras.map(k=><td key={k} data-label={k} className={setExtra?'is-edit':''}>{setExtra?<textarea aria-label={noun+(i+1)+k} rows={3} maxLength={2000} value={extraValue(r,k)} disabled={disabled} onChange={e=>setExtra(i,k,e.target.value)}/>:<div className="sheet-text">{extraValue(r,k)||'—'}</div>}</td>)}</tr>)}</tbody></table></div>{weight&&<p className={'sheet-weight'+(weight.ok?' is-ok':'')} role="status">{weight.ok?<CheckCircle2 size={16}/>:<AlertTriangle size={16}/>}{weight.message}{weight.ok?'':'，调整后才能保存'}</p>}</div>;
+   {extras.map(k=><td key={k} data-label={k} className={setExtra?'is-edit':''}>{setExtra?<textarea aria-label={noun+(i+1)+k} rows={3} maxLength={2000} value={extraValue(r,k)} disabled={disabled} onChange={e=>setExtra(i,k,e.target.value)}/>:<div className="sheet-text">{extraValue(r,k)||'—'}</div>}</td>)}</tr>)}</tbody></table></div>}{weight&&<p className={'sheet-weight'+(weight.ok?' is-ok':'')} role="status">{weight.ok?<CheckCircle2 size={16}/>:<AlertTriangle size={16}/>}{weight.message}{weight.ok?'':'，调整后才能保存'}</p>}</div>;
 }
