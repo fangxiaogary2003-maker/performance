@@ -2,7 +2,7 @@
 import React,{useState} from 'react';
 import {Send} from 'lucide-react';
 // 转正考核：HRBP随时发起，不需要管理员开启月份。
-export function RegularStart({data,cycleId,onAction,busy}:any){
+export function RegularStart({data,onAction,busy}:any){
  const seen=new Set<string>(),people=(data.roster||[]).filter((r:any)=>r.regularIssue!==undefined&&r.active!==false&&!seen.has(r.personId)&&(seen.add(r.personId),true)),regular=data.cycles.filter((c:any)=>c.regular).map((c:any)=>c.id),running=(id:string)=>(data.roster||[]).find((r:any)=>regular.includes(r.cycleId)&&r.personId===id&&r.assessmentStatus==='active');
  const [open,O]=useState(''),[due,D]=useState('');if(!people.length)return null;
  return <section className="panel"><div className="panel-heading"><h3>转正考核 <span>试用期员工 {people.length} 人 · 随时发起</span></h3></div><div className="setting-bottom"><p>内容和权重与月度考核相同，考核整个试用期的表现，按试用期标准定级，不影响当月的月度考核。</p></div>

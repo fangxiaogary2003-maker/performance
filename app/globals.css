@@ -1207,3 +1207,23 @@ details.hint>div .setting-row{padding:12px 0}
 .roster-panel td .link-button{display:flex;width:max-content;margin-top:6px}
 .month-select{max-width:100%;min-width:0}
 .month-select select{min-width:0;max-width:100%;text-overflow:ellipsis}
+
+/* 绩效考核工作台二级目录 */
+.nav-sub{display:flex;flex-direction:column;gap:2px;margin:-2px 0 4px 21px;padding-left:10px;border-left:1px solid var(--ui-border);flex-shrink:0}
+.sidebar .nav-sub button{min-height:36px;padding:7px 10px;font-size:13px}
+.wb-steps{display:none}
+.page-tabs{margin:0 0 16px}
+.launch-months{display:flex;flex-wrap:wrap;gap:10px;padding:0 20px 16px}
+.launch-months button{flex:1 1 200px;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 14px;text-align:left;font-size:13px}
+.launch-months b{font-weight:600}.launch-months small{color:var(--ui-muted);font-size:12px}
+.launch-months button.is-active{border-color:var(--ui-accent);background:var(--ui-accent-soft)}
+.launch-dept{display:flex;align-items:center;gap:8px}.launch-dept .link-button{border:0;background:none;padding:4px 0;min-height:32px;color:var(--ui-ink);font-size:14px;display:inline-flex;align-items:center;gap:6px;text-align:left}.launch-dept .link-button small{display:inline;margin:0}
+.launch-names td{background:var(--ui-soft)}.launch-names span{display:inline-block;margin:4px 20px 4px 0}.people-table .launch-names td small{display:inline;margin:0 0 0 6px}
+.launch-foot{display:flex;align-items:center;gap:10px;padding:16px 20px}.launch-foot p{flex:1;margin:0;font-size:14px}.launch-foot small{display:block;margin-top:4px;color:var(--ui-warning)}
+.launch-log{padding:0 20px 14px;color:var(--ui-muted);font-size:12px}.launch-log p{margin:4px 0}
+.form-template{padding:0 20px 16px}.form-template h4{margin:0 0 8px;font-size:14px}.form-template summary{cursor:pointer;font-size:13px;color:var(--ui-accent)}
+@media(max-width:760px){.sidebar .nav-sub button{min-height:42px;font-size:14px}
+ .wb-steps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}.wb-steps button{justify-content:flex-start;gap:8px;min-height:44px;padding:8px 10px;font-size:13px}
+ .wb-steps i{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:#eaf0f2;font-style:normal;font-size:12px}
+ .wb-steps button.is-active{border-color:var(--ui-accent);background:var(--ui-accent-soft);color:var(--ui-accent);font-weight:600}
+ .launch-foot{flex-wrap:wrap;padding:14px}.launch-foot p{flex-basis:100%}.launch-foot button{flex:1;justify-content:center}.launch-months,.form-template{padding-left:14px;padding-right:14px}}

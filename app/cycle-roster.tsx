@@ -4,7 +4,6 @@ import {Search,UserMinus,UserPlus,UserCog} from 'lucide-react';
 import {Hint} from './hint';
 import {cycleLabel} from '../lib/assessment-period.mjs';
 import {PLANS,PLAN_NOTE} from '../lib/assess-kind.mjs';
-import {RegularStart} from './regular-start';
 import {DepartmentGroups,departmentLabel} from './department-groups';
 const STATE:any={included:['accepted','参加考核'],excluded:['returned','本期不考核'],absent:['planned','未纳入'],unplanned:['planned','仅季度考核，本月不考核']};
 const KINDS:any={monthly:'月度考核',quarter:'季度考核',regular:'转正考核'};
@@ -26,7 +25,7 @@ function RelationEditor({r,data,busy,onAction,onClose}:any){
  </div>;
 }
 // Per-cycle roster maintained by admins and each person's HRBP. Removal keeps the record on the server.
-export function CycleRosterPanel({data,cycleId,onAction,busy,canAssign,onAssign,onOpen}:any){
+export function CycleRosterPanel({data,cycleId,onAction,busy,canAssign,onAssign}:any){
  const [picked,PK]=useState<string[]>([]),[bulkPlan,BP]=useState('');
  const [account,SA]=useState('active'),[dept,SD]=useState(''),[query,SQ]=useState(''),[state,SS]=useState(''),[editing,E]=useState<any>(null),[reason,R]=useState(''),[relating,RL]=useState<any>(null);
  const cycle=data.cycles.find((c:any)=>c.id===cycleId),name=(id:string)=>data.people.find((p:any)=>p.id===id)?.name||'—';
@@ -45,7 +44,7 @@ export function CycleRosterPanel({data,cycleId,onAction,busy,canAssign,onAssign,
  }
  async function save(r:any,include:boolean){const ok=await onAction('setRosterParticipation',{cycleId,personId:r.personId,include,reason:include?'':reason},false);if(ok){E(null);R('');}}
  if(!cycle)return null;
- return <><RegularStart data={data} cycleId={cycleId} onAction={onAction} busy={busy}/><section className="panel roster-panel"><div className="panel-heading"><h3>考核设置与本期名单 <span>{cycleLabel(cycle)}</span></h3></div>
+ return <section className="panel roster-panel"><div className="panel-heading"><h3>考核设置与本期名单 <span>{cycleLabel(cycle)}</span></h3></div>
   <div className="setting-bottom"><Hint>在这里设置每个人的考核周期类别、本期考核、上级和跨部门评分人。{PLAN_NOTE}同一个月只做月度或季度其中一种，也可以选“本次不考核”。移出时保留已填写的内容和评分，重新纳入后原样恢复；已发布或归档的结果不能移出。{data.user.roles.includes('admin')?'':' 你可以维护自己负责的人员。'}</Hint></div>
   <div className="roster-tools"><span className="roster-count">{account!=='inactive'&&<><b>{count('included')}</b> 参加考核<b>{count('excluded')}</b> 本期不考核<b>{count('absent')}</b> 未纳入{count('unplanned')>0&&<><b>{count('unplanned')}</b> 仅季度考核</>}</>}{(disabledCount>0||account==='inactive')&&<small>{account==='active'?'已隐藏 '+disabledCount+' 个停用账号':'停用账号 '+disabledCount+' 人，保留历史记录'}</small>}</span>
    <select aria-label="筛选账号状态" value={account} onChange={e=>{SA(e.target.value);SD('');clearEditors();}}><option value="active">仅启用账号</option><option value="inactive">仅停用账号</option><option value="all">全部账号（含停用）</option></select>
@@ -53,15 +52,14 @@ export function CycleRosterPanel({data,cycleId,onAction,busy,canAssign,onAssign,
    <select aria-label="筛选名单状态" value={state} onChange={e=>{SS(e.target.value);clearEditors();}}><option value="">全部状态</option><option value="included">参加考核</option><option value="excluded">本期不考核</option><option value="absent">未纳入</option><option value="unplanned">仅季度考核，本月不考核</option></select>
    <label className="roster-search"><Search size={14}/><input aria-label="搜索姓名" placeholder="搜索姓名" value={query} onChange={e=>SQ(e.target.value)}/></label></div>
   {canPick.length>0&&<div className="roster-bulk"><label className="check-label"><input type="checkbox" checked={canPick.every((id:string)=>picked.includes(id))} onChange={e=>PK(e.target.checked?canPick:[])}/>全选当前筛选</label><span>已选 {chosen.length} 人</span><select aria-label="批量设置考核周期类别" value={bulkPlan} onChange={e=>BP(e.target.value)}><option value="">选择周期类别</option>{Object.entries(PLANS).map(([k,l]:any)=><option key={k} value={k}>{l}</option>)}</select><button className={chosen.length&&bulkPlan?'primary':''} disabled={busy||!chosen.length||!bulkPlan} onClick={async()=>{if(await setPlan(chosen,bulkPlan)){PK([]);BP('');}}}>设置所选人员</button></div>}
-  <DepartmentGroups rows={rows} head={['姓名','直属上级 / HRBP','周期类别','本期考核','跨部门评分人','工作任务得分','操作']} colSpan={7} expandAll={!!(q||state||dept)} empty={all.length?'没有符合筛选条件的人员。':'本期没有你可以维护的人员。'}
+  <DepartmentGroups rows={rows} head={['姓名','直属上级 / HRBP','周期类别','本期考核','跨部门评分人','操作']} colSpan={6} expandAll={!!(q||state||dept)} empty={all.length?'没有符合筛选条件的人员。':'本期没有你可以维护的人员。'}
    summary={(list:any[])=>[...['included','excluded','absent','unplanned'].map(k=>[STATE[k][1],list.filter((r:any)=>r.active!==false&&r.state===k).length]),['停用账号',list.filter((r:any)=>r.active===false).length]].filter(([,n])=>n).map(([label,n])=>label+' '+n).join(' · ')}
    renderRow={(r:any)=>{const [tone,label]=STATE[r.state];return <><tr>
    <td>{r.canSetPlan&&r.active!==false&&<input type="checkbox" className="roster-pick" aria-label={'选择 '+r.name} checked={picked.includes(r.personId)} onChange={e=>PK(e.target.checked?[...picked,r.personId]:picked.filter(x=>x!==r.personId))}/>}<b>{r.name}</b>{r.active===false&&<small>历史记录</small>}</td><td>{r.managerName||name(r.managerId)}{r.managerSource==='manual'&&<em className="relation-tag">手动</em>}<small>HRBP {r.hrbpName||name(r.hrbpId)}{r.hrbpSource==='manual'&&r.hrbpId?' · 手动':''}</small>{r.active!==false&&r.canEditRelations&&relating!==r.personId&&<button className="link-button" disabled={busy} onClick={()=>RL(r.personId)}><UserCog size={12}/>调整</button>}</td>
    <td>{r.canSetPlan&&r.active!==false?<select aria-label={r.name+'的考核周期类别'} disabled={busy} value={r.plan} onChange={e=>setPlan([r.personId],e.target.value)}>{Object.entries(PLANS).map(([k,l]:any)=><option key={k} value={k}>{l}</option>)}</select>:(PLANS as any)[r.plan]}</td>
    <td>{r.active!==false&&r.canSetKind&&r.state!=='excluded'?<select aria-label={r.name+'的本期考核'} disabled={busy||(r.state==='absent'&&!!r.issue)} value={r.state==='included'?r.kind:''} onChange={e=>setKind(r,e.target.value)}>{r.state!=='included'&&<option value="">{r.state==='unplanned'?'本月不考核':'未纳入'}</option>}<option value="monthly">月度考核</option>{r.quarterMonth&&<option value="quarter">季度考核</option>}<option value="none">本次不考核</option></select>:<span className={'badge '+(r.active===false?'planned':tone)}><i/>{r.active===false?'账号已停用':r.state==='included'&&r.kind!=='monthly'?KINDS[r.kind]:label}</span>}{r.state==='excluded'&&<small>{r.reason}<br/>{r.actorName} · {r.at?.slice(0,10)}{r.keptRecord?' · 已保留原记录':''}</small>}{r.state==='absent'&&r.issue&&<small>{r.issue}</small>}{r.active===false&&<small>原名单：{label}</small>}{r.state==='included'&&r.assessmentStatus!=='active'&&<small>{STATUS[r.assessmentStatus]}</small>}</td>
    <td>{r.state!=='included'?'—':<>{r.reviewerNames?.length?r.reviewerNames.join('、'):<span className="warn-text">待指定</span>}{canAssign&&r.assessmentStatus==='active'&&r.canManage&&<button className="link-button" onClick={onAssign}>{r.reviewerNames?.length?'更换':'去指定'}</button>}</>}</td>
-   <td>{r.state!=='included'||!r.task?'—':<>{r.task.source}{r.task.score!=null&&<small>{r.task.score} 分</small>}{r.canManage&&onOpen&&<button className="link-button" onClick={()=>onOpen(r.assessmentId)}>{r.task.source==='未设置'?'去设置':'查看'}</button>}</>}</td>
    <td>{!r.canManage?<small>无维护权限</small>:editing===r.personId?<div className="roster-reason"><input autoFocus maxLength={500} placeholder="本期不考核的原因" value={reason} onChange={e=>R(e.target.value)}/><button className="primary" disabled={busy||!reason.trim()} onClick={()=>save(r,false)}>确认移出</button><button disabled={busy} onClick={()=>{E(null);R('');}}>取消</button></div>:r.state==='included'?<button disabled={busy||r.assessmentStatus!=='active'} onClick={()=>{E(r.personId);R('');}}><UserMinus size={13}/>本期不考核</button>:<button disabled={busy||r.active===false||(r.state==='absent'&&!!r.issue)} title={r.active===false?'请先在人员管理中恢复账号，再纳入本期考核':r.state==='absent'&&r.issue?r.issue:''} onClick={()=>save(r,true)}><UserPlus size={13}/>纳入本期</button>}</td>
-  </tr>{relating===r.personId&&<tr className="relation-row"><td colSpan={7}><RelationEditor r={r} data={data} busy={busy} onAction={onAction} onClose={()=>RL(null)}/></td></tr>}</>;}}/>
- </section></>;
+  </tr>{relating===r.personId&&<tr className="relation-row"><td colSpan={6}><RelationEditor r={r} data={data} busy={busy} onAction={onAction} onClose={()=>RL(null)}/></td></tr>}</>;}}/>
+ </section>;
 }

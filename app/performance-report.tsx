@@ -62,7 +62,7 @@ export function PerformanceReport({data}:any){
   {area==='avg'&&<AverageArea records={r.records} report={r} level={r.subLevel-1} subName={r.subLevel<=3?subName:'下级部门'}/>}
   {area==='item'&&<ItemArea records={r.records} level={r.subLevel-1} subName={r.subLevel<=3?subName:'下级部门'} onPick={pick}/>}
   {area==='dept'&&<>
-  {!r.published&&<p className="report-note">{production&&!popCount('production')?'还没有标记为产线员工的人员：可在人员管理 → 本期考核名单中勾选员工并“设为产线员工”。':'所选范围内尚无已发布的结果。'}</p>}
+  {!r.published&&<p className="report-note">{production&&!popCount('production')?'还没有标记为产线员工的人员：可在人员管理中勾选员工并“设为产线员工”。':'所选范围内尚无已发布的结果。'}</p>}
   {showTotal&&r.published>0&&<p className="report-line"><b>分数段</b>{bandText}<b>等级</b>{gradeText(r.grades)}{r.total.scored>0&&<><b>中位数</b>{fmt(r.total.median)}（最高 {fmt(r.total.max)} · 最低 {fmt(r.total.min)}）</>}</p>}
   {showTotal&&(r.top.length>0||r.attention.length>0)&&<p className="report-line">{!production&&<><b>高绩效</b>{r.top.length?r.top.map((p:any)=>p.name+' '+fmt(p.scores.total)+(multi?'（'+Number(p.month.slice(5))+'月）':'')).join('、'):'—'}</>}<b>{production?'需关注（总分<90 不合格）':'需关注（任一项<75）'}</b>{r.attention.length?<>{r.attention.slice(0,12).map((p:any)=>p.name+(multi?'（'+Number(p.month.slice(5))+'月）':'')+' '+p.low.map((x:any)=>x.label+' '+fmt(x.score)).join('，')).join('；')}{r.attention.length>12?` 等 ${r.attention.length} 人次`:''}</>:'无'}</p>}
   {shown.length>0&&deptRows.length>0&&<div className="report-block"><h4>部门对比 <small>{r.subLevel<=3?subName:'下级部门'} · 点击部门查看人员</small></h4><DepartmentTable rows={deptRows} items={shown} multi={multi} onPick={pick} key={r.months.join()+activeDept+level}/></div>}
