@@ -1,15 +1,15 @@
 {
- "application_version": "0.55.0",
+ "application_version": "0.56.0",
  "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
- "tests_passed": 829,
+ "tests_passed": 838,
  "frontend_sha256": {
-  "selfhost/public/app.css": "5f51ecf0f56f79542a1417db1f96a01387addad457ce60f4d7d535849e695d4c",
-  "selfhost/public/app.js": "953451e54c0b5e6b89a457ae6e16f2996d6c16066095581dfe4ce03a1557b5a7",
+  "selfhost/public/app.css": "79eaec637325c27bdd3ea2f378a5c3a311dad232273b3a5590733acfa0cdbab5",
+  "selfhost/public/app.js": "f8e066513fcbf8d96944f16628f2fec793c0d76e546bc3596f3e8f182810d421",
   "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
  },
- "ui_revision": "2026-12-28-performance-guide",
- "change_scope": "performance_guide_page_rule_carry_over_publish_in_workbench",
- "backup_source_commit": "738b38e158088b76154e1fd766c6b120d4104f72",
+ "ui_revision": "2026-12-28-production-form",
+ "change_scope": "setup_staff_categories_foldable_departments_production_task_only_form",
+ "backup_source_commit": "e44a4bc735abc11f6425fa93ec831ab0dcaeecce",
  "preserved_production_patch": "20261126T083543Z-sso-entries",
- "backup_branch": "backup/before-performance-guide-20261228"
+ "backup_branch": "backup/before-production-form-20261228"
 }

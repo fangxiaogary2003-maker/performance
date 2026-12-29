@@ -26,6 +26,7 @@ import {applyExternalOkrSnapshot,confirmExternalOkr,reopenExternalOkr} from '../
 import {authorizePilot} from '../lib/pilot-workspace.mjs';
 import {AppError} from '../lib/errors.mjs';
 import {bindMissingRules} from '../lib/cycle-rule.mjs';
+import {syncProductionForms} from '../lib/assess-setup.mjs';
 import {enableHrbpOkr} from '../lib/assessment-scope.mjs';
 import {enableQualitySelfReview} from '../lib/quality-self-review.mjs';
 import {monthlyFormSource} from '../lib/monthly-form.mjs';
@@ -44,7 +45,7 @@ const sso=workbenchSso({sql:env.sql,enabled:!demo&&process.env.WORKBENCH_SSO_ENA
 await readStore(env.DB,demo?'demo':'company',demo);
 for(const row of env.sql.prepare('SELECT id,payload,revision FROM workspaces').all()){
  const state=JSON.parse(row.payload);if(row.id!==(demo?'demo':'company')&&state.pilotWorkspace?.active!==true)continue;
- const selfChanged=enableQualitySelfReview(state,monthlyFormSource),scopeChanged=enableHrbpOkr(state,monthlyFormSource),ruleChanged=bindMissingRules(state);if(selfChanged||scopeChanged||ruleChanged)await writeStore(env.DB,row.id,row.revision,state);
+ const selfChanged=enableQualitySelfReview(state,monthlyFormSource),scopeChanged=enableHrbpOkr(state,monthlyFormSource),productionChanged=syncProductionForms(state),ruleChanged=bindMissingRules(state);if(selfChanged||scopeChanged||productionChanged||ruleChanged)await writeStore(env.DB,row.id,row.revision,state);
 }
 env.APP_MESSAGING=applicationMessaging(env.sql,{env,client:feishuClient({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET}),appId:process.env.FEISHU_APP_ID||'演示应用',base,demo});
 env.COLLABORATION=collaborationContexts(env.sql,{client:collaborationClient({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET}),appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,base,demo});
