@@ -1,4 +1,5 @@
 'use client';
+import {round2} from '../lib/rounding.mjs';
 import React,{useMemo,useState} from 'react';
 import {revisionFetch} from '../lib/page-revision.mjs';
 import {Send,Mail,CheckCircle2,AlertCircle,RefreshCw,ShieldCheck} from 'lucide-react';
@@ -8,7 +9,7 @@ import {departmentLabel} from './department-groups';
 import {KIND_LABELS} from '../lib/assess-kind.mjs';
 import {cycleShort} from '../lib/assessment-period.mjs';
 
-const fmt=(v:any)=>typeof v==='number'?String(Math.round(v*10)/10):'—';
+const fmt=(v:any)=>typeof v==='number'?String(round2(v)):'—';
 const time=(v:any)=>v?new Date(v).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'';
 const mailTone:any={sent:'accepted',failed:'returned',no_email:'returned',not_authorized:'submitted',demo:'planned',pilot:'planned'};
 

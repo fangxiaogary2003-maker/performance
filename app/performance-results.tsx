@@ -1,4 +1,5 @@
 'use client';
+import {round2} from '../lib/rounding.mjs';
 import React from 'react';
 import {Download,FileText} from 'lucide-react';
 import {canShowSheetExport} from './assessment-sheet-button';
@@ -11,7 +12,7 @@ const itemsOf=(rows:any[])=>rows.some(r=>r.kind==='quarter')?[...ITEMS.map(([k,l
 const COLORS=['#1f6f50','#2f6fb5','#c27c1a','#8a4fb3','#c0453a','#3a9aa6','#7a8b2e','#b3477a','#5a6270','#d0a21f'];
 const kindSuffix=(r:any)=>r.kind==='quarter'?'（季度考核）':r.kind==='regular'?'（转正考核）':'';
 const monthLabel=(m:string)=>m?`${m.slice(0,4)}年${Number(m.slice(5))}月`:'—';
-const fmt=(v:any)=>v===null||v===undefined?'—':Number(v).toFixed(Number.isInteger(v)?0:1);
+const fmt=(v:any)=>v===null||v===undefined?'—':String(round2(Number(v)));
 const STATUS:any={published:'已发布',archived:'已归档',imported:'历史导入'};
 function Empty({text}:{text:string}){return <div className="empty"><b>{text}</b></div>;}
 function ItemTrend({rows}:{rows:any[]}){

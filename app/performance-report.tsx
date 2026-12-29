@@ -1,4 +1,5 @@
 'use client';
+import {round2} from '../lib/rounding.mjs';
 import React,{useMemo,useState} from 'react';
 import {ResponsiveContainer,LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip,Legend} from 'recharts';
 import {Printer,ChevronRight,ChevronDown,RotateCcw,Building2,UserRound,Activity,ListOrdered} from 'lucide-react';
@@ -11,7 +12,7 @@ const AREAS:any[]=[['dept','部门报告','部门对比、分数段与名单',Bu
 const COLORS:any={total:'#1f6f50',work:'#2f6fb5',quality:'#c27c1a',collaboration:'#8a4fb3',prev:'#b9c7bf'};
 const monthLabel=(m:string)=>m?`${m.slice(0,4)}年${Number(m.slice(5))}月`:'—';
 const rangeLabel=(ms:string[])=>!ms.length?'—':ms.length===1?monthLabel(ms[0]):monthLabel(ms[0])+' — '+monthLabel(ms.at(-1)!);
-const fmt=(v:any)=>v===null||v===undefined?'—':Number(v).toFixed(Number.isInteger(v)?0:1);
+const fmt=(v:any)=>v===null||v===undefined?'—':String(round2(Number(v)));
 const pct=(a:number,b:number)=>b?Math.round(a*1000/b)/10+'%':'—';
 const delta=(a:any,b:any)=>a===null||b===null||a===undefined||b===undefined?null:Math.round((a-b)*10)/10;
 function Delta({v}:{v:number|null}){if(v===null)return <small className="subtle">—</small>;return <small className={v>0?'delta up':v<0?'delta down':'delta'}>{v>0?'+':''}{v}</small>;}
@@ -23,7 +24,7 @@ export function PerformanceReport({data,onExport,onSheet}:any){
  const popCount=(k:string)=>new Set((full?.cycles||[]).flatMap((c:any)=>c.records.filter((r:any)=>(r.category||'staff')===k).map((r:any)=>r.employeeId))).size;
  const latest=[...cycles].reverse().find(c=>c.records.some((r:any)=>r.status!=='active'))||cycles.at(-1);
  const [from,Fr]=useState<string>(latest?.month||''),[to,To]=useState<string>(latest?.month||''),[level,Lv]=useState(0),[dept,D]=useState(''),[employees,E]=useState<string[]>([]),[items,I]=useState<string[]>(REPORT_ITEMS.map(([k])=>k)),[who,W]=useState(''),[area,A]=useState('dept'),[person,Pp]=useState('');
- const months=cycles.map(c=>c.month),lo=from&&to&&from>to?to:from,hi=from&&to&&from>to?from:to;
+ const months=[...new Set<string>([...cycles.map(c=>c.month),...(rep?.regulars||[]).map((x:any)=>x.month)])].sort(),lo=from&&to&&from>to?to:from,hi=from&&to&&from>to?from:to;
  const inRange=useMemo(()=>cycles.filter(c=>(!lo||c.month>=lo)&&(!hi||c.month<=hi)).flatMap(c=>c.records),[cycles,lo,hi]);
  const deptOptions=useMemo(()=>departmentOptions(inRange,level),[inRange,level]),activeDept=level>0&&deptOptions.includes(dept)?dept:'';
  const people=useMemo(()=>{const m=new Map<string,any>();for(const r of inRange)if(level<=0||!activeDept||deptKey(r.path,level)===activeDept)m.set(r.employeeId,{id:r.employeeId,name:r.name,dept:r.path.join(' > ')});return [...m.values()].sort((a,b)=>a.dept.localeCompare(b.dept,'zh-CN')||a.name.localeCompare(b.name,'zh-CN'));},[inRange,level,activeDept]);

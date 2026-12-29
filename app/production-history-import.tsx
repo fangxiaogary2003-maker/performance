@@ -3,7 +3,7 @@ import React,{useState} from 'react';
 import {Upload,Download,Factory} from 'lucide-react';
 import {productionTemplateRows,matchHistoryRows,prepareSingleEntry,productionGrade} from '../lib/history-import.mjs';
 import {parseTableText} from '../lib/hrbp-okr-import.mjs';
-import {readFirstSheet} from '../lib/xlsx-read.mjs';
+import {readFirstSheet,decodeText} from '../lib/xlsx-read.mjs';
 import {sheetsWorkbookBytes,download} from '../lib/exports.mjs';
 import {Hint} from './hint';
 import {KIND_LABELS} from '../lib/assess-kind.mjs';
@@ -17,7 +17,7 @@ export function ProductionHistoryImport({data,people,checkState,today,onAction,b
  const checked=rows||[],okRows=checked.filter(r=>!r.problem),badRows=checked.filter(r=>r.problem&&!r.skip),skipped=checked.filter(r=>r.skip);
  const marked=people.filter((p:any)=>p.active&&p.category==='production').length;
  function template(){download(sheetsWorkbookBytes([['产线员工绩效导入',productionTemplateRows(people)]]),'产线员工绩效导入模板.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}
- async function file(f:File){E('');D('');F(f.name);try{R(/\.xlsx$/i.test(f.name)?await readFirstSheet(await f.arrayBuffer()):parseTableText(await f.text()));}catch(e:any){R(null);E(e.message||'无法读取文件，请使用导入模板（.xlsx）或 CSV');}}
+ async function file(f:File){E('');D('');F(f.name);try{R(/\.xlsx$/i.test(f.name)?await readFirstSheet(await f.arrayBuffer()):parseTableText(decodeText(await f.arrayBuffer())));}catch(e:any){R(null);E(e.message||'无法读取文件，请使用导入模板（.xlsx）或 CSV');}}
  async function confirm(){
   if(!okRows.length)return;const replaced=okRows.filter(r=>r.previous!=null).length;
   if(!window.confirm(`确认导入 ${okRows.length} 条产线员工绩效？${replaced?`\n其中 ${replaced} 条同一员工同一月份已导入过，将被新数据替换（旧数据保留在记录中）。`:''}${badRows.length?`\n有问题的 ${badRows.length} 行不会导入。`:''}`))return;

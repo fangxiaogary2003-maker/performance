@@ -5,7 +5,7 @@ import {historyTemplateRows,historyGuideRows,matchHistoryRows,prepareSingleEntry
 import {PERSON_TYPES} from '../lib/employment-type.mjs';
 import {KIND_LABELS,quarterOf,quarterLabel,quarterMonths} from '../lib/assess-kind.mjs';
 import {parseTableText} from '../lib/hrbp-okr-import.mjs';
-import {readFirstSheet} from '../lib/xlsx-read.mjs';
+import {readFirstSheet,decodeText} from '../lib/xlsx-read.mjs';
 import {sheetsWorkbookBytes,download} from '../lib/exports.mjs';
 import {DepartmentGroups} from './department-groups';
 import {Hint} from './hint';
@@ -29,7 +29,7 @@ function SingleEntry({people,checkState,today,onAction,busy,entry,setEntry}:any)
  const set=(k:string,v:string)=>{setEntry({...entry,[k]:v});ER('');MS('');};
  // 选员工后带出人员管理中的员工类型；仅季度考核的人员默认季度。考过转正的，当时是试用期员工。
  const choose=(id:string)=>{const p=people.find((p:any)=>p.id===id);setEntry({...entry,personId:id,type:!p||p.type==='production'?'':entry.kind==='regular'?'probation':p.type});ER('');MS('');};
- const setKind=(kind:string)=>{setEntry({...entry,kind,type:kind==='regular'?'probation':entry.type,month:kind==='quarter'&&entry.month?quarterMonths(quarterOf(entry.month)).at(-1):entry.month});ER('');MS('');};
+ const setKind=(kind:string)=>{setEntry({...entry,kind,type:kind==='regular'?'probation':entry.kind==='regular'?(people.find((p:any)=>p.id===entry.personId)||{}).type||'':entry.type,month:kind==='quarter'&&entry.month?quarterMonths(quarterOf(entry.month)).at(-1):entry.month});ER('');MS('');};
  const quarter=entry.kind==='quarter',items=historyItems(entry.type||'regular',entry.kind),picked=people.find((p:any)=>p.id===entry.personId);
  const q=who.trim().toLowerCase(),options=people.filter((p:any)=>p.id===entry.personId||!q||(p.name+' '+p.department).toLowerCase().includes(q));
  const groups=new Map<string,any[]>();for(const p of options){const d=p.department||'未设置部门';if(!groups.has(d))groups.set(d,[]);groups.get(d)!.push(p);}
@@ -72,7 +72,7 @@ export function HistoryImport({data,onAction,busy}:any){
  const q=query.trim().toLowerCase(),shown=records.filter(r=>(!month||r.month===month)&&(!q||(r.name+' '+r.department).toLowerCase().includes(q)));
  if(!h)return null;
  function template(){download(sheetsWorkbookBytes([['历史绩效导入',historyTemplateRows(people)],['填写说明',historyGuideRows()]]),'历史绩效导入模板.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}
- async function file(f:File){E('');D('');F(f.name);try{const table=/\.xlsx$/i.test(f.name)?await readFirstSheet(await f.arrayBuffer()):parseTableText(await f.text());R(table);}catch(e:any){R(null);E(e.message||'无法读取文件，请使用导入模板（.xlsx）或 CSV');}}
+ async function file(f:File){E('');D('');F(f.name);try{const table=/\.xlsx$/i.test(f.name)?await readFirstSheet(await f.arrayBuffer()):parseTableText(decodeText(await f.arrayBuffer()));R(table);}catch(e:any){R(null);E(e.message||'无法读取文件，请使用导入模板（.xlsx）或 CSV');}}
  function fromPaste(){E('');D('');F('');R(parseTableText(paste));}
  async function confirm(){
   if(!okRows.length)return;const replaced=okRows.filter(r=>r.previous!=null).length;

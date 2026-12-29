@@ -2,7 +2,7 @@
 import React,{useMemo,useState} from 'react';
 import {Upload,Download,X,FileSpreadsheet} from 'lucide-react';
 import {okrImportForms,okrTemplateRows,parseTableText,matchOkrRows} from '../lib/hrbp-okr-import.mjs';
-import {readFirstSheet} from '../lib/xlsx-read.mjs';
+import {readFirstSheet,decodeText} from '../lib/xlsx-read.mjs';
 import {sheetsWorkbookBytes,download} from '../lib/exports.mjs';
 // HRBP bulk import of OKR scores: download the month's template, fill it in Excel, upload (or paste), check the preview, confirm.
 export function OkrImportButton({data,cycleId,onAction,busy}:any){
@@ -16,7 +16,7 @@ function OkrImportDialog({data,cycleId,forms,onAction,busy,onClose}:any){
  const [rows,R]=useState<any[]|null>(null),[paste,P]=useState(''),[error,E]=useState(''),[fileName,F]=useState(''),[done,D]=useState('');
  const ok=(rows||[]).filter(r=>!r.problem),bad=(rows||[]).filter(r=>r.problem&&!r.skip),skipped=(rows||[]).filter(r=>r.skip);
  function template(){download(sheetsWorkbookBytes([['OKR得分导入',okrTemplateRows(forms)]]),month+'_OKR得分导入模板.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}
- async function file(f:File){E('');F(f.name);try{const table=/\.xlsx$/i.test(f.name)?await readFirstSheet(await f.arrayBuffer()):parseTableText(await f.text());R(matchOkrRows(table,forms));}catch(e:any){R(null);E(e.message||'无法读取文件，请使用导入模板（.xlsx）或 CSV');}}
+ async function file(f:File){E('');F(f.name);try{const table=/\.xlsx$/i.test(f.name)?await readFirstSheet(await f.arrayBuffer()):parseTableText(decodeText(await f.arrayBuffer()));R(matchOkrRows(table,forms));}catch(e:any){R(null);E(e.message||'无法读取文件，请使用导入模板（.xlsx）或 CSV');}}
  function fromPaste(){E('');F('');R(matchOkrRows(parseTableText(paste),forms));}
  async function confirm(){if(!ok.length)return;const replaced=ok.filter(r=>r.previous!=null).length;if(!window.confirm(`确认导入 ${month} OKR得分 ${ok.length} 人？${replaced?`\n其中 ${replaced} 人已有分数，将被新分数替换（原分数保留在历史记录中）。`:''}${bad.length?`\n有问题的 ${bad.length} 行不会导入。`:''}`))return;
   const res=await onAction('importHrbpOkr',{cycleId,items:ok.map(r=>({id:r.id,score:r.score,comment:r.comment}))},false);if(res){D(`已导入 ${ok.length} 人的OKR得分。`);R(null);P('');}}

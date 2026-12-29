@@ -1,15 +1,15 @@
 {
- "application_version": "0.59.0",
+ "application_version": "0.60.0",
  "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
- "tests_passed": 847,
+ "tests_passed": 866,
  "frontend_sha256": {
   "selfhost/public/app.css": "bdbdbb16b8e25cca85a01c45c4130f8d855630b86239a3ee74dc5dd6def5a3f8",
-  "selfhost/public/app.js": "006ad44d43f86aaa0709e7b49d9686f2245349a8936f46a812eb06e3247e0b4e",
+  "selfhost/public/app.js": "ff8b1ff357cb06939fe3669448e7f145dccaca88bed53ea044695ede4f4f8361",
   "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
  },
- "ui_revision": "2026-12-29-history-import-kinds",
- "change_scope": "history_import_person_type_cycle_kind_items",
- "backup_source_commit": "ff1a331579ef3cf06df08434767fd995f6a0db0f",
+ "ui_revision": "2026-12-29-full-audit-fixes",
+ "change_scope": "full_audit_scoring_privacy_workflow_import_fixes",
+ "backup_source_commit": "af3dae4fe2bd33c761c3fbb30c6a1bb5d5e8067b",
  "preserved_production_patch": "20261126T083543Z-sso-entries",
- "backup_branch": "backup/before-history-kinds-20261229"
+ "backup_branch": "backup/before-audit-fixes-20261229"
 }

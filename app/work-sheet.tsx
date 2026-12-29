@@ -6,13 +6,13 @@ import {WORK_SHEET_RULE,SHEET_TYPES,PRODUCTION_SHEET,typeName,productionGuideRow
 import {parseTableText} from '../lib/hrbp-okr-import.mjs';
 import {SheetGrid} from './sheet-grid';
 import {ScoreCheck,useScoreCheck} from './score-check';
-import {readFirstSheet} from '../lib/xlsx-read.mjs';
+import {readFirstSheet,decodeText} from '../lib/xlsx-read.mjs';
 import {sheetsWorkbookBytes,download} from '../lib/exports.mjs';
 type Any=any;
 const XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const r2=(v:number)=>Math.round((v+Number.EPSILON)*100)/100;
 const time=(v:string)=>v?new Date(v).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
-const readTable=async(f:File)=>/\.xlsx$/i.test(f.name)?readFirstSheet(await f.arrayBuffer()):parseTableText(await f.text());
+const readTable=async(f:File)=>/\.xlsx$/i.test(f.name)?readFirstSheet(await f.arrayBuffer()):parseTableText(decodeText(await f.arrayBuffer()));
 const totalWeight=(rows:Any[])=>r2(rows.reduce((n,r)=>n+(typeof r.weight==='number'&&Number.isFinite(r.weight)?r.weight:0),0));
 const BLANK={title:'',weight:null,standard:'',due:'',result:'',finishedAt:'',selfTimeliness:null,selfQuality:null,selfNote:'',managerTimeliness:null,managerQuality:null,managerComment:'',source:''};
 const BLANK_KPI={type:'kpi',title:'',weight:null,goal:'',standard:'',due:'',criteria:'',result:'',selfScore:null,selfNote:'',managerScore:null,managerComment:'',source:''};

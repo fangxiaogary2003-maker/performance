@@ -1,4 +1,5 @@
 'use client';
+import {round2} from '../lib/rounding.mjs';
 import React,{useMemo,useState} from 'react';
 import {ResponsiveContainer,LineChart,Line,BarChart,Bar,XAxis,YAxis,CartesianGrid,Tooltip,Legend} from 'recharts';
 import {Search} from 'lucide-react';
@@ -8,7 +9,7 @@ import {personSummaries,personReport,monthStats,itemStats,deptMonthMatrix,REPORT
 const COLORS:any={total:'#1f6f50',work:'#2f6fb5',quality:'#c27c1a',collaboration:'#8a4fb3',dept:'#8fb7a3',all:'#b9c7bf'};
 const monthLabel=(m:string)=>m?`${m.slice(0,4)}年${Number(m.slice(5))}月`:'—';
 const shortMonth=(m:string)=>m?`${m.slice(2,4)}.${m.slice(5)}`:'';
-const fmt=(v:any)=>v===null||v===undefined?'—':Number(v).toFixed(Number.isInteger(v)?0:1);
+const fmt=(v:any)=>v===null||v===undefined?'—':String(round2(Number(v)));
 const diff=(a:any,b:any)=>a===null||b===null||a===undefined||b===undefined?null:Math.round((a-b)*10)/10;
 const STATUS:any={active:'进行中',published:'已发布',archived:'已归档',imported:'历史导入'};
 const ITEM_NAME:any=Object.fromEntries(REPORT_ITEMS);
