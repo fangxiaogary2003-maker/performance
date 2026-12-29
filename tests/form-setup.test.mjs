@@ -59,7 +59,7 @@ test('HRBP先设任务，员工补齐后才能提交，之后上级才能评分'
  assert(sheetWaiting(a));assert.equal(managerSheetPending(a),false);assert.equal(employeeTodo(a,[],P('e1')).stage,'work_sheet');assert.throws(()=>submitSelf(s,P,a),/工作任务考核表/);
  assert.throws(()=>mutate(s,P('m'),'scoreWorkSheet',{id:a.id,version:a.workSheet.version,rows:[{id:a.workSheet.rows[0].id,timeliness:8,quality:8,comment:''}]}),/员工填写|提交/);
  assert.throws(()=>fill(s,P,a,{result:''}),/完成情况/);assert.throws(()=>fill(s,P,a,{selfQuality:9.5}),/自评说明/);
- fill(s,P,a,{title:'改名',weight:50,standard:'降低要求',due:'随便'});
+ for(const over of [{title:'改名'},{weight:50},{standard:'降低要求'},{due:'随便'}])assert.throws(()=>fill(s,P,a,over),/不能再改/);fill(s,P,a);
  assert.deepEqual([a.workSheet.rows[0].title,a.workSheet.rows[0].weight,a.workSheet.rows[0].standard,a.workSheet.rows[0].due],['上线客服系统',100,'全部功能可用','12月20日前']);assert(sheetFilled(a.workSheet));
  submitSelf(s,P,a);assert(managerSheetPending(a));
  mutate(s,P('m'),'scoreWorkSheet',{id:a.id,version:a.workSheet.version,rows:[{id:a.workSheet.rows[0].id,timeliness:8,quality:9,comment:'资料齐全'}]});assert.equal(effectiveOkr(a).score,85);

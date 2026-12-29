@@ -6,6 +6,8 @@ export function confirmSetup(s,id){
  if(setupProblem(a)&&!a.workSheet)a.directScore={by:'test',at:'2026-12-01T00:00:00.000Z'};
  a.formConfirm={key:keyOf(a),by:'test',byName:'HRBP',at:'2026-12-01T00:00:00.000Z'};
 }
+// 回到HRBP确认之前。
+export function unconfirm(s,id){delete s.assessments.find(a=>a.id===id).formConfirm;}
 // 员工按正常流程填写：先录入任务，考评表确认后再填完成情况和自评。任何一步不通过，都不保存。
 export function employeeSave(s,u,id,rows,version,mutate){
  const find=x=>x.assessments.find(a=>a.id===id),withIds=(a,list)=>list.length===a.workSheet.rows.length?list.map((r,i)=>r&&{...r,id:r.id||a.workSheet.rows[i].id}):list;

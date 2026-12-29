@@ -77,7 +77,7 @@ function FormRow({data,r,a,crossOn,production,canCross,unset,active,onAction,bus
   onOpen({way:k});
  }
  const typeText=!x||!a||a.externalOkr||!r.task?'—':x.way==='direct'||(!sheet&&a.hrbpOkrEvaluation)?'不用选择':!sheet&&x.way==='bitable'?'按表头识别':!sheet&&x.way==='copy'?'与引用的一致':!edit?(SHEET_TYPES as Any)[x.type]||'未选择':'';
- const by=r.task?.linkId?'多维表格联动':r.task?.enteredBy?(ENTERED_BY as Any)[r.task.enteredBy]+(r.task.enteredBy!=='employee'&&r.task.enteredByName?' · '+r.task.enteredByName:''):'';
+ const by=r.task?.linkId?'多维表格联动':r.task?.enteredBy?(ENTERED_BY as Any)[r.task.enteredBy]+(r.task.enteredBy!=='employee'&&r.task.enteredByName?' · '+r.task.enteredByName:'')+(r.task.editedByName?'，'+r.task.editedByName+' 改过':''):'';
  const problem=x?.problem||(unset?'未设置':''),done=x?.state==='confirmed'&&!problem,closed=!!a&&!moduleEnabled(a,'okr');
  const state=!r.task?<>—</>:closed?<span className="subtle">本期已关闭</span>:problem?<span className="forms-check is-bad"><AlertCircle size={15}/>{problem}</span>:<><span className="forms-check"><Check size={15}/>{sourceLabel(r)}</span>{by&&<small>{by}</small>}</>;
  const cell=(label:string,body:Any,extra='',more:Any=null)=><td data-label={label} className={extra}><div>{body}{more}</div></td>;

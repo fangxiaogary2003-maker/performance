@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {confirmSetup,employeeSave} from './confirm-setup.mjs';
+import {unconfirm,confirmSetup,employeeSave} from './confirm-setup.mjs';
 import {emptyState,mutate,view as project} from '../lib/performance.mjs';
 import {FORM_TEMPLATE} from '../lib/form-engine.mjs';
 import {monthlyFormSource,monthlyFormEditSource} from '../lib/monthly-form.mjs';
@@ -33,14 +33,14 @@ test('直属上级可以录入下属任务，自动出现在HRBP的考评表维�
  save(f,'m','manager',a,[plan({...done,managerTimeliness:10,managerQuality:10})]);
  assert.equal(a.workSheet.kind,'manager');assert.equal(a.workSheet.rows[0].result,'','上级不能替员工填写');assert.equal(a.workSheet.rows[0].managerTimeliness,undefined);
  const t=roster(f,'h',a.id);assert.equal(t.source,'考核表');assert.equal(t.enteredBy,'manager');assert.equal(t.enteredByName,'主管');
- save(f,'e1','employee',a,a.workSheet.rows.map(r=>({...r,...done,title:'改名',weight:50})));assert.equal(a.workSheet.rows[0].title,'上线客服系统');assert.equal(a.workSheet.kind,'manager');assert.equal(a.workSheet.filledByName,'张三');
- save(f,'m','manager',a,[{...a.workSheet.rows[0],due:'12月25日前'}]);assert.equal(a.workSheet.rows[0].due,'12月25日前');assert.equal(a.workSheet.rows[0].result,'已上线');
- submit(f,a);assert.throws(()=>save(f,'m','manager',a,a.workSheet.rows),/已填写完成/);
+ save(f,'e1','employee',a,a.workSheet.rows.map(r=>({...r,...done})));assert.throws(()=>save(f,'e1','employee',a,a.workSheet.rows.map(r=>({...r,title:'改名'}))),/不能再改/);assert.equal(a.workSheet.rows[0].title,'上线客服系统');assert.equal(a.workSheet.kind,'manager');assert.equal(a.workSheet.filledByName,'张三');
+ assert.throws(()=>save(f,'m','manager',a,a.workSheet.rows),/已由HRBP确认/);unconfirm(f.s,a.id);save(f,'m','manager',a,[{...a.workSheet.rows[0],due:'12月25日前'}]);assert.equal(a.workSheet.rows[0].due,'12月25日前');assert.equal(a.workSheet.rows[0].result,'已上线');
+ submit(f,a);assert.throws(()=>save(f,'m','manager',a,a.workSheet.rows),/已由HRBP确认/);
  mutate(f.s,f.P('m'),'scoreWorkSheet',{id:a.id,version:a.workSheet.version,rows:[{id:a.workSheet.rows[0].id,timeliness:8,quality:9,comment:'资料齐全'}]});assert.equal(effectiveOkr(a).score,85);
 });
 test('只有直属上级能以上级身份录入；员工先录入的上级也能改，版本冲突会提示',()=>{
  const f=fixture(),a=f.A('e1');for(const u of ['m2','h','e1','admin'])assert.throws(()=>save(f,u,'manager',a,[plan()]),/仅直属上级/);
- save(f,'e1','employee',a,[plan(done)]);assert.equal(roster(f,'h',a.id).enteredBy,'employee');assert.throws(()=>save(f,'m','manager',a,[plan()],0),/刚被更新/);
+ save(f,'e1','employee',a,[plan(done)]);assert.equal(roster(f,'h',a.id).enteredBy,'employee');unconfirm(f.s,a.id);assert.throws(()=>save(f,'m','manager',a,[plan()],0),/刚被更新/);
  save(f,'m','manager',a,[{...a.workSheet.rows[0],weight:60},plan({title:'第二项',weight:40})]);assert.equal(a.workSheet.rows[0].result,'已上线');assert.equal(a.workSheet.rows[1].result,'');assert.equal(a.workSheetHistory.length,1);
  assert.throws(()=>save(f,'m','manager',a,[null]),/格式无效/);
 });
@@ -74,7 +74,8 @@ test('多维表多出的列自动排在14列之后；薪资等不读取；空列
  assert.deepEqual(extraHeaders(seen(f,'e1',a.id).workSheet.rows),['项目阶段']);save(f,'e1','employee',a,seen(f,'e1',a.id).workSheet.rows.map(r=>({...r,...done})));assert.deepEqual(extraHeaders(a.workSheet.rows),['项目阶段','上级建议分']);
  const l=f.s.taskLinks[0];assert.equal(applyTaskLink(f.s,l.id,{snapshot:snap(NAMES,[ROW()])},mutate).changed,false);
  const r=applyTaskLink(f.s,l.id,{snapshot:snap(NAMES,[ROW('三期')])},mutate);assert.equal(r.updated,1);assert.equal(a.workSheet.rows[0].extra[0][1],'三期');assert.equal(a.workSheet.rows[0].result,'已上线');
- assert.throws(()=>save(f,'m','manager',a,a.workSheet.rows),/多维表格联动/);
+ // 上级在系统里改过后，表格再更新也不覆盖。
+ unconfirm(f.s,a.id);save(f,'m','manager',a,[{...a.workSheet.rows[0],due:'上级改的时间'}]);assert.equal(a.workSheet.linkId,undefined);applyTaskLink(f.s,l.id,{snapshot:snap(NAMES,[ROW('四期')])},mutate);assert.equal(a.workSheet.rows[0].due,'上级改的时间');
 });
 test('列名先按模板完全匹配；Excel多出的列同样靠后，数字不会被当成日期',()=>{
  assert.deepEqual(WORK_SHEET_COLUMNS.map(c=>c.label),WORK_SHEET_HEADERS);

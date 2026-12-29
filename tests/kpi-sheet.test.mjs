@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {confirmSetup,employeeSave} from './confirm-setup.mjs';
+import {unconfirm,confirmSetup,employeeSave} from './confirm-setup.mjs';
 import {emptyState,mutate,view as project} from '../lib/performance.mjs';
 import {FORM_TEMPLATE} from '../lib/form-engine.mjs';
 import {monthlyFormSource,monthlyFormEditSource} from '../lib/monthly-form.mjs';
@@ -41,7 +41,8 @@ test('KPI全流程：HRBP设指标，员工填完成情况和自评，上级给�
  const f=fixture(),a=f.A('e1');save(f,'h','hrbp',a,[kpi({weight:60}),kpi({title:'回款率',weight:40})]);
  assert.equal(roster(f,'h',a.id).type,'kpi');assert.match(employeeTodo(a,[],f.P('e1')).body,/每项指标/);assert.throws(()=>submit(f,a),/目标完成情况和自评分/);
  // 员工改不了指标、目标和评分标准。
- save(f,'e1','employee',a,a.workSheet.rows.map(r=>({...r,...filled,goal:'改低',criteria:'随便',type:undefined,managerScore:10})));
+ for(const over of [{goal:'改低'},{criteria:'随便'}])assert.throws(()=>save(f,'e1','employee',a,a.workSheet.rows.map(r=>({...r,...filled,...over}))),/不能再改/);
+ save(f,'e1','employee',a,a.workSheet.rows.map(r=>({...r,...filled,type:undefined,managerScore:10})));
  assert.equal(a.workSheet.rows[0].goal,'95%以上');assert.equal(a.workSheet.rows[0].criteria,kpi().criteria);assert.equal(a.workSheet.rows[0].type,'kpi');assert.equal(a.workSheet.rows[0].managerScore,undefined);submit(f,a);
  const [x,y]=a.workSheet.rows,score=(u,rows)=>mutate(f.s,f.P(u),'scoreWorkSheet',{id:a.id,version:a.workSheet.version,rows});
  assert.throws(()=>score('m',[{id:x.id,score:80,comment:''},{id:y.id,score:8,comment:''}]),/0—10分/);assert.throws(()=>score('m',[{id:x.id,score:9.5,comment:''},{id:y.id,score:8,comment:''}]),/必须填写上级评语/);assert.throws(()=>score('h',[]),/仅直属上级/);
@@ -73,7 +74,7 @@ test('权重、必填项和10分制检查同样适用；一张表不能混用两
  assert.throws(()=>save(f,'h','hrbp',a,[kpi({weight:50}),plan({weight:50})]),/只能用一种指标类型/);assert.deepEqual(sheetProblems([kpi()],{plan:true}),[]);
 });
 test('上级或HRBP可以更换指标类型：完成情况保留，自评重新填写，原表进历史',()=>{
- const f=fixture(),a=f.A('e1');save(f,'e1','employee',a,[plan(done)]);
+ const f=fixture(),a=f.A('e1');save(f,'e1','employee',a,[plan(done)]);unconfirm(f.s,a.id);
  save(f,'m','manager',a,[kpi({id:a.workSheet.rows[0].id})]);const r=a.workSheet.rows[0];assert.equal(r.type,'kpi');assert.equal(r.result,'已上线');assert.equal(r.selfScore,null);assert.equal(r.selfTimeliness,undefined);assert.equal(r.finishedAt,undefined);assert.equal(a.workSheetHistory.length,1);
  save(f,'h','hrbp',a,[plan()]);assert.equal(a.workSheet.rows[0].type,undefined);assert.equal(a.workSheet.rows[0].selfTimeliness,null);
 });
