@@ -12,7 +12,7 @@ const COLORS=['#1f6f50','#2f6fb5','#c27c1a','#8a4fb3','#c0453a','#3a9aa6','#7a8b
 const kindSuffix=(r:any)=>r.kind==='quarter'?'（季度考核）':r.kind==='regular'?'（转正考核）':'';
 const monthLabel=(m:string)=>m?`${m.slice(0,4)}年${Number(m.slice(5))}月`:'—';
 const fmt=(v:any)=>v===null||v===undefined?'—':Number(v).toFixed(Number.isInteger(v)?0:1);
-const STATUS:any={published:'已发布',archived:'已归档'};
+const STATUS:any={published:'已发布',archived:'已归档',imported:'历史导入'};
 function Empty({text}:{text:string}){return <div className="empty"><b>{text}</b></div>;}
 function ItemTrend({rows}:{rows:any[]}){
  const data=rows.map(r=>({month:monthLabel(r.month)+(r.kind?kindSuffix(r):''),...r.scores}));
@@ -44,8 +44,9 @@ function ResultsBody({data,onExport,onSheet}:any){
 }
 // “绩效报告”的员工报告里：该员工全部已发布结果，含季度、转正考核，可查看考核表和下载归档。
 export function PersonResults({data,employeeId,onExport,onSheet}:any){
- const rows=(data.results||[]).filter((r:any)=>r.employeeId===employeeId).reverse();if(!rows.length)return null;
- return <details className="report-block report-more person-results no-print"><summary>全部已发布结果与考核表（{rows.length} 份，含季度、转正考核）</summary><ResultTable {...fileLinks(data,onSheet,onExport)} rows={rows} onExport={onExport}/></details>;
+ const imported=[...(data.reports?.cycles||[]).flatMap((c:any)=>c.records.filter((r:any)=>r.status==='imported').map((r:any)=>({...r,month:c.month}))),...(data.reports?.regulars||[])];
+ const rows=[...(data.results||[]),...imported].filter((r:any)=>r.employeeId===employeeId).sort((a:any,b:any)=>b.month.localeCompare(a.month));if(!rows.length)return null;
+ return <details className="report-block report-more person-results no-print"><summary>全部已发布结果与考核表（{rows.length} 份，含季度、转正考核和历史导入）</summary><ResultTable {...fileLinks(data,onSheet,onExport)} rows={rows} onExport={onExport}/></details>;
 }
 function ResultTable({rows,archiveOf,onExport,sheetOf=()=>null}:any){
  const sheets=rows.some((r:any)=>sheetOf(r));

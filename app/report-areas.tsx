@@ -13,6 +13,8 @@ const diff=(a:any,b:any)=>a===null||b===null||a===undefined||b===undefined?null:
 const STATUS:any={active:'进行中',published:'已发布',archived:'已归档',imported:'历史导入'};
 const ITEM_NAME:any=Object.fromEntries(REPORT_ITEMS);
 function Delta({v}:{v:number|null}){if(v===null)return <small className="subtle">—</small>;return <small className={v>0?'delta up':v<0?'delta down':'delta'}>{v>0?'+':''}{v}</small>;}
+// 季度考核、试用期员工的标记；季度考核附带它特有的两项得分。
+export function RecordTags({r}:any){return <>{r.kind==='quarter'&&<em className="etype-tag">季度</em>}{r.etype==='probation'&&r.category!=='production'&&<em className="etype-tag">试用期</em>}{r.kind==='quarter'&&r.scores&&(r.scores.profit!=null||r.scores.talent!=null)&&<small>公司季度利润 {fmt(r.scores.profit)} · 人才建设 {fmt(r.scores.talent)}</small>}</>;}
 // Score colour band used by heat cells and badges.
 export const heat=(v:any)=>v===null||v===undefined?'':v>=90?'h4':v>=80?'h3':v>=70?'h2':'h1';
 function Stat({label,value,note}:any){return <div><small>{label}</small><b>{value}</b>{note&&<span>{note}</span>}</div>;}
@@ -61,7 +63,7 @@ export function EmployeeArea({records,allRecords,picked,onPick,extra}:any){
      <Line dataKey="self" name="本人" stroke={COLORS.total} strokeWidth={3} dot={{r:3}} connectNulls/><Line dataKey="dept" name="部门均值" stroke={COLORS.dept} strokeDasharray="5 4" dot={false} connectNulls/><Line dataKey="all" name="全员均值" stroke={COLORS.all} strokeDasharray="2 4" dot={false} connectNulls/></LineChart></ResponsiveContainer></div></div>}
    </>:<p className="report-note">所选时间段内该员工还没有已出结果的考核（只有进行中的考核单）。</p>}
    <div className="report-block"><h4>逐月明细</h4><div className="table-scroll"><table className="people-table report-table"><thead><tr><th>月份</th><th>状态</th>{REPORT_ITEMS.map(([k,l]:any)=><th key={k}>{l}</th>)}<th>等级</th><th>部门均值</th><th>比部门</th></tr></thead>
-    <tbody>{rep.months.map((m:any)=><tr key={m.id}><td>{monthLabel(m.month)}</td><td>{STATUS[m.status]||m.status}</td>{REPORT_ITEMS.map(([k]:any)=><td key={k}>{m.scores?<b>{fmt(m.scores[k])}</b>:'—'}</td>)}<td>{m.grade||'—'}</td><td>{fmt(m.deptAvg)}</td><td><Delta v={diff(m.scores?.total,m.deptAvg)}/></td></tr>)}</tbody></table></div></div>
+    <tbody>{rep.months.map((m:any)=><tr key={m.id}><td>{monthLabel(m.month)}<RecordTags r={m}/></td><td>{STATUS[m.status]||m.status}</td>{REPORT_ITEMS.map(([k]:any)=><td key={k}>{m.scores?<b>{fmt(m.scores[k])}</b>:'—'}</td>)}<td>{m.grade||'—'}</td><td>{fmt(m.deptAvg)}</td><td><Delta v={diff(m.scores?.total,m.deptAvg)}/></td></tr>)}</tbody></table></div></div>
    {extra?.(current)}
   </>}</div>
  </div>;
