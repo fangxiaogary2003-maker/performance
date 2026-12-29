@@ -1,15 +1,15 @@
 {
- "application_version": "0.60.0",
+ "application_version": "0.61.0",
  "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
- "tests_passed": 866,
+ "tests_passed": 871,
  "frontend_sha256": {
   "selfhost/public/app.css": "bdbdbb16b8e25cca85a01c45c4130f8d855630b86239a3ee74dc5dd6def5a3f8",
-  "selfhost/public/app.js": "ff8b1ff357cb06939fe3669448e7f145dccaca88bed53ea044695ede4f4f8361",
+  "selfhost/public/app.js": "94a9f7cdb404cd7775c5b234717b1a3cf52dc9ec20cdfe123a06e3a83d710699",
   "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
  },
- "ui_revision": "2026-12-29-full-audit-fixes",
- "change_scope": "full_audit_scoring_privacy_workflow_import_fixes",
- "backup_source_commit": "af3dae4fe2bd33c761c3fbb30c6a1bb5d5e8067b",
+ "ui_revision": "2026-12-29-permission-tighten",
+ "change_scope": "department_read_scope_and_hrbp_department_setting_limits",
+ "backup_source_commit": "cadf1f0c36211e7af5a5494b6ae2cdf8c27caefb",
  "preserved_production_patch": "20261126T083543Z-sso-entries",
- "backup_branch": "backup/before-audit-fixes-20261229"
+ "backup_branch": "backup/before-permission-tighten-20261229"
 }
