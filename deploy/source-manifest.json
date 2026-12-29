@@ -1,15 +1,15 @@
 {
- "application_version": "0.56.0",
+ "application_version": "0.57.0",
  "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
- "tests_passed": 838,
+ "tests_passed": 841,
  "frontend_sha256": {
   "selfhost/public/app.css": "79eaec637325c27bdd3ea2f378a5c3a311dad232273b3a5590733acfa0cdbab5",
-  "selfhost/public/app.js": "f8e066513fcbf8d96944f16628f2fec793c0d76e546bc3596f3e8f182810d421",
+  "selfhost/public/app.js": "3b4092380f22bcfdf0f6aec0c43572dbb46d66722bcaef3c705fe10995a54cf3",
   "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
  },
- "ui_revision": "2026-12-28-production-form",
- "change_scope": "setup_staff_categories_foldable_departments_production_task_only_form",
- "backup_source_commit": "e44a4bc735abc11f6425fa93ec831ab0dcaeecce",
+ "ui_revision": "2026-12-28-monthly-shares",
+ "change_scope": "monthly_shares_task50_cross20_quality30_from_2026_12",
+ "backup_source_commit": "20e378e4571787bf9d1b8d12a2df3d4e7b0bf781",
  "preserved_production_patch": "20261126T083543Z-sso-entries",
- "backup_branch": "backup/before-production-form-20261228"
+ "backup_branch": "backup/before-monthly-shares-20261228"
 }
