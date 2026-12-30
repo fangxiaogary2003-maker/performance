@@ -95,3 +95,43 @@ test('真实单源服务对多部门scope同步确认解锁及调出范围采用
   assert.throws(()=>externalOkrService(sql,{env:{DB},sourceConfig:{...config,scopes:[]}}),e=>e.status===500);
  }finally{sql.close();}
 });
+
+function linkedFixture(){
+ const f=fixture();delete f.a.hrbpOkrEvaluation;
+ f.s.externalOkrLinks=[{employeeId:f.p.id,openId:f.p.feishuOpenId,sourceId:config.sourceId,...scopeA}];
+ return f;
+}
+test('持续关联覆盖全部周期和跨年新单，按人员和年月取分，绝不复制上月分数',()=>{
+ const {s,p,a,b,admin}=linkedFixture();
+ for(const month of ['2026-12','2027-01','2027-02','2028-01']){
+  s.cycles.push({id:month,month});s.assessments.push({...clone(a),id:'new-'+month,cycleId:month});
+ }
+ const forms=s.assessments.slice(3);
+ applyExternalOkrSnapshot(s,snapshot([entry(p.feishuOpenId,87)]),config);
+ assert.equal(a.externalOkr.score,87);assert.equal(b.externalOkr,undefined);
+ for(const x of forms){assert.equal(x.externalOkr.month,x.cycleId);assert.equal(x.externalOkr.score,null);assert.equal(x.externalOkr.state,'incomplete');}
+ confirmExternalOkr(s,admin,a,{fingerprint:a.externalOkr.fingerprint},at);const locked=clone(a);
+ const data=snapshot(forms.map((x,i)=>({...entry(p.feishuOpenId,80+i),month:x.cycleId})));
+ applyExternalOkrSnapshot(s,data,config);
+ assert.deepEqual(forms.map(x=>x.externalOkr.score),[80,81,82,83]);assert.deepEqual(a,locked);
+ assert.equal(applyExternalOkrSnapshot(s,data,config).updated,0);
+});
+test('拆组只允许已复核的原部门和当前子部门，保留原HRBP快照，不放宽其他人的范围',()=>{
+ const {s,a,p,admin}=linkedFixture(),link=s.externalOkrLinks[0];
+ delete a.departmentId;delete a.departmentPath;p.departmentPathIds=['old',scopeA.departmentId];
+ a.hrbpAssignmentSnapshot={departmentId:'old',departmentPath:'中心甲'};const frozen=clone(a.hrbpAssignmentSnapshot);
+ assert.equal(matchExternalOkrScope(a,p,config,s),null);
+ link.previousGroup={id:'old',path:'中心甲'};
+ assert.equal(matchExternalOkrScope(a,p,config,s).departmentId,scopeA.departmentId);
+ assert.equal(matchExternalOkrScope(a,p,{...config,sourceId:'other'},s),null);
+ applyExternalOkrSnapshot(s,snapshot([entry(p.feishuOpenId)]),config);assert.equal(a.externalOkr.score,86);
+ confirmExternalOkr(s,admin,a,{fingerprint:a.externalOkr.fingerprint},at);assert.deepEqual(a.hrbpAssignmentSnapshot,frozen);
+ p.departmentPathIds=['other',scopeA.departmentId];assert.equal(matchExternalOkrScope(a,p,config,s),null);
+});
+test('持续关联不覆盖人工、导入、已发布、转正、已停用或身份冲突的记录',()=>{
+ for(const setup of [f=>f.p.active=false,f=>f.a.kind='regular',f=>f.a.status='published',f=>f.a.workSheet={rows:[]},f=>f.a.formPlan={way:'excel'},f=>f.a.directScore=true,f=>f.a.hrbpOkrEvaluation={score:93},f=>f.p.feishuOpenId='ou_other',f=>f.s.people.push({...f.p,id:'duplicate'})]){
+  const f=linkedFixture();setup(f);const before=clone(f.a);
+  applyExternalOkrSnapshot(f.s,snapshot([entry(f.p.feishuOpenId)]),config);
+  assert.deepEqual(f.a,before);
+ }
+});

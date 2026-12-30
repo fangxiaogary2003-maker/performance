@@ -142,3 +142,15 @@ test('自动发现绑定仅在整源成功后持久化，重新创建服务仍�
   await f.service.sync({force:true});assert.equal(read,2);
  }finally{f.close();}
 });
+
+test('保持联动的固定来源约15分钟读取，不受当天已成功限制，失败后退避',async()=>{
+ const f=await fixture({sourceConfig:{...EXTERNAL_OKR_SOURCE,refreshMinutes:15}});
+ try{
+  await f.service.enable('admin');await f.service.tick();const n=f.calls.length;assert(n>0);
+  f.time('2026-12-10T01:14:59Z');assert.equal((await f.service.tick()).reason,'not_due');assert.equal(f.calls.length,n);
+  f.time('2026-12-10T01:15:00Z');f.fail(true);assert.equal((await f.service.tick()).failed,true);
+  f.time('2026-12-10T01:29:59Z');assert.equal((await f.service.tick()).reason,'retry_wait');
+  f.time('2026-12-10T01:30:00Z');f.fail(false);f.version(90);await f.service.tick();
+  assert.equal(f.service.status().lastSuccessAt,'2026-12-10T01:30:00.000Z');
+ }finally{f.close();}
+});

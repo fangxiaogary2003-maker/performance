@@ -9,7 +9,7 @@ function displayTime(value:any){
 }
 
 export function ExternalOkrEntry({data,a,onAction,busy}:any){
- const source=a.externalOkr,roles=data.user?.roles||[],admin=roles.includes('admin'),canView=admin||roles.includes('hrbp')||roles.includes('manager')||roles.includes('viewer')||a.access?.canReadFull||isHrbpOf(data.user,a)||a.status==='published';
+ const sync=a.externalOkrSync,source=a.externalOkr,roles=data.user?.roles||[],admin=roles.includes('admin'),canView=admin||roles.includes('hrbp')||roles.includes('manager')||roles.includes('viewer')||a.access?.canReadFull||isHrbpOf(data.user,a)||a.status==='published';
  const [working,setWorking]=useState(''),[unlocking,setUnlocking]=useState(false),[reason,setReason]=useState(''),[error,setError]=useState(''),pending=useRef(false);
  if(!source||!canView)return null;
  const score=typeof source.score==='number'&&Number.isFinite(source.score)?source.score:null,confirmed=source.state==='confirmed',ready=source.state==='pending'&&score!==null,person=data.people?.find((p:any)=>p.id===a.employeeId),editable=admin&&!data.pilot&&a.status==='active'&&person?.active===true&&!person.assessmentPaused&&moduleEnabled(a,'okr'),disabled=!!busy||!!working;
@@ -42,11 +42,12 @@ export function ExternalOkrEntry({data,a,onAction,busy}:any){
     <div><dt>数据来源</dt><dd><a href={source.sourceUrl} target="_blank" rel="noreferrer">{source.sourceName||'OKR多维表格'} <span aria-hidden="true">↗</span></a></dd></div>
     <div><dt>来源评分</dt><dd>已评分 {source.ratedCount??0} / {source.recordCount??0} 条任务记录</dd></div>
     <div><dt>最近同步</dt><dd>{displayTime(source.syncedAt)}</dd></div>
-    {source.checkedAt&&<div><dt>最近检查</dt><dd>{displayTime(source.checkedAt)}</dd></div>}
+    {sync?.lastRead?<div><dt>最近读取原表</dt><dd>{displayTime(sync.lastRead)}</dd></div>:source.checkedAt&&<div><dt>最近检查</dt><dd>{displayTime(source.checkedAt)}</dd></div>}
     {confirmed&&<div><dt>确认记录</dt><dd>{source.confirmedByName||'管理员'} · {displayTime(source.confirmedAt)}</dd></div>}
    </dl>
   </div>
-  <p className="external-okr-help">{confirmed?'管理员已确认本月份分数，来源表的后续修改不会自动覆盖本单。':'每天北京时间 09:00 自动读取来源表；评分完整后由管理员核对并确认。未确认的来源分数不会作为正式 OKR 得分。'}</p>
+  <p className="external-okr-help">{confirmed?'管理员已确认本月份分数，来源表的后续修改不会自动覆盖本单。':(sync?.refreshMinutes?'约每 '+sync.refreshMinutes+' 分钟读取一次飞书原表。':'每天北京时间 09:00 自动读取来源表。')+'评分完整后由管理员确认，确认前不计入正式 OKR 得分。'}</p>
+  {sync?.failed&&<p className="sheet-warning" role="alert">最近一次读取未成功，已保留上次数据。请核对飞书原表或稍后重新同步。</p>}
   {problems.length>0&&<div className="sheet-warning external-okr-problems" role={source.state==='error'?'alert':undefined}><b>来源数据需核对</b><ul>{problems.map((p:string,i:number)=><li key={i}>{p}</li>)}</ul></div>}
   {editable&&!confirmed&&<div className="external-okr-actions"><button type="button" disabled={disabled} onClick={()=>run('forceSyncExternalOkr',{id:a.id})}>{working==='forceSyncExternalOkr'?'正在同步…':'立即同步来源数据'}</button><button type="button" className="primary" disabled={disabled||!ready||!source.fingerprint} onClick={confirm}>{working==='confirmExternalOkr'?'正在确认…':'确认本月 OKR 分数'}</button></div>}
   {editable&&confirmed&&!unlocking&&<div className="external-okr-actions"><button type="button" disabled={disabled} onClick={()=>{setError('');setUnlocking(true);}}>重新开启同步</button></div>}

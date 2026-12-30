@@ -1,6 +1,7 @@
 'use client';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {PenLine,X,Save,Copy,CheckCheck,FileSpreadsheet,Table2,Hash,Check,AlertCircle} from 'lucide-react';
+import {ExternalOkrEntry} from './external-okr-entry';
 import {DepartmentGroups} from './department-groups';
 import {Hint} from './hint';
 import {AdjustRulesPanel,RuleRows} from './adjust-rules';
@@ -77,7 +78,8 @@ function FormRow({data,r,a,crossOn,production,canCross,unset,active,onAction,bus
   onOpen({way:k});
  }
  const typeText=!x||!a||a.externalOkr||!r.task?'—':x.way==='direct'||(!sheet&&a.hrbpOkrEvaluation)?'不用选择':!sheet&&x.way==='bitable'?'按表头识别':!sheet&&x.way==='copy'?'与引用的一致':!edit?(SHEET_TYPES as Any)[x.type]||'未选择':'';
- const by=r.task?.linkId?'多维表格联动':r.task?.enteredBy?(ENTERED_BY as Any)[r.task.enteredBy]+(r.task.enteredBy!=='employee'&&r.task.enteredByName?' · '+r.task.enteredByName:'')+(r.task.editedByName?'，'+r.task.editedByName+' 改过':''):'';
+ const ext=a?.externalOkr;
+ const by=ext?(a.externalOkrSync?.failed?'读取异常，保留上次数据':ext.state==='confirmed'?'已确认 · '+ext.score+' 分':ext.state==='pending'?'待确认 · '+ext.score+' 分':ext.recordCount?'已关联 · 已评分 '+(ext.ratedCount||0)+'/'+ext.recordCount+' 项':'已关联 · 待原表数据'):r.task?.linkId?'多维表格联动':r.task?.enteredBy?(ENTERED_BY as Any)[r.task.enteredBy]+(r.task.enteredBy!=='employee'&&r.task.enteredByName?' · '+r.task.enteredByName:'')+(r.task.editedByName?'，'+r.task.editedByName+' 改过':''):'';
  const problem=x?.problem||(unset?'未设置':''),done=x?.state==='confirmed'&&!problem,closed=!!a&&!moduleEnabled(a,'okr');
  const state=!r.task?<>—</>:closed?<span className="subtle">本期已关闭</span>:problem?<span className="forms-check is-bad"><AlertCircle size={15}/>{problem}</span>:<><span className="forms-check"><Check size={15}/>{sourceLabel(r)}</span>{by&&<small>{by}</small>}</>;
  const cell=(label:string,body:Any,extra='',more:Any=null)=><td data-label={label} className={extra}><div>{body}{more}</div></td>;
@@ -128,7 +130,8 @@ function SetupDialog({intent={},data,a,row,cycle,weights,canCross,onAction,onCon
    <section className="sheet-section"><div className="sheet-section-title"><div><h4>1 考核项目与权重</h4><p>{only?'产线员工没有综合素质和跨部门评分，工作任务占总分100%。':kind==='quarter'?'季度考核五项固定，跨部门为必评项目。':off?'该岗位不配置跨部门评分，权重已并入工作任务。':'该岗位没有跨部门协作时，可在上方选择“不配置跨部门”，权重自动并入工作任务。'}</p></div></div>
     <div className="form-weights">{itemsOf(kind,weights,off,only).map((x:Any)=><div key={x.key} className={x.weight==='不配置'?'is-off':''}><small>{x.name}</small><b>{x.weight}</b><span>{x.by}</span></div>)}</div>
     {canCross&&kind==='monthly'&&<p className="subtle">跨部门的选择会沿用到该员工之后的月度考核。{!off&&row.reviewerNames?.length<2&&'跨部门评分人在“考核人员维护 → 跨部门评分人指定”中设置。'}</p>}</section>
-   <section className="sheet-section"><div className="sheet-section-title"><div><h4>2 工作任务考评项</h4><p>{a.externalOkr?'该员工的得分由部门固定关联的多维表格同步，由管理员确认，不在这里设置。':!okrOn?'本期工作任务考评已关闭。':!live?'结果已发布，只能查看。':!mine?proxy?formSetProblem(data.user,a)+'。':'由该员工的HRBP设置，你可以查看。':only?'选择一种方式。前四种用同一张产线员工考核表；目标完成情况说明和评分由直属上级填写，评分后自动算出得分。':sheets?'选择一种方式。前四种用同一张考核表；员工填写完成情况和自评，上级评分后自动算出得分；员工或直属上级也可以自己录入任务。':'2026年12月之前的考核只能直接填写任务分。'}</p></div><span className={live&&row.setup?.problem?'is-unset':''}>{score!==null?score+' / 100':!live||!row.setup?'未评':row.setup.problem||'已设置好'}</span></div>
+   <section className="sheet-section"><div className="sheet-section-title"><div><h4>2 工作任务考评项</h4><p>{a.externalOkr?'已关联飞书原表。工作任务得分由原表同步，管理员核对后确认。':!okrOn?'本期工作任务考评已关闭。':!live?'结果已发布，只能查看。':!mine?proxy?formSetProblem(data.user,a)+'。':'由该员工的HRBP设置，你可以查看。':only?'选择一种方式。前四种用同一张产线员工考核表；目标完成情况说明和评分由直属上级填写，评分后自动算出得分。':sheets?'选择一种方式。前四种用同一张考核表；员工填写完成情况和自评，上级评分后自动算出得分；员工或直属上级也可以自己录入任务。':'2026年12月之前的考核只能直接填写任务分。'}</p></div><span className={live&&row.setup?.problem?'is-unset':''}>{a.externalOkr&&okrOn&&score===null?'待来源评分':score!==null?score+' / 100':!live||!row.setup?'未评':row.setup.problem||'已设置好'}</span></div>
+    {a.externalOkr&&okrOn&&<ExternalOkrEntry data={data} a={a} onAction={onAction} busy={busy||dirty}/>}
     {edit&&sheets&&<div className="form-ways" role="radiogroup" aria-label="工作任务考评方式">{WAYS.filter(([k]:Any)=>!proxy||k!=='bitable'||now===k).map(([k,l,Icon,d]:Any)=><button type="button" role="radio" aria-checked={way===k} key={k} className={way===k?'is-active':''} onClick={()=>pick(k)}><Icon size={17}/><span><b>{l}{now===k&&(a.workSheet||directChosen||a.hrbpOkrEvaluation)&&<i><Check size={12}/>使用中</i>}</b><small>{d}</small></span></button>)}</div>}
     {edit&&way==='direct'&&<DirectChoice data={data} a={a} chosen={directChosen} onAction={onAction} busy={busy}/>}
     {edit&&proxy&&<p className="notice-inline">你以管理员身份代{hrbpNames(data.people,a)||'HRBP'}设置任务。{way==='bitable'?'多维表格的导入和联动由HRBP操作；在这里修改并保存后，表格更新不再覆盖。':'完成情况、自评和评分仍由员工、上级和HRBP填写；多维表联动由HRBP操作。'}</p>}

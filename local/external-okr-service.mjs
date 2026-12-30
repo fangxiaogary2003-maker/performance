@@ -37,7 +37,7 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
  function scopedAssessment(s,id){
   const assessment=s.assessments.find(a=>a.id===id);ensure(assessment,'考核单不存在',404);
   const cfg=config(),employee=s.people.find(p=>p.id===assessment.employeeId);
-  ensure(matchExternalOkrScope(assessment,employee,cfg),'员工或本月考核不在此 OKR 来源配置的部门范围，不能操作此来源分数',403);
+  ensure(matchExternalOkrScope(assessment,employee,cfg,s),'员工或本月考核不在此 OKR 来源配置的部门范围，不能操作此来源分数',403);
   ensure(assessment.externalOkr?.sourceId===cfg.sourceId,'该考核单未绑定当前 OKR 来源',409);
   return assessment;
  }
@@ -109,7 +109,7 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
   if(actorId||assessmentId){const {state:s}=await company();admin(s,actorId);if(assessmentId)scopedAssessment(s,assessmentId);}
   ensure(typeof applySnapshot==='function','OKR 同步未配置业务处理器',500);
   const at=clock(),today=dateInBeijing(at),prior=syncState();
-  if(!force&&prior.lastSuccessDate===today)return {...status(),skipped:true,reason:'already_synced_today'};
+  if(!force&&!source.refreshMinutes&&prior.lastSuccessDate===today)return {...status(),skipped:true,reason:'already_synced_today'};
   const nonce=randomUUID(),claim=sql.prepare('INSERT INTO external_okr_sync_locks(id,nonce,expires) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET nonce=excluded.nonce,expires=excluded.expires WHERE external_okr_sync_locks.expires<?').run(source.sourceId,nonce,at.getTime()+15*60000,at.getTime());
   ensure(claim.changes,'外部 OKR 正在同步，请稍后重试',409);
   const renewLock=()=>{const now=clock().getTime(),result=sql.prepare('UPDATE external_okr_sync_locks SET expires=? WHERE id=? AND nonce=? AND expires>?').run(now+15*60000,source.sourceId,nonce,now);ensure(result.changes,'外部 OKR 同步锁已失效，本次不写入，请重试',409);};
@@ -129,7 +129,9 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
  async function tick(){
   if(demo||!config().enabled)return {skipped:true,reason:demo?'demo':'disabled'};
   const at=clock(),state=syncState();
-  if(hourInBeijing(at)<Number(source.hour)||state.lastSuccessDate===dateInBeijing(at))return {skipped:true,reason:'not_due'};
+  if(source.refreshMinutes){
+   if(at.getTime()-Date.parse(state.lastSuccessAt)<source.refreshMinutes*60000)return {skipped:true,reason:'not_due'};
+  }else if(hourInBeijing(at)<Number(source.hour)||state.lastSuccessDate===dateInBeijing(at))return {skipped:true,reason:'not_due'};
   if(state.lastAttemptAt&&state.lastError&&at.getTime()-Date.parse(state.lastAttemptAt)<15*60000)return {skipped:true,reason:'retry_wait'};
   try{return await sync();}catch(error){return {...status(),failed:true,error:safeFailure(error)};}
  }

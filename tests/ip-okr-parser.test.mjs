@@ -9,6 +9,15 @@ const row=(binding,{id='rec_one',owner='ou_employee',name='员工甲',period=bin
 const parse=(binding,records,extra={})=>parseIpOkrTable({binding,fields:schema(binding),records,sourceId:IP_OKR_SOURCE_ID,fetchedAt:at,...extra});
 const entry=(binding,records,extra={})=>parse(binding,records,extra).entries[0];
 
+test('知识产权仅忽略完全空白的占位行，公式默认零不能阻断或计入分数',()=>{
+ const m=IP_OKR_TABLE_BINDINGS[1],good=row(m),empty=row(m,{id:'blank',owner:null,period:null,title:'',weight:null,timeliness:null,quality:null,score:'0'});
+ const result=parse(m,[good,empty]);assert.deepEqual(result.entries,parse(m,[good]).entries);
+ assert.equal(result.excludedRecordCount,1);
+ for(const [key,value] of [['title','有任务'],['period',m.month],['weight',0],['timeliness',0],['quality',0],['score','25']]){
+  const bad=structuredClone(empty);bad.fields[m.fieldIds[key]]=value;
+  assert.throws(()=>parse(m,[good,bad]),/负责人/);
+ }
+});
 test('固定月份和字段绑定深冻结，两表不同周期/权重/分数字段独立读取',()=>{
  const [nov,dec]=IP_OKR_TABLE_BINDINGS;
  assert.equal(Object.isFrozen(IP_OKR_TABLE_BINDINGS),true);assert(IP_OKR_TABLE_BINDINGS.every(b=>Object.isFrozen(b)&&Object.isFrozen(b.fieldIds)));
