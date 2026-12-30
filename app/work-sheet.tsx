@@ -26,9 +26,9 @@ const dropsContent=(rows:Any[])=>rows.some(r=>Object.entries(r).some(([k,v])=>!S
 const downloadTemplate=(type:string,name:string,goal?:string)=>type==='production'?download(sheetsWorkbookBytes([[PRODUCTION_SHEET,workSheetTemplate(null,type)],['填写说明',productionGuideRows()]]),name+PRODUCTION_SHEET+'模板.xlsx',XLSX):download(sheetsWorkbookBytes([[type==='kpi'?'KPI指标考核表':'工作任务考核表',workSheetTemplate(null,type,goal)],['评分标准',type==='kpi'?kpiGuideRows():scoreGuideRows()]]),name+(type==='kpi'?'KPI指标考核表模板.xlsx':'工作任务考核表模板.xlsx'),XLSX);
 
 // 只读明细：与导入模板同样的列，附加列排在最后。
-export function WorkSheetDetail({sheet,waiting='待评分',goal}:Any){
+export function WorkSheetDetail({sheet,waiting='待评分',goal,files}:Any){
  const total=workSheetScore(sheet);
- return <><SheetGrid rows={sheet.rows} waiting={waiting} goal={goal}/>
+ return <><SheetGrid rows={sheet.rows} waiting={waiting} goal={goal} files={files}/>
   {total!==null&&<p className="work-sheet-total">工作任务得分 <b>{r2(total)}</b> 分（10分制），换算百分制 <b>{r2(total*10)}</b> 分</p>}</>;
 }
 const SCORING=['managerTimeliness','managerQuality','managerScore','managerComment'],SCORE_KEYS:Any={result:'result',managerTimeliness:'timeliness',managerQuality:'quality',managerScore:'score',managerComment:'comment'};
@@ -61,6 +61,8 @@ export function WorkSheetSection({data,a,kind,onAction,busy,way='',setup}:Any){
  const [rows,R]=useState<Any[]|null>(way==='online'&&canEdit&&!sheet?[blank(setup?.type)]:null),[baseVersion,BV]=useState(sheet?.version||0),[dirty,D]=useState(false),[error,E]=useState(''),[note,N]=useState(''),[paste,P]=useState<string|null>(null);
  const type=rows||sheet?rowsType(rows||sheet?.rows):tasksOnly(a)?'production':setup?setup.type:a.formPlan?.type||'okr',kpi=type==='kpi',production=type==='production',noun=production?'考核项目':kpi?'指标':'任务',goal=goalLabel(a);
  function switchType(next:string){if(next===type)return true;const list=rows||(sheet?editable(sheet.rows):null);if(!list)return true;if(!sheet&&!dirty){R([blank(next)]);return true;}if(next!=='production'&&dropsContent(list)&&!window.confirm('改为'+(SHEET_TYPES as Any)[next]+'后，名称、权重、交付标准、时间要求和完成情况会保留；目标、评分标准、自评和上级评分需要重新填写。确认更换？'))return false;if(!rows)BV(sheet?.version||0);R(convert(list,next));D(true);E('');return true;}
+ // 附件随时上传、立即保存，显示以服务器上的为准。
+ const files={formId:a.id,canEdit:canEdit&&kind==='employee'&&!waiting&&!production&&!!sheet,of:(r:Any)=>sheet?.rows.find((x:Any)=>x.id===r.id)?.files||[]};
  useDirty(dirty,!setup);const stale=rows!==null&&baseVersion!==(sheet?.version||0);
  const open=(next:Any[],changed:boolean)=>{R(editable(next));BV(sheet?.version||0);D(changed);E('');};
  const set=(i:number,k:string,v:Any)=>{R(rows!.map((r,n)=>n===i?{...r,[k]:v}:r));D(true);};
@@ -77,7 +79,7 @@ export function WorkSheetSection({data,a,kind,onAction,busy,way='',setup}:Any){
   }catch(e:Any){E(e.message||'无法读取，请使用导入模板');}
  }
  async function file(f:File){try{load(await readTable(f));}catch{E('无法读取文件，请使用导入模板（.xlsx）或 CSV');}}
- const clean=(list:Any[])=>list.map(({id,managerTimeliness,managerQuality,managerScore,managerComment,...r})=>hrbp?{...r,...(r.type==='production'?{managerScore}:{...(r.type==='kpi'?{managerScore}:{managerTimeliness,managerQuality}),managerComment})}:locked||manager?{...(id?{id}:{}),...r}:r);
+ const clean=(list:Any[])=>list.map(({id,files,managerTimeliness,managerQuality,managerScore,managerComment,...r})=>hrbp?{...(id?{id}:{}),...r,...(r.type==='production'?{managerScore}:{...(r.type==='kpi'?{managerScore}:{managerTimeliness,managerQuality}),managerComment})}:locked||manager?{...(id?{id}:{}),...r}:r);
  const problems=rows&&rows.length?sheetProblems(clean(rows),{withManager:hrbp,plan}):[];
  // 弹窗内切换“Excel 导入 / 在线录入”时，已填内容保留。
  useEffect(()=>{if(!setup||!canEdit||sheet)return;if(way==='online'&&!rows){BV(0);R([blank(type)]);}else if(way!=='online'&&!dirty)R(null);},[way,!sheet]);
@@ -107,10 +109,10 @@ export function WorkSheetSection({data,a,kind,onAction,busy,way='',setup}:Any){
   {rows&&canEdit?<>
    {!locked&&!setup&&!production&&<div className="sheet-types"><b>指标类型</b><div className="publish-scope" role="group" aria-label="指标类型">{Object.entries(SHEET_TYPES).map(([t,l])=><button type="button" key={t} className={type===t?'is-active':''} aria-pressed={type===t} onClick={()=>switchType(t)}>{l}</button>)}</div><small>{kpi?'按指标和目标考核，每项一个评分。':'按工作任务考核，每项评时效和质量。'}</small></div>}
    {manager&&sheet?.linkId&&<p className="notice-inline">这份任务由多维表格联动。在这里修改并保存后，表格更新不再覆盖。</p>}
-   <div data-score={kind==='employee'&&!waiting?'工作任务':undefined}><SheetGrid goal={goal} rows={rows} can={can} need={plan?PLAN:locked?SELF:[...PLAN,...SELF]} set={set} setExtra={locked?undefined:setExtra} onAdd={locked||rows.length>=100?undefined:add} onRemove={locked?undefined:(i:number)=>{R(rows.filter((_,n)=>n!==i));D(true);}} waiting={kind==='employee'?'由上级填写':'待评分'}/></div>
+   <div data-score={kind==='employee'&&!waiting?'工作任务':undefined}><SheetGrid files={files} goal={goal} rows={rows} can={can} need={plan?PLAN:locked?SELF:[...PLAN,...SELF]} set={set} setExtra={locked?undefined:setExtra} onAdd={locked||rows.length>=100?undefined:add} onRemove={locked?undefined:(i:number)=>{R(rows.filter((_,n)=>n!==i));D(true);}} waiting={kind==='employee'?'由上级填写':'待评分'}/></div>
    {!locked&&<button className="sheet-add" type="button" disabled={rows.length>=100} onClick={add}><Plus size={16}/>{production?'新增考核项目':'新增一项'+noun}</button>}
    {problems.length>0&&<details className="work-sheet-problems" open={problems.length<=4||undefined}><summary>还有 {problems.length} 处需要补充</summary><ul className="missing-list">{problems.map((p:string)=><li key={p}>{p}</li>)}</ul></details>}
    <div className="work-sheet-save"><small>{production?'考核项目、指标定义、目标、权重必填，权重合计100%。完成情况说明和评分可留给直属上级填写。':plan?(kpi?'考核指标、权重、目标、交付标准、时间要求、评分标准必填，权重合计100%。':'任务事项、权重、交付标准、时效要求必填，权重合计100%。')+(hrbp?'员工和上级部分可留空；'+WORK_SHEET_RULE:'完成情况和自评由员工填写。'):WORK_SHEET_RULE+'除数据来源外均为必填，权重合计100%。'}</small><button type="button" onClick={()=>{if(!dirty||window.confirm('放弃当前未保存的填写？')){R(null);D(false);E('');N('');}}}>{setup?'取消修改':'取消'}</button>{!setup&&<button type="button" className="primary" disabled={busy||stale||problems.length>0} onClick={save}><Save size={16}/>保存考核表</button>}</div>
-  </>:sheet?<><WorkSheetDetail goal={goal} sheet={sheet} waiting={kind==='employee'&&a.status==='active'?'发布后可见':'待评分'}/><p className="subtle work-sheet-by">{sheet.importedByName||'—'}{sheet.kind&&'（'+(ENTERED_BY as Any)[sheet.kind]+'）'} 于 {time(sheet.at)} 保存{sheet.editedAt&&<>；{sheet.editedByName} 于 {time(sheet.editedAt)} 修改任务</>}{sheet.filledAt&&<>；{sheet.filledByName} 于 {time(sheet.filledAt)} 填写完成情况和自评</>}{sheet.scoredAt&&<>；{sheet.scoredByName} 于 {time(sheet.scoredAt)} {sheet.scoredKind==='hrbp'?'随表导入上级评分':'评分'}</>}。{kind==='employee'&&!waiting&&!production&&problem&&a.status==='active'&&problem!=='只读'?problem+'。':''} <button type="button" className="text-button" onClick={()=>download(sheetsWorkbookBytes([[production?PRODUCTION_SHEET:'工作任务考核表',workSheetTable(sheet,goal)]]),month+'_'+a.employeeName+'_'+(production?PRODUCTION_SHEET:'工作任务考核表')+'.xlsx',XLSX)}><Download size={14}/>下载 Excel</button></p></>:null}
+  </>:sheet?<><WorkSheetDetail files={files} goal={goal} sheet={sheet} waiting={kind==='employee'&&a.status==='active'?'发布后可见':'待评分'}/><p className="subtle work-sheet-by">{sheet.importedByName||'—'}{sheet.kind&&'（'+(ENTERED_BY as Any)[sheet.kind]+'）'} 于 {time(sheet.at)} 保存{sheet.editedAt&&<>；{sheet.editedByName} 于 {time(sheet.editedAt)} 修改任务</>}{sheet.filledAt&&<>；{sheet.filledByName} 于 {time(sheet.filledAt)} 填写完成情况和自评</>}{sheet.scoredAt&&<>；{sheet.scoredByName} 于 {time(sheet.scoredAt)} {sheet.scoredKind==='hrbp'?'随表导入上级评分':'评分'}</>}。{kind==='employee'&&!waiting&&!production&&problem&&a.status==='active'&&problem!=='只读'?problem+'。':''} <button type="button" className="text-button" onClick={()=>download(sheetsWorkbookBytes([[production?PRODUCTION_SHEET:'工作任务考核表',workSheetTable(sheet,goal)]]),month+'_'+a.employeeName+'_'+(production?PRODUCTION_SHEET:'工作任务考核表')+'.xlsx',XLSX)}><Download size={14}/>下载 Excel</button></p></>:null}
  </section>;
 }
