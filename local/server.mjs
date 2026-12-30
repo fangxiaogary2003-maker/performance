@@ -9,6 +9,7 @@ import {Readable} from 'node:stream';
 import {leadSources} from './review-sheets.mjs';
 import {reviewSync} from './review-sync.mjs';
 import {departmentReviews} from './department-reviews.mjs';
+import {candidateReviews} from './candidate-reviews.mjs';
 import {adapters} from './adapter.mjs';
 import {resultMailService} from './result-mail.mjs';
 import {workbenchSso,WorkbenchSsoError} from './workbench-sso.mjs';
@@ -40,6 +41,7 @@ if(!demo&&(!base.startsWith('https://')||!process.env.FEISHU_APP_ID||!process.en
 if(demo&&!['127.0.0.1','::1','localhost'].includes(host))throw Error('Demo server must bind to loopback.');
 const env=await adapters(process.env.DATA_DIR||join(root,'data'));
 if(!demo)env.DEPARTMENT_REVIEWS=departmentReviews(env.sql,{connected:true});
+if(!demo)env.CANDIDATE_REVIEWS=candidateReviews(env.sql);
 if(!demo)env.RESULT_MAIL=resultMailService({appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,base,sql:env.sql});
 const sso=workbenchSso({sql:env.sql,enabled:!demo&&process.env.WORKBENCH_SSO_ENABLED==='true',secret:process.env.WORKBENCH_SSO_SECRET,expectedTenantKey:process.env.WORKBENCH_SSO_TENANT_KEY,appId:process.env.FEISHU_APP_ID,appSecret:process.env.FEISHU_APP_SECRET,base,sanitizeReturn:value=>safeReturnTo(value,origin,basePath)});
 await readStore(env.DB,demo?'demo':'company',demo);

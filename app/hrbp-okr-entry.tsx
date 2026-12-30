@@ -5,7 +5,10 @@ import React,{useEffect,useRef,useState} from 'react';
 import {hrbpOkrSource,hrbpOkrEditSource} from '../lib/hrbp-okr-source.mjs';
 import {moduleEnabled} from '../lib/module-policy.mjs';
 import {ExternalOkrEntry} from './external-okr-entry';
-export function HrbpOkrEntry(props:any){const {data,a}=props;if(!moduleEnabled(a,'okr'))return null;const key=[data.pilot?.id||'company',a.id,data.user.id].join(':');return a.externalOkr?<ExternalOkrEntry key={key} {...props}/>:<HrbpOkrForm key={key} {...props}/>;}
+export function HrbpOkrEntry(props:any){const {data,a}=props;if(!moduleEnabled(a,'okr'))return null;const key=[data.pilot?.id||'company',a.id,data.user.id].join(':');if(!a.externalOkr&&a.hrbpOkrEvaluation?.source==='candidate_review')return <section className="sheet-section hrbp-okr-entry" aria-label="候选打分OKR分数">
+  <div className="sheet-section-title"><div><h4>{a.employeeName} · OKR 得分</h4><p>由候选打分的打分人提交总分后自动录入，如需修改请在“候选打分”中重新提交。</p></div>
+  <span>已录入 {a.hrbpOkrEvaluation.score} / 100</span></div></section>;
+ return a.externalOkr?<ExternalOkrEntry key={key} {...props}/>:<HrbpOkrForm key={key} {...props}/>;}
 function HrbpOkrForm({data,a,onAction,busy}:any){
  const entry=a.hrbpOkrEvaluation,source=hrbpOkrSource({pilotWorkspace:data.pilot},a),editSource=hrbpOkrEditSource({pilotWorkspace:data.pilot},a),[base,SBase]=useState(source),[editBase,SEditBase]=useState(editSource),[score,S]=useState<any>(entry?.score??''),[comment,C]=useState(entry?.comment||''),[dirty,D]=useState(false),[saving,B]=useState(false),pending=useRef(false),canEdit=moduleEnabled(a,'okr')&&currentAssessment(data,a)&&isHrbpOf(data.user,a)&&(!a.reassessmentHistory?.length||a.monthlySubmission?.status==='submitted'||!moduleEnabled(a,'quality')),month=data.cycles.find((c:any)=>c.id===a.cycleId)?.month||'',context=(data.pilot?'独立测试':'正式考核')+' · '+a.employeeName+' · '+month+'工作';
  function reset(){S(entry?.score??'');C(entry?.comment||'');SBase(source);SEditBase(editSource);D(false);}

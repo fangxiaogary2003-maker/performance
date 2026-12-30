@@ -1,4 +1,4 @@
-import {manualNudgePlan,scoringNudgePlan,personNudgePlan} from '../lib/manual-nudges.mjs';
+import {manualNudgePlan,scoringNudgePlan,personNudgePlan,CANDIDATE_NUDGE_KIND} from '../lib/manual-nudges.mjs';
 import {pilotManager,workspaceMessageBase,authorizePilot} from '../lib/pilot-workspace.mjs';
 import {managerQualityEvents,hrbpQualityEvents} from '../lib/quality-review.mjs';
 import {createHash,randomUUID} from 'node:crypto';
@@ -53,10 +53,10 @@ export function applicationMessaging(sql,{env,client,base,appId,demo=false,clock
    for(const row of rows){const e=JSON.parse(row.payload);if(e.kind==='cycle_digest'?!c.adminDigestEnabled:e.kind==='monthly'?!c.monthlyEnabled:e.kind!=='test'&&!c.workflowEnabled)continue;
     const {state:live}=await readStore(env.DB,workspaceId,false);if(live.pilotWorkspace){const {state:company}=await readStore(env.DB,'company',false);try{authorizePilot(company,live,row.recipient_id,workspaceId);}catch{sql.prepare("UPDATE app_message_outbox SET status='cancelled',error_code='PILOT_ACCESS_REVOKED' WHERE id=?").run(row.id);continue;}}const gate=formalMessageGate(live,e,workspaceId,config(),clock());if(!gate.eligible){if(gate.permanent)sql.prepare("UPDATE app_message_outbox SET status='cancelled',error_code=?,updated_at=? WHERE id=?").run(gate.reason,clock().toISOString(),row.id);continue;}const p=live.people.find(p=>p.id===row.recipient_id&&p.active),livePlan=reminderPlan(live.calendar,clock(),c.hour),expired=String(e.kind).startsWith('manual_nudge')?false:e.cycleId?!reports.current(live,e,c.hour):e.kind==='monthly'&&(e.date!==livePlan.date||!livePlan.eligible||!monthlyRecipients(live,livePlan).includes(row.recipient_id));
     if(!row.recipient_open_id&&p?.feishuOpenId){sql.prepare('UPDATE app_message_outbox SET recipient_open_id=? WHERE id=? AND recipient_open_id IS NULL').run(p.feishuOpenId,row.id);row.recipient_open_id=p.feishuOpenId;}
-    if(!p||!eventCurrent(live,e)||expired||p.feishuOpenId!==row.recipient_open_id){sql.prepare("UPDATE app_message_outbox SET status='cancelled',error_code='NO_LONGER_CURRENT' WHERE id=?").run(row.id);continue;}
+    const names=e.kind===CANDIDATE_NUDGE_KIND?candidatePending(live,e):null;if(!p||!eventCurrent(live,e)||names?.length===0||expired||p.feishuOpenId!==row.recipient_open_id){sql.prepare("UPDATE app_message_outbox SET status='cancelled',error_code='NO_LONGER_CURRENT' WHERE id=?").run(row.id);continue;}
     if(row.status==='retry'&&row.first_attempt_at&&clock().getTime()-Date.parse(row.first_attempt_at)>=50*60000){sql.prepare("UPDATE app_message_outbox SET status='unknown',error_code='DEDUPE_WINDOW_EXPIRED' WHERE id=?").run(row.id);continue;}
     const at=clock().toISOString(),claim=sql.prepare("UPDATE app_message_outbox SET status='sending',attempts=attempts+1,updated_at=?,first_attempt_at=COALESCE(first_attempt_at,?) WHERE id=? AND status IN ('queued','retry')").run(at,at,row.id);if(!claim.changes)continue;
-    try{const messageId=await client.send(row.recipient_open_id,appMessageCard(live,e,workspaceMessageBase(base,workspaceId,live)),createHash('sha256').update(row.id).digest('hex').slice(0,40));sql.prepare("UPDATE app_message_outbox SET status='sent',message_id=?,updated_at=?,error_code=NULL WHERE id=?").run(messageId,clock().toISOString(),row.id);}
+    try{const messageId=await client.send(row.recipient_open_id,appMessageCard(live,names?{...e,names}:e,workspaceMessageBase(base,workspaceId,live)),createHash('sha256').update(row.id).digest('hex').slice(0,40));sql.prepare("UPDATE app_message_outbox SET status='sent',message_id=?,updated_at=?,error_code=NULL WHERE id=?").run(messageId,clock().toISOString(),row.id);}
     catch(error){const retryable=error.retryable===true&&row.attempts<4,state=retryable?'retry':error.retryable?'unknown':'blocked';sql.prepare('UPDATE app_message_outbox SET status=?,error_code=?,updated_at=?,next_attempt_at=? WHERE id=?').run(state,String(error.code||'NOT_READY'),clock().toISOString(),new Date(clock().getTime()+60000*Math.min(10,2**row.attempts)).toISOString(),row.id);}
    }
   }finally{flushing=false;}
@@ -66,5 +66,14 @@ export function applicationMessaging(sql,{env,client,base,appId,demo=false,clock
  function retry(id,confirmed=false){const r=sql.prepare('SELECT * FROM app_message_outbox WHERE id=?').get(id);ensure(r&&['blocked','unknown'].includes(r.status),'记录不可重试',409);ensure(r.status!=='unknown'||confirmed,'请先确认收件人尚未收到，避免重复提醒',409);sql.prepare("UPDATE app_message_outbox SET status='queued',error_code=NULL,first_attempt_at=NULL,next_attempt_at=NULL WHERE id=?").run(id);kick(r.workspace_id);}
  function personPlan(s,u,cycleId,assessmentId,key='company'){const rows=sql.prepare("SELECT kind,recipient_id,created_at,payload FROM app_message_outbox WHERE workspace_id=? AND kind='manual_nudge_person'").all(key);return personNudgePlan(s,u,cycleId,assessmentId,key,config(),rows,clock());}
  function nudgePlan(s,u,cycleId,key='company',target='submission'){const rows=sql.prepare("SELECT kind,recipient_id,created_at,payload FROM app_message_outbox WHERE workspace_id=? AND kind LIKE 'manual_nudge%'").all(key);return target&&target!=='submission'?scoringNudgePlan(s,u,cycleId,key,config(),rows,clock(),target):manualNudgePlan(s,u,cycleId,key,config(),rows.filter(r=>r.kind==='manual_nudge'),clock());}
- return {nudgePlan,personPlan,status,save,check,directoryPreview,applyDirectory,prepareSubmission,flush,kick,test,retry,decorate,receipt,reports};
+ // A reminder only stands while its recipient is still the rater and still has sheets to submit.
+ function candidatePending(s,e){const board=env.CANDIDATE_REVIEWS;return board&&board.raterId()===e.recipientId?board.pending(s,e.month):[];}
+ function candidatePlan(s,month){
+  const p=s.people.find(p=>p.id===env.CANDIDATE_REVIEWS?.raterId()),cycle=s.cycles.find(c=>c.month===month);ensure(cycle,'请选择系统中已开通的月份');
+  const last=sql.prepare("SELECT status,created_at,payload FROM app_message_outbox WHERE workspace_id='company' AND kind=? AND recipient_id=? ORDER BY created_at DESC").all(CANDIDATE_NUDGE_KIND,p?.id||'').find(r=>JSON.parse(r.payload).month===month);
+  const event={kind:CANDIDATE_NUDGE_KIND,cycleId:cycle.id,month,recipientId:p?.id},names=p?candidatePending(s,event):[];
+  const problem=!p?.active?'打分人未设置或已停用':!p.feishuOpenId?p.name+'尚未绑定飞书账号':!names.length?'本月没有待提交的打分':!config().workflowEnabled?'个人待办推送已关闭':!formalMessageGate(s,event,'company',config(),clock()).eligible?'本月不在正式推送范围内':last&&!['blocked','cancelled'].includes(last.status)&&clock()-Date.parse(last.created_at)<30*60000?'30分钟内已提醒，请稍后再试':null;
+  return {event,count:names.length,name:p?.name||'',problem,last:last?{at:last.created_at,status:last.status}:null};
+ }
+ return {candidatePlan,nudgePlan,personPlan,status,save,check,directoryPreview,applyDirectory,prepareSubmission,flush,kick,test,retry,decorate,receipt,reports};
 }

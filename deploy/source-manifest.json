@@ -1,15 +1,14 @@
 {
- "application_version": "0.62.0",
+ "application_version": "0.62.1",
  "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
- "tests_passed": 876,
+ "tests_passed": 880,
  "frontend_sha256": {
-  "selfhost/public/app.css": "d6a7eed9c33574b83f81746d9285d142a7b39ea6ca3cfc58f888f337d9e04d4d",
-  "selfhost/public/app.js": "c89e6efdd6acacb61cbe7ec2af71f19f9132230687c2ce83fbc8d8398b24b10b",
+  "selfhost/public/app.css": "dd269cb2e594c7483250f00919b26e9eec290ce9cbfd439a6c8c715afac92300",
+  "selfhost/public/app.js": "60271cc1d61f718350cb93eb27a51c5ae5ff4261325969b2a4f91054badedeb0",
   "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
  },
- "ui_revision": "2026-12-30-task-attachments",
- "change_scope": "work_sheet_per_task_attachments",
- "backup_source_commit": "b22a0939e32a1403046757ba10cd03e0fb594289",
- "preserved_production_patch": "20261126T083543Z-sso-entries",
- "backup_branch": "backup/before-task-attachments-20261230"
+ "ui_revision": "2026-12-30-task-attachments-and-candidate-board",
+ "change_scope": "merge_production_candidate_reviews_into_task_attachments",
+ "backup_source_commit": "5704c2ae3d033d05d5591fae6c2575998d3cd4bf",
+ "preserved_production_patch": "20261126T083543Z-sso-entries"
 }
