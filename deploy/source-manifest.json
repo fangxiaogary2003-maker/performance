@@ -1,14 +1,15 @@
 {
- "application_version": "0.62.1",
+ "application_version": "0.63.0",
  "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
- "tests_passed": 880,
+ "tests_passed": 883,
  "frontend_sha256": {
   "selfhost/public/app.css": "dd269cb2e594c7483250f00919b26e9eec290ce9cbfd439a6c8c715afac92300",
-  "selfhost/public/app.js": "60271cc1d61f718350cb93eb27a51c5ae5ff4261325969b2a4f91054badedeb0",
+  "selfhost/public/app.js": "76210ac2c6bcc27ddf448522d4e68291c50516c150b2f0a2459599a2f061a508",
   "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
  },
- "ui_revision": "2026-12-30-task-attachments-and-candidate-board",
- "change_scope": "merge_production_candidate_reviews_into_task_attachments",
- "backup_source_commit": "5704c2ae3d033d05d5591fae6c2575998d3cd4bf",
- "preserved_production_patch": "20261126T083543Z-sso-entries"
+ "ui_revision": "2026-12-30-admin-sets-tasks",
+ "change_scope": "admin_may_set_tasks_for_hrbp",
+ "backup_source_commit": "737511e5c9f535922d025e01b70f693ea5ad6acc",
+ "preserved_production_patch": "20261126T083543Z-sso-entries",
+ "backup_branch": "backup/before-admin-task-setup-20261230"
 }
