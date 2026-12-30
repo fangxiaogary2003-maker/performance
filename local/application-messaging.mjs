@@ -75,5 +75,5 @@ export function applicationMessaging(sql,{env,client,base,appId,demo=false,clock
   const problem=!p?.active?'打分人未设置或已停用':!p.feishuOpenId?p.name+'尚未绑定飞书账号':!names.length?'本月没有待提交的打分':!config().workflowEnabled?'个人待办推送已关闭':!formalMessageGate(s,event,'company',config(),clock()).eligible?'本月不在正式推送范围内':last&&!['blocked','cancelled'].includes(last.status)&&clock()-Date.parse(last.created_at)<30*60000?'30分钟内已提醒，请稍后再试':null;
   return {event,count:names.length,name:p?.name||'',problem,last:last?{at:last.created_at,status:last.status}:null};
  }
- return {candidatePlan,nudgePlan,personPlan,status,save,check,directoryPreview,applyDirectory,prepareSubmission,flush,kick,test,retry,decorate,receipt,reports};
+ return {candidatePlan,nudgePlan,personPlan,status,save,check,directoryPreview,applyDirectory,directoryContacts:()=>cached('directory')?.contacts||null,prepareSubmission,flush,kick,test,retry,decorate,receipt,reports};
 }

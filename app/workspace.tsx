@@ -48,6 +48,7 @@ import {ownPeriodText} from '../lib/dimension-guide.mjs';
 import {WORKBENCH_STEPS,workbenchStep,WorkbenchSteps,PageTabs,LaunchPage} from './workbench-setup';
 import {FormSetup} from './form-setup';
 import {SheetFilesContext} from './sheet-files';
+import {useStickyHeads} from './sticky-heads';
 import {KIND_FROM,KIND_SCOPE,formKind} from '../lib/assess-kind.mjs';
 import {employeeTodo} from '../lib/employee-todos.mjs';
 import {formTitle} from '../lib/assess-kind.mjs';
@@ -63,6 +64,7 @@ const dt=(s:string)=>s?new Date(s).toLocaleString('zh-CN',{timeZone:'Asia/Shangh
 const taskForm=(t:any)=>({result:t.result,remark:t.remark||'',comment:'',reviewerIds:reviewersOf(t),reviewerId:t.reviewerId||'',title:t.title,objective:t.objective||'',description:t.description||t.title,selfTimeliness:t.selfEvaluation?.timeliness??'',selfQuality:t.selfEvaluation?.quality??'',standard:t.standard,due:t.due,weight:t.weight,reason:''});
 function leaveMonthlyForm(){return typeof window==='undefined'||!((window as any).__performanceFormDirty||(window as any).__performanceOkrDirty||(window as any).__performanceSheetDirty||(window as any).__performanceAdjustDirty||(window as any).__departmentReviewDirty||(window as any).__candidateReviewDirty)||window.confirm('当前表单有尚未保存的修改，确定离开吗？');}
 export default function Workspace(){
+ useStickyHeads();
  const linkApplied=useRef(false);const [stale,Stale]=useState(false);
  const [reviewRefresh,refreshReviews]=useState(0);
  const [d,D]=useState<any>(null),[error,E]=useState(''),[actor,A]=useState('lin'),[page,P]=useState('overview'),[trail,Tr]=useState<string[]>([]),[cycle,C]=useState(''),[query,Q]=useState(''),[filter,F]=useState('all'),[selected,S]=useState<string[]>([]),[drawer,W]=useState<string|null>(null),[modal,M]=useState<string|null>(null),[toast,T]=useState(''),[busy,B]=useState(false),[mobile,Mobile]=useState(false),[form,V]=useState<any>({}),[teamId,Team]=useState(''),[monthlyReviewId,MR]=useState<string|null>(null),[sheetId,SheetV]=useState<string|null>(null);

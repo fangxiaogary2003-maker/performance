@@ -1,15 +1,15 @@
 {
- "application_version": "0.63.0",
+ "application_version": "0.64.0",
  "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
- "tests_passed": 883,
+ "tests_passed": 888,
  "frontend_sha256": {
-  "selfhost/public/app.css": "dd269cb2e594c7483250f00919b26e9eec290ce9cbfd439a6c8c715afac92300",
-  "selfhost/public/app.js": "76210ac2c6bcc27ddf448522d4e68291c50516c150b2f0a2459599a2f061a508",
+  "selfhost/public/app.css": "9f5693d1375bc21205f61f3f209235639c6329fabddf3dbf8a7345465b937a7b",
+  "selfhost/public/app.js": "a8882eeeae898a16b8fa06db0278d5741b32e7f1c0471d0f83b7c03447cee435",
   "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
  },
- "ui_revision": "2026-12-30-admin-sets-tasks",
- "change_scope": "admin_may_set_tasks_for_hrbp",
- "backup_source_commit": "737511e5c9f535922d025e01b70f693ea5ad6acc",
+ "ui_revision": "2026-12-29-enable-people-sticky-heads",
+ "change_scope": "bulk_enable_feishu_accounts_and_sticky_list_headers",
+ "backup_source_commit": "8f7cee1db726a86f6adb4aaab441734b427beb4a",
  "preserved_production_patch": "20261126T083543Z-sso-entries",
- "backup_branch": "backup/before-admin-task-setup-20261230"
+ "backup_branch": "backup/before-enable-people-20261229"
 }
