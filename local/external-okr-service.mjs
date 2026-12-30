@@ -1,5 +1,6 @@
 import {externalOkrScopes,matchExternalOkrScope} from '../lib/external-okr.mjs';
 import {boardFor,readBoard,boardTotal} from './okr-dashboard.mjs';
+import {readMemberTotals,productTotals} from './dashboard-members.mjs';
 import {randomUUID} from 'node:crypto';
 import {AppError,ensure} from '../lib/errors.mjs';
 import {readStore,writeStore,actorFor} from '../lib/performance.mjs';
@@ -116,15 +117,29 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
   const renewLock=()=>{const now=clock().getTime(),result=sql.prepare('UPDATE external_okr_sync_locks SET expires=? WHERE id=? AND nonce=? AND expires>?').run(now+15*60000,source.sourceId,nonce,now);ensure(result.changes,'外部 OKR 同步锁已失效，本次不写入，请重试',409);};
   if(!reviewOwner)putState({lastAttemptAt:at.toISOString(),lastError:null});
   try{
-   const board=boardFor((await company()).state,source.sourceId);
-   const raw=await snapshot(renewLock,board),chart=board&&await readBoard(source,board,request,renewLock);
+   const initial=(await company()).state,board=boardFor(initial,source.sourceId);
+   const membersOf=s=>(s.externalOkrLinks||[]).filter(l=>l.sourceId===source.sourceId&&l.dashboard&&l.monthlyDashboard);
+   const members=membersOf(initial),leadOnly=!!reviewOwner&&!!source.leadKey;
+   // Keep lead score drafts and write-back separate from employees' read-only monthly totals.
+   const raw=!members.length||source.leadKey?await snapshot(renewLock,board):
+    {sourceId:source.sourceId,fetchedAt:clock().toISOString(),entries:[],recordCount:0,excludedRecordCount:0};
+   const chart=board&&await readBoard(source,board,request,renewLock);
+   if(chart&&members.length&&!leadOnly){
+    const monthly=source.sourceId==='product-team-okr'
+     ?await productTotals(source,members,initial,chart,request,renewLock)
+     :await readMemberTotals(source,members,request,renewLock);
+    const ids=new Set(members.map(x=>x.openId));
+    raw.entries=raw.entries.filter(e=>!ids.has(e.openId)).concat(monthly);
+    raw.recordCount+=(monthly.reduce((n,e)=>n+(e.recordCount||0),0));
+   }
    let data=raw;
    const applied=await cas(s=>{
     renewLock();if(actorId)admin(s,actorId);if(assessmentId)scopedAssessment(s,assessmentId);
-    ensure(JSON.stringify(boardFor(s,source.sourceId))===JSON.stringify(board),'看板关联发生变化，请刷新重试',409);
+    ensure(JSON.stringify(boardFor(s,source.sourceId))===JSON.stringify(board)&&JSON.stringify(membersOf(s))===JSON.stringify(members),'看板关联发生变化，请刷新重试',409);
     if(chart){
      const links=new Map(s.externalOkrLinks.filter(l=>l.sourceId===source.sourceId&&l.dashboard).map(l=>[l.openId,l.employeeId]));
-     data={...raw,dashboardUrl:chart.url,entries:raw.entries.filter(e=>links.has(e.openId)).map(e=>{
+     const missingReason=source.sourceId==='product-team-okr'&&!chart.period&&!raw.entries.length?'已关联产品看板，等待可核实的月份和个人总分':null;
+     data={...raw,dashboardUrl:chart.url,missingReason,entries:raw.entries.filter(e=>links.has(e.openId)).map(e=>{
       const p=s.people.find(q=>q.id===links.get(e.openId));
       ensure(p&&p.feishuOpenId===e.openId,'飞书人员身份变化，请核对关联',409);
       const total=boardTotal(chart,s,p,e.month,e,raw.entries);

@@ -151,3 +151,13 @@ test('看板异常保留上次未确认分，阻止确认，恢复后只更新�
  const locked=clone(a);
  applyExternalOkrSnapshot(s,bad,config);assert.deepEqual(a,locked);
 });
+
+test('指定月份起的新增关联不接管更早月份，跨年仍可取分',()=>{
+ const {s,p,a}=linkedFixture(),link=s.externalOkrLinks[0];link.fromMonth='2026-12';link.dashboard={dashboardId:'blkOne',blockId:'chtOne'};
+ const old=clone(a);
+ s.cycles.push({id:'next',month:'2027-01'});
+ const future={...clone(a),id:'new',cycleId:'next'};s.assessments.push(future);
+ const first=entry(p.feishuOpenId);
+ applyExternalOkrSnapshot(s,{...snapshot([first,{...entry(p.feishuOpenId,81),month:'2027-01'}]),dashboardUrl:'https://example.test'},config);
+ assert.deepEqual(a,old);assert.equal(future.externalOkr.score,81);
+});
