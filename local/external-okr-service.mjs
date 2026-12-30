@@ -1,4 +1,5 @@
 import {externalOkrScopes,matchExternalOkrScope} from '../lib/external-okr.mjs';
+import {boardFor,readBoard,boardTotal} from './okr-dashboard.mjs';
 import {randomUUID} from 'node:crypto';
 import {AppError,ensure} from '../lib/errors.mjs';
 import {readStore,writeStore,actorFor} from '../lib/performance.mjs';
@@ -83,9 +84,9 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
   }
   throw new AppError('飞书 OKR 分页过多，本次不写入',409);
  }
- async function snapshot(renewLock){
+ async function snapshot(renewLock,board){
   if(snapshotReader){
-   const result=await snapshotReader({source:{...source},request,renewLock,clock,previousBindings:syncState().discoveredBindings||[]});
+   const result=await snapshotReader({source:{...source},board,request,renewLock,clock,previousBindings:syncState().discoveredBindings||[]});
    ensure(result?.sourceId===source.sourceId&&Array.isArray(result.entries)&&typeof result.fetchedAt==='string','OKR 来源读取器返回数据不完整',502);
    ensure(result.discoveredBindings===undefined||Array.isArray(result.discoveredBindings),'OKR 来源月份绑定返回数据不完整',502);
    return result;
@@ -115,7 +116,23 @@ export function externalOkrService(sql,{env,appId,appSecret,demo=false,clock=()=
   const renewLock=()=>{const now=clock().getTime(),result=sql.prepare('UPDATE external_okr_sync_locks SET expires=? WHERE id=? AND nonce=? AND expires>?').run(now+15*60000,source.sourceId,nonce,now);ensure(result.changes,'外部 OKR 同步锁已失效，本次不写入，请重试',409);};
   if(!reviewOwner)putState({lastAttemptAt:at.toISOString(),lastError:null});
   try{
-   const data=await snapshot(renewLock),applied=await cas(s=>{renewLock();if(actorId)admin(s,actorId);if(assessmentId)scopedAssessment(s,assessmentId);return applySnapshot(s,data,reviewOwner?{...cfg,reviewOwner,fromMonth}:cfg,data.fetchedAt);});
+   const board=boardFor((await company()).state,source.sourceId);
+   const raw=await snapshot(renewLock,board),chart=board&&await readBoard(source,board,request,renewLock);
+   let data=raw;
+   const applied=await cas(s=>{
+    renewLock();if(actorId)admin(s,actorId);if(assessmentId)scopedAssessment(s,assessmentId);
+    ensure(JSON.stringify(boardFor(s,source.sourceId))===JSON.stringify(board),'看板关联发生变化，请刷新重试',409);
+    if(chart){
+     const links=new Map(s.externalOkrLinks.filter(l=>l.sourceId===source.sourceId&&l.dashboard).map(l=>[l.openId,l.employeeId]));
+     data={...raw,dashboardUrl:chart.url,entries:raw.entries.filter(e=>links.has(e.openId)).map(e=>{
+      const p=s.people.find(q=>q.id===links.get(e.openId));
+      ensure(p&&p.feishuOpenId===e.openId,'飞书人员身份变化，请核对关联',409);
+      const total=boardTotal(chart,s,p,e.month,e,raw.entries);
+      return {...e,...total,recordIds:[]};
+     })};
+    }
+    return applySnapshot(s,data,reviewOwner?{...cfg,reviewOwner,fromMonth}:cfg,data.fetchedAt);
+   });
    const summary={entries:data.entries.length,ready:data.entries.filter(e=>e.score!==null).length,incomplete:data.entries.filter(e=>e.score===null).length,records:data.recordCount,excludedRecords:data.excludedRecordCount,changed:applied.changed};
    if(Array.isArray(data.tables))summary.tables=data.tables;
    if(Array.isArray(data.discoveryWarnings))summary.discoveryWarnings=data.discoveryWarnings;

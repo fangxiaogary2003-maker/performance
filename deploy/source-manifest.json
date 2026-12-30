@@ -1,14 +1,14 @@
 {
- "application_version": "0.64.1",
+ "application_version": "0.64.2",
  "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
- "tests_passed": 893,
+ "tests_passed": 899,
  "frontend_sha256": {
   "selfhost/public/app.css": "9f5693d1375bc21205f61f3f209235639c6329fabddf3dbf8a7345465b937a7b",
-  "selfhost/public/app.js": "ff20405567a1dddf696c5831fe97b65de682326282b677b36abc2d43fe08a64b",
+  "selfhost/public/app.js": "7841dd995a2638d792f0bf1bd7ad1471aa00fbcefa7d145cf0c428980098e21c",
   "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
  },
- "ui_revision": "2026-12-30-okr-links",
- "change_scope": "retain_monthly_feishu_okr_links_and_preview_scores",
- "backup_source_commit": "a1e946c0d4fb755317821a45aaa7e5cfbfe8592b",
+ "ui_revision": "2026-12-30-okr-dashboards",
+ "change_scope": "verify_feishu_dashboard_totals_by_identity_and_month",
+ "backup_source_commit": "665ff6e8fdeb4c00977c90efccb09ff4b7753b4b",
  "preserved_production_patch": "20261126T083543Z-sso-entries"
 }

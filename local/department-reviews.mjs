@@ -286,10 +286,13 @@ export function departmentReviews(sql,{connected=false}={}) {
       ensure(!row||!JSON.parse(row.payload).tasks.some(t=>t.pending),'部门负责人评分仍有草稿或待处理差异，请先核对同步',409);
     }
   }
-  async function readFormal({source,request,clock,renewLock}){
+  async function readFormal({source,request,clock,renewLock,board}){
     const key=source.leadKey,owner=target(key)?.owner;
     ensure(owner,'尚未配置部门负责人',409);
-    const sheet=await readLeadSheet(sheets.get(key),owner,request,renewLock);
+    const original=sheets.get(key);
+    // Only the personal total uses the chart's automatic calendar month. Keep review drafts keyed as before.
+    const formal=key==='design'&&board?{...original,fields:{...original.fields,period:'fldUAUiqn4'}}:original;
+    const sheet=await readLeadSheet(formal,owner,request,renewLock);
     ensure(target(key)?.owner===owner,'负责人已变更',409);
     return leadSnapshot(sheet,owner,source.sourceId,clock().toISOString());
   }

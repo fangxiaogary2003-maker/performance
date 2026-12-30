@@ -37,10 +37,10 @@ export function ExternalOkrEntry({data,a,onAction,busy}:any){
  return <section className="sheet-section external-okr-entry" aria-label="多维表格同步OKR分数" aria-busy={disabled}>
   <div className="sheet-section-title"><div><h4>{a.employeeName} · OKR 得分</h4><p className="okr-record-context">{context}</p><p>由{source.sourceName||'关联多维表格'}同步，管理员确认后生效。</p></div><span className={'external-okr-status '+(confirmed?'is-confirmed':source.state==='error'?'is-error':'')}>{status}</span></div>
   <div className="external-okr-overview">
-   <div className="external-okr-score"><span>来源分数</span><strong>{score===null?'—':score}<small> / 100</small></strong><span>{score===null?'等待来源表完成评分':confirmed?'已确认分数':'同步预览，尚未确认'}</span></div>
+   <div className="external-okr-score"><span>{source.dashboardOrigin&&score!==null&&!ready&&!confirmed?'上次分数（待核对）':'来源分数'}</span><strong>{score===null?'—':score}<small> / 100</small></strong><span>{score===null?'等待来源表完成评分':confirmed?'已确认分数':'同步预览，尚未确认'}</span></div>
    <dl className="external-okr-meta">
     <div><dt>数据来源</dt><dd><a href={source.sourceUrl} target="_blank" rel="noreferrer">{source.sourceName||'OKR多维表格'} <span aria-hidden="true">↗</span></a></dd></div>
-    <div><dt>来源评分</dt><dd>已评分 {source.ratedCount??0} / {source.recordCount??0} 条任务记录</dd></div>
+    {source.dashboardOrigin?<div><dt>取分方式</dt><dd>{source.dashboardOrigin==='chart'?'看板总分已核对':source.dashboardOrigin==='monthly'?'按看板计分列分月汇总':'等待本月看板总分'}</dd></div>:<div><dt>来源评分</dt><dd>已评分 {source.ratedCount??0} / {source.recordCount??0} 条任务记录</dd></div>}
     <div><dt>最近同步</dt><dd>{displayTime(source.syncedAt)}</dd></div>
     {sync?.lastRead?<div><dt>最近读取原表</dt><dd>{displayTime(sync.lastRead)}</dd></div>:source.checkedAt&&<div><dt>最近检查</dt><dd>{displayTime(source.checkedAt)}</dd></div>}
     {confirmed&&<div><dt>确认记录</dt><dd>{source.confirmedByName||'管理员'} · {displayTime(source.confirmedAt)}</dd></div>}

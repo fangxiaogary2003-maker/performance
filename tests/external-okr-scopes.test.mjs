@@ -135,3 +135,19 @@ test('持续关联不覆盖人工、导入、已发布、转正、已停用或�
   assert.deepEqual(f.a,before);
  }
 });
+
+test('看板异常保留上次未确认分，阻止确认，恢复后只更新已关联员工',()=>{
+ const {s,p,a,q,b,admin}=linkedFixture();
+ s.externalOkrLinks[0].dashboard={dashboardId:'blkFixture',blockId:'chtTest'};
+ const old=clone(b),data={...snapshot([entry(p.feishuOpenId),entry(q.feishuOpenId)]),dashboardUrl:'https://example.test/?table=blkFixture'};
+ applyExternalOkrSnapshot(s,data,config);
+ assert.deepEqual(b,old);assert.equal(a.externalOkr.score,86);
+ const bad={...data,entries:[]};
+ applyExternalOkrSnapshot(s,bad,config);assert.equal(a.externalOkr.state,'incomplete');
+ assert.equal(a.externalOkr.score,86);assert.equal(applyExternalOkrSnapshot(s,bad,config).updated,0);
+ assert.throws(()=>confirmExternalOkr(s,admin,a,{fingerprint:a.externalOkr.fingerprint},at));
+ applyExternalOkrSnapshot(s,{...data,entries:[entry(p.feishuOpenId,87)]},config);
+ assert.equal(a.externalOkr.score,87);confirmExternalOkr(s,admin,a,{fingerprint:a.externalOkr.fingerprint},at);
+ const locked=clone(a);
+ applyExternalOkrSnapshot(s,bad,config);assert.deepEqual(a,locked);
+});
