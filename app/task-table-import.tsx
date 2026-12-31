@@ -10,7 +10,7 @@ type Any=any;
 export function TaskTableImportButton({data,a,onAction,busy}:Any){
  const [open,O]=useState(false),cycleId=a.cycleId,mine=(l:Any[])=>l.filter((x:Any)=>x.id===a.id);
  const forms=useMemo(()=>mine(workSheetForms(data,data.user,cycleId)),[data,a]),any=useMemo(()=>forms.length||mine(okrImportForms(data,data.user,cycleId)).length,[data,a,forms]);
- if(!any)return null;
+ if(!any||a.externalOkr)return null;
  return <><button onClick={()=>O(true)}><Table2 size={14}/>从多维表格导入</button>{open&&<Dialog data={data} a={a} cycleId={cycleId} forms={forms} onAction={onAction} busy={busy} onClose={()=>O(false)}/>}</>;
 }
 function Dialog({data,a,cycleId,forms,onAction,busy,onClose}:Any){
@@ -21,7 +21,7 @@ function Dialog({data,a,cycleId,forms,onAction,busy,onClose}:Any){
  const items:Any[]=found?.mode==='sheet'?sheet.groups:rows,isBad=(x:Any)=>found?.mode==='sheet'?x.problems.length>0:!!x.problem&&!x.skip,ok=items.filter(x=>!x.skip&&!isBad(x)),bad=items.filter(isBad),skipped=items.filter(x=>x.skip);
  const ready=ok.length>0&&!needScale&&(found?.hasMonth||sure);
  async function read(e?:React.FormEvent){e?.preventDefault();if(loading||!link.trim())return;B(true);E('');D('');R(null);S('');Y(false);
-  try{const r=await fetch(appPath('/api/task-table/preview'),{method:'POST',headers:workspaceHeaders(data.user.id),body:JSON.stringify({cycleId,link})}),x:Any=await r.json();if(!r.ok)throw Error(x.error||'读取失败，请稍后重试');R(x);}
+  try{const r=await fetch(appPath('/api/task-table/preview'),{method:'POST',headers:workspaceHeaders(data.user.id),body:JSON.stringify({cycleId,assessmentId:a.id,link})}),x:Any=await r.json();if(!r.ok)throw Error(x.error||'读取失败，请稍后重试');if(x.mode==='linked'){D(x.message);return;}R(x);}
   catch(e:Any){E(e.message||'读取失败，请稍后重试');}finally{B(false);}}
  async function confirm(){
   if(!ready)return;const isSheet=found.mode==='sheet',replaced=ok.filter((x:Any)=>isSheet?x.form.hasSheet||x.form.direct!=null:x.previous!=null).length;
@@ -33,8 +33,9 @@ function Dialog({data,a,cycleId,forms,onAction,busy,onClose}:Any){
  const notes=found?[found.otherMonth>0&&`${found.otherMonth} 行是其他月份`,found.badMonth>0&&`${found.badMonth} 行没有填写月份或看不出年份（请写成 ${month}）`].filter(Boolean):[];
  return <div className="overlay modal-overlay" onClick={e=>{if(e.target===e.currentTarget)onClose();}}><section className="modal okr-import" role="dialog" aria-modal="true" aria-label="从飞书多维表格导入工作任务得分"><div className="drawer-top"><h3><Table2 size={16}/> 从飞书多维表格导入 <span>{a.employeeName} · {month}</span></h3><button className="icon-button" aria-label="关闭" onClick={onClose}><X/></button></div>
   <div className="modal-content">{done&&<p className="notice-inline" role="status">{done}</p>}
-   <form className="task-table-link" onSubmit={read}><label className="sheet-field">多维表格链接<input aria-label="多维表格链接" type="url" value={link} placeholder="https://…feishu.cn/base/…?table=tbl…" onChange={e=>L(e.target.value)}/></label><button className="primary" disabled={loading||!link.trim()}>{loading?'正在读取…':'读取表格'}</button></form>
+   <form className="task-table-link" onSubmit={read}><label className="sheet-field">多维表格链接<input aria-label="多维表格链接" type="url" value={link} disabled={loading} placeholder="https://…feishu.cn/base/…?table=tbl…" onChange={e=>{L(e.target.value);R(null);E('');D('');}}/></label><button className="primary" disabled={loading||!link.trim()}>{loading?'正在读取…':'读取表格'}</button></form>
    <details className="hint" open={!found&&!done||undefined}><summary>表格要求</summary><div><ul className="missing-list">
+    <li><b>飞书绩效总分看板</b>在“考评表维护”查看关联状态。已关联的员工按月自动同步，无需粘贴任务明细链接。</li>
     <li><b>每人一行总分</b>（只读取{a.employeeName}这一行）：需要“员工”（或“姓名”）、“工作任务得分”、“考核月份”三列，“评分说明”选填。</li>
     {month>=WORK_SHEET_FROM&&<li><b>每行一项任务（OKR）或一项指标（KPI）</b>：列名与对应的模板一致，另加“员工”和“考核月份”列。OKR必需：任务事项、权重、交付标准要求、交付时效要求；KPI必需：考核指标、权重、季度目标（或月度目标）、交付标准要求、交付时间要求、评分标准；产线员工必需：考核项目、指标定义、目标、权重。其余列没有时由员工和上级在系统里填写。表里多出来的列会自动带入，排在考核表最后。</li>}
     <li>第一次使用前，请表格管理员在多维表格右上角“…”→“更多”→“添加文档应用”中加入绩效系统应用，给“可阅读”权限。</li>

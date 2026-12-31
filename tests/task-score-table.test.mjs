@@ -65,6 +65,29 @@ test('每行一项任务：按考核表导入，得分由系统计算；12月之
  const old=fixture('2026-11');assert.throws(()=>taskTablePreview(old.s,old.P('h'),old.c.id,snap(names,[])),/2026年12月/);
 });
 
+test('看板任务明细的百分制列不是员工月度总分，不建议改名，普通总分表仍可导入',()=>{
+ const {s,c,P}=fixture(),fields=['负责人','OKR周期（自动）','权重','上级时效评分','上级质量评分'];
+ for(const label of ['百分制绩效分','百分制分数']){
+  const data=snap(fields.concat(label),[[who('ou_e1','张三'),'2026年12月',0.2,8,9,17]]);
+  assert.throws(()=>taskTablePreview(s,P('h'),c.id,data),/任务明细表.*看板.*无需改列名/);
+ }
+ const normal=snap(['负责人','考核月份','工作任务得分'],[[who('ou_e1','张三'),'2026-12',89]]);
+ assert.equal(taskTablePreview(s,P('h'),c.id,normal).rows[0].raw,'89');
+ assert.throws(()=>parseBaseLink(LINK.replace('tblZaW9PUET9cELA','blkIcVTo4NZWZFme')),/看板链接/);
+});
+test('旧窗口遇到已关联的个人考核单只提示状态，按本人管辖范围与月份隔离',async()=>{
+ const {s,c,P,A}=fixture(),target=A('e1'),link=LINK+'&view=vewAbCdEf12';
+ target.externalOkr={sourceId:'demo',dashboardOrigin:'waiting',state:'incomplete',score:null};
+ const before=structuredClone(s),body={cycleId:c.id,assessmentId:target.id,link};
+ let calls=0;
+ const service=taskScoreTable({client:{readReview:async()=>{calls++;throw Error('unexpected');}}});
+ const reply=await service.preview(s,P('h'),body);
+ assert.equal(reply.mode,'linked');assert.match(reply.message,/张三 2026-12.*已关联飞书绩效总分看板/);
+ assert.deepEqual(Object.keys(reply).sort(),['message','mode']);
+ for(const [u,b] of [['h2',body],['admin',body],['h',{...body,cycleId:'other'}],['h',{...body,assessmentId:'bogus'}]])
+  await assert.rejects(service.preview(s,P(u),b),e=>e.status===403&&!e.message.includes('张三'));
+ assert.equal(calls,0);assert.deepEqual(s,before);
+});
 async function server({deny,wiki}={}){
  const f=fixture(),env=await adapters(resolve('work/task-table-'+crypto.randomUUID())),row=await readStore(env.DB,'company',false);await writeStore(env.DB,'company',row.revision,f.s);
  const fields=[{id:'f_who',name:'员工',type:'user'},{id:'f_month',name:'考核月份',type:'select'},{id:'f_score',name:'工作任务得分',type:'number'},{id:'f_pay',name:'薪资',type:'number'}],calls=[];
@@ -81,7 +104,7 @@ async function server({deny,wiki}={}){
 test('接口：读取→导入走通；只读必要的列、不写飞书、不改绩效数据；非HRBP不能读取',async()=>{
  const {f,env,post,calls}=await server(),cycleId=f.c.id,before=(await readStore(env.DB,'company',false)).revision;
  for(const id of ['e1','m','admin'])assert.equal((await post('task-table/preview',{cycleId,link:LINK},id)).status,403);assert.equal(calls.length,0);
- const x=await post('task-table/preview',{cycleId,link:LINK});assert.equal(x.status,200,x.error);assert.deepEqual(x.rows.map(r=>[r.name,r.raw]),[['张三','88.5']]);assert.equal(x.others,1);
+ const x=await post('task-table/preview',{cycleId,assessmentId:f.A('e1').id,link:LINK});assert.equal(x.status,200,x.error);assert.deepEqual(x.rows.map(r=>[r.name,r.raw]),[['张三','88.5']]);assert.equal(x.others,1);
  assert.equal((await readStore(env.DB,'company',false)).revision,before);
  const open=calls.filter(([,u])=>u.host==='open.feishu.cn');assert(open.length&&open.every(([m])=>m==='GET'));assert(open.every(([,u])=>!u.searchParams.getAll('field_id').includes('f_pay')));
  const r=scoreRows(x.rows)[0],saved=await post('importHrbpOkr',{cycleId,from:'bitable',link:LINK,items:[{id:r.id,score:r.score,comment:r.comment}]});assert.equal(saved.status,200,saved.error);

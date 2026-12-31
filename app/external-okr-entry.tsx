@@ -14,7 +14,7 @@ export function ExternalOkrEntry({data,a,onAction,busy}:any){
  if(!source||!canView)return null;
  const score=typeof source.score==='number'&&Number.isFinite(source.score)?source.score:null,confirmed=source.state==='confirmed',ready=source.state==='pending'&&score!==null,person=data.people?.find((p:any)=>p.id===a.employeeId),editable=admin&&!data.pilot&&a.status==='active'&&person?.active===true&&!person.assessmentPaused&&moduleEnabled(a,'okr'),disabled=!!busy||!!working;
  const month=source.month||data.cycles?.find((c:any)=>c.id===a.cycleId)?.month||'',context=[data.pilot?'独立测试':'正式考核',a.employeeName,month?month+'工作':''].filter(Boolean).join(' · ');
- const status=confirmed?'已确认，自动更新已锁定':source.state==='error'?'来源同步异常':ready?'待管理员确认':'待来源评分';
+ const status=confirmed?'已确认，自动更新已锁定':source.state==='error'?'来源同步异常':ready?'待管理员确认':source.dashboardOrigin?'已关联 · 待看板总分':'待来源评分';
  const problems=Array.isArray(source.problems)?source.problems.map((p:any)=>typeof p==='string'?p:p?.message||p?.reason||'来源记录需要核对'):[];
  async function run(action:string,body:any){
   if(pending.current||disabled)return false;
@@ -48,7 +48,7 @@ export function ExternalOkrEntry({data,a,onAction,busy}:any){
   </div>
   <p className="external-okr-help">{confirmed?'管理员已确认本月份分数，来源表的后续修改不会自动覆盖本单。':(sync?.refreshMinutes?'约每 '+sync.refreshMinutes+' 分钟读取一次飞书原表。':'每天北京时间 09:00 自动读取来源表。')+'评分完整后由管理员确认，确认前不计入正式 OKR 得分。'}</p>
   {sync?.failed&&<p className="sheet-warning" role="alert">最近一次读取未成功，已保留上次数据。请核对飞书原表或稍后重新同步。</p>}
-  {problems.length>0&&<div className="sheet-warning external-okr-problems" role={source.state==='error'?'alert':undefined}><b>来源数据需核对</b><ul>{problems.map((p:string,i:number)=><li key={i}>{p}</li>)}</ul></div>}
+  {problems.length>0&&<div className="sheet-warning external-okr-problems" role={source.state==='error'?'alert':undefined}><b>{source.dashboardOrigin&&source.state==='incomplete'?'本月暂未取分的原因':'来源数据需核对'}</b><ul>{problems.map((p:string,i:number)=><li key={i}>{p}</li>)}</ul></div>}
   {editable&&!confirmed&&<div className="external-okr-actions"><button type="button" disabled={disabled} onClick={()=>run('forceSyncExternalOkr',{id:a.id})}>{working==='forceSyncExternalOkr'?'正在同步…':'立即同步来源数据'}</button><button type="button" className="primary" disabled={disabled||!ready||!source.fingerprint} onClick={confirm}>{working==='confirmExternalOkr'?'正在确认…':'确认本月 OKR 分数'}</button></div>}
   {editable&&confirmed&&!unlocking&&<div className="external-okr-actions"><button type="button" disabled={disabled} onClick={()=>{setError('');setUnlocking(true);}}>重新开启同步</button></div>}
   {editable&&confirmed&&unlocking&&<form className="external-okr-reopen" onSubmit={reopen}><label className="sheet-field">重新开启同步的原因（必填）<textarea required maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)} disabled={disabled} placeholder="说明为什么需要更新已确认的 OKR 分数"/></label><p className="subtle">重新开启后，分数恢复同步，需由管理员再次确认。</p><div className="external-okr-actions"><button type="button" disabled={disabled} onClick={()=>{setUnlocking(false);setReason('');setError('');}}>取消</button><button type="submit" className="primary" disabled={disabled||!reason.trim()}>{working==='reopenExternalOkr'?'正在重新开启…':'确认重新开启同步'}</button></div></form>}

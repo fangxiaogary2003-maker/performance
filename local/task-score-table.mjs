@@ -40,8 +40,18 @@ export function taskScoreTable({client,now=Date.now}){
  }
  async function preview(s,u,b){
   ensure(u.roles?.includes('hrbp'),'仅HRBP可以导入工作任务得分',403);
+  // 老页面不传考核单编号，只能给表结构提示，不推测具体员工的关联状态。
+  const mine=a=>a.cycleId===b?.cycleId&&isHrbpOf(u,a);
+  if(b?.assessmentId!==undefined){
+   const a=s.assessments.find(a=>a.id===b.assessmentId&&mine(a)&&a.employeeId!==u.id);
+   ensure(a,'本月没有你负责的这张考核单',403);
+   if(a.externalOkr){
+    const month=s.cycles.find(c=>c.id===a.cycleId)?.month||'';
+    const source=a.externalOkr.dashboardOrigin?'飞书绩效总分看板':'飞书原表';
+    return {mode:'linked',message:a.employeeName+' '+month+' 的考核单已关联'+source+'，无需重复导入。请关闭窗口，刷新“考评表维护”查看同步状态。'};
+   }
+  }else ensure(s.assessments.some(mine),'本月没有你负责的员工',403);
   const link=parseBaseLink(b?.link);
-  ensure(s.assessments.some(a=>a.cycleId===b.cycleId&&isHrbpOf(u,a)),'本月没有你负责的员工',403);
   ensure(!reading.has(u.id),'正在读取上一张表，请稍候',409);reading.add(u.id);
   try{
    return {...taskTablePreview(s,u,b.cycleId,await read(link)),filtered:!!link.viewId};
