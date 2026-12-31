@@ -1473,3 +1473,11 @@ button.view-switch{background:var(--ui-accent);border-color:var(--ui-accent);col
 .rater-line{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:4px}.rater-line small{margin:0!important}.rater-line .link-button{white-space:nowrap;margin:0;font-size:12px}
 @media(min-width:761px){.forms-table .rater-line .link-button{min-height:26px;padding:1px 8px}}
 @media(max-width:760px){.rater-line{justify-content:flex-end}}
+/* 维护前确认考核周期 */
+.cycle-confirm{width:560px;max-width:calc(100vw - 32px)}.cycle-confirm:focus{outline:none}.cycle-confirm .drawer-top h3{display:flex;align-items:center;gap:8px}.cycle-confirm .modal-content>p{line-height:1.7}
+.cycle-choices{display:grid;gap:10px;margin:14px 0}.cycle-choices button,.cycle-target{display:grid;grid-template-columns:minmax(0,1fr) auto;justify-content:stretch;gap:4px 14px;width:100%;padding:14px 16px;border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-surface);text-align:left;white-space:normal}
+.cycle-choices button:hover,.cycle-choices button:focus-visible{border-color:var(--ui-accent);background:var(--ui-accent-soft)}.cycle-choices span,.cycle-target span,.cycle-choices small,.cycle-target small{grid-column:1}.cycle-choices span,.cycle-target span{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.cycle-choices b,.cycle-target b{font-size:18px;color:var(--ui-ink)}.cycle-choices small,.cycle-target small{font-size:13px;font-weight:400;color:var(--ui-muted)}
+.cycle-choices i{grid-column:2;grid-row:1/4;display:inline-flex;align-items:center;align-self:center;gap:6px;font-size:14px;font-style:normal;font-weight:600;color:var(--ui-accent);white-space:nowrap}
+.cycle-target{margin:12px 0;border-color:var(--ui-accent);background:var(--ui-accent-soft)}.cycle-old{padding:2px 9px;border-radius:999px;background:#e08a00;color:#fff;font-size:12px;font-style:normal;font-weight:600}
+.cycle-warn{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:10px 14px;border:1px solid var(--ui-warning-border);border-radius:8px;background:var(--ui-warning-soft);color:var(--ui-warning);font-size:14px;line-height:1.6}.cycle-banner{margin:0 0 16px}.cycle-status td small{display:block;margin-top:4px}
+@media(max-width:560px){.cycle-choices button{grid-template-columns:minmax(0,1fr)}.cycle-choices i{grid-column:1;grid-row:auto;margin-top:6px}}

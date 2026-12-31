@@ -3,6 +3,7 @@ import React,{useState} from 'react';
 import {Send,Users,FileText,ClipboardCheck,ArrowRight,ChevronDown,ChevronRight} from 'lucide-react';
 import {departmentLabel} from './department-groups';
 import {RegularStart} from './regular-start';
+import {CycleStatus} from './cycle-status';
 import {Hint} from './hint';
 import {cycleLabel} from '../lib/assessment-period.mjs';
 import {KIND_LABELS} from '../lib/assess-kind.mjs';
@@ -21,7 +22,7 @@ const defaultMonth=(people:Any)=>{const has=(i:number)=>people.some((p:Any)=>rea
 // 1 考核周期启动：月度 / 季度按部门发起，转正考核按单个员工发起。
 export function LaunchPage({data,onAction,busy,onNext,onGo}:Any){
  const [tab,T]=useState('cycle');
- return <><PageTabs page={tab} onGo={T} tabs={[['cycle','月度 / 季度考核发起'],['regular','转正考核发起']]}/>{tab==='regular'?<RegularStart data={data} onAction={onAction} busy={busy} onGo={onGo}/>:<CycleLaunch data={data} onAction={onAction} busy={busy} onNext={onNext}/>}</>;
+ return <><PageTabs page={tab} onGo={T} tabs={[['cycle','月度 / 季度考核发起'],['regular','转正考核发起'],['status','考核周期状态']]}/>{tab==='regular'?<RegularStart data={data} onAction={onAction} busy={busy} onGo={onGo}/>:tab==='status'?<CycleStatus data={data} onAction={onAction} busy={busy}/>:<CycleLaunch data={data} onAction={onAction} busy={busy} onNext={onNext}/>}</>;
 }
 function CycleLaunch({data,onAction,busy,onNext}:Any){
  const d=data.launch,admin=data.user.roles.includes('admin'),first=d?defaultMonth(d.people):0;
