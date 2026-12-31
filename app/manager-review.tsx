@@ -8,6 +8,7 @@ import {isQuarter} from '../lib/assess-kind.mjs';
 import {qualityEvaluationComplete} from '../lib/quality-review.mjs';
 import {qualitySelfReviewRequired,qualitySelfReviewComplete} from '../lib/quality-self-review.mjs';
 import {sheetActive,sheetReady,workSheetScore,noteRequired,workValueScores} from '../lib/work-sheet.mjs';
+import {selfScoredRating} from '../lib/self-scoring.mjs';
 import {effectiveOkr} from '../lib/external-okr.mjs';
 import {normalizeAdjust,rulesFor} from '../lib/score-adjust.mjs';
 import {WorkSheetScoringSection,WorkSheetSection} from './work-sheet';
@@ -22,10 +23,11 @@ export function ManagerReviewSheet({data,a,onAction,busy}:Any){
  const source=monthlyFormSource(data,a,'manager'),editSource=monthlyFormEditSource(data,a,'manager',data.user.id),draft=a.monthlyFormDrafts?.manager?.actorId===data.user.id?a.monthlyFormDrafts.manager:null,savedDraft=draft?.source===source?draft:null,quarter=isQuarter(a);
  const rules=rulesFor(data.adjustRules?.rules||[],a),talentSaved=()=>({values:a.talentEvaluations?.manager?.values||{},comment:a.talentEvaluations?.manager?.comment||''});
  const saved=()=>{const v=monthlyFormValues(data,a,'manager') as Any;return {rating:{values:v.values,comment:v.comment,...(v.work?{work:v.work}:{})},suggestions:[] as Any[],talent:talentSaved()};};
- const initial=()=>{const base=saved(),d=savedDraft?.form,r=d?.review;if(!d)return base;return {rating:{values:d.values,comment:d.comment,...(d.work?{work:d.work}:{})},suggestions:r?.suggestions||[],talent:quarter&&r?.talent?r.talent:base.talent};};
+ const prefill=selfScoredRating(a);
+ const initial=()=>{const base=saved(),d=savedDraft?.form,r=d?.review;if(!d)return prefill?{...base,rating:{...base.rating,...prefill}}:base;return {rating:{values:d.values,comment:d.comment,...(d.work?{work:d.work}:{})},suggestions:r?.suggestions||[],talent:quarter&&r?.talent?r.talent:base.talent};};
  const [form,F]=useState<Any>(initial),[base,B]=useState(source),[editBase,EB]=useState(editSource),[dirty,D]=useState(false),[saving,S]=useState(false),[error,E]=useState(''),check=useScoreCheck();
  const reset=()=>{F(initial());B(source);EB(editSource);D(false);E('');};
- useEffect(()=>{if(!dirty)reset();},[source,editSource,draft?.updatedAt,dirty]);useReviewDirty(dirty,a.id);
+ useEffect(()=>{if(!dirty)reset();},[source,editSource,draft?.updatedAt,dirty,!!prefill]);useReviewDirty(dirty,a.id);
  const update=(fn:Any)=>{F((f:Any)=>({...f,...fn(f)}));D(true);E('');},rating=(fn:Any)=>update((f:Any)=>({rating:{...f.rating,...fn(f.rating)}}));
  const live=currentAssessment(data,a)&&a.status==='active',submitted=a.monthlySubmission?.status==='submitted',locked=busy||saving,stale=base!==source||editBase!==editSource;
  const sheet=sheetReady(a),canPlan=live&&a.workSheetAccess?.managerProblem===null,unfilled=sheetActive(a)&&!sheet,rateEdit=live&&submitted&&(!qualitySelfReviewRequired(a)||qualitySelfReviewComplete(a)),suggestEdit=live&&!!a.scoreAdjustAccess?.canSuggest,canEdit=rateEdit||suggestEdit;
@@ -51,14 +53,15 @@ export function ManagerReviewSheet({data,a,onAction,busy}:Any){
  return <ScoreCheck check={check} title={a.employeeName+' · 绩效考评表'} onPartial={check.open&&partial()?()=>save(true):null}><div className="monthly-sheet-form hrbp-review">
   <ReviewSteps steps={steps}/>
   <ReviewNotices draftStale={draft&&!savedDraft&&live} stale={dirty&&stale} onReload={reset}/>
+  {prefill&&rateEdit&&<div className="self-scored" role="status"><b>{a.employeeName} 已按授权直接打分</b><p>下面已带出下属本人的分数。同意就直接点“确认分数”；有不同意见，改分后再确认。{quarter&&'人才建设下属不打分，请你填写。'}</p></div>}
   <div id={'work-task-'+a.id}>{sheet&&(submitted||!canPlan)?<WorkSheetScoringSection no="1 " a={a} work={form.rating.work} disabled={!rateEdit||locked} setRow={(id:string,k:string,v:Any)=>rating((r:Any)=>({work:r.work.map((x:Any)=>x.id===id?{...x,[k]:v}:x)}))}/>:null}{canPlan&&!(sheet&&submitted)||unfilled?<WorkSheetSection data={data} a={a} kind="manager" onAction={onAction} busy={busy}/>:sheet?null:<section className="sheet-section"><div className="sheet-section-title"><div><h4>1 工作任务</h4><p>{a.externalOkr?'得分由多维表格同步，无需上级评分。':'得分由HRBP直接填写，无需上级评分。'}</p></div><span>{okr===null?'待录入':okr+' / 100'}</span></div></section>}</div>
-  <QualityScores a={a} no={2} who="主管" values={form.rating.values} comment={form.rating.comment} disabled={!rateEdit||locked} hint={submitted||!live?'参考员工自评分、已填事项与评分标准，独立填写0—10分。':'员工提交自评后开放评分。'} onValue={(k:string,v:Any)=>rating((r:Any)=>({values:{...r.values,[k]:v}}))} onComment={(comment:string)=>rating(()=>({comment}))}/>
+  <QualityScores a={a} no={2} who="主管" values={form.rating.values} comment={form.rating.comment} disabled={!rateEdit||locked} hint={prefill&&rateEdit?'已带出下属本人的打分，请对照已填事项和评分标准核对。':submitted||!live?'参考员工自评分、已填事项与评分标准，独立填写0—10分。':'员工提交自评后开放评分。'} onValue={(k:string,v:Any)=>rating((r:Any)=>({values:{...r.values,[k]:v}}))} onComment={(comment:string)=>rating(()=>({comment}))}/>
   {quarter&&<><TalentScores a={a} who="主管" value={form.talent} done={talentDone(a)} disabled={!rateEdit||locked} hint={submitted||!live?'对照标准逐项填写0—10分，HRBP另行评分，按比例合成。':'员工提交自评后开放评分。'} onChange={(talent:Any)=>update(()=>({talent}))}/><ProfitSection a={a}/></>}
   {adjustVisible&&<section className="sheet-section adjust-section" id={'score-adjust-'+a.id}><div className="sheet-section-title"><div><h4>{quarter?5:3} 加减分建议（选填）</h4><p>在绩效总分基础上建议加分或减分；你评分完成后由 HRBP 审批，同意后计入总分。{quarter&&'触碰季度考核红线项的，请建议减分并选择对应红线。'}</p></div></div>{quarter&&<RedLineList rules={rules} a={a}/>}
    {a.scoreAdjust?.items?.length>0&&<><h5>已计入总分</h5><AdjustList items={a.scoreAdjust.items}/></>}
    {a.adjustSuggestions?.length>0&&<><h5>建议记录</h5><SuggestionList suggestions={a.adjustSuggestions} items={a.scoreAdjust?.items} userId={data.user.id} busy={locked} onWithdraw={live?(s:Any)=>onAction('withdrawScoreSuggestion',{id:a.id,suggestionId:s.id},false):null}/></>}
    {suggestEdit?<SuggestFields rules={rules} rows={form.suggestions} disabled={locked} name={a.employeeName} onChange={(suggestions:Any)=>update(()=>({suggestions}))}/>:live&&isHrbpOf(data.user,a)&&<p className="subtle">你同时是该员工的HRBP，请在“HRBP考评”中直接填写加减分。</p>}</section>}
   {error&&<p className="notice-inline is-error" role="alert">{error}</p>}
-  {canEdit&&<ReviewSaveBar dirty={dirty} savedDraft={savedDraft} saving={saving} disabled={locked||stale} onDraft={rateEdit?saveDraft:null} onSubmit={()=>save()} hint={rateEdit?(quarter?'工作任务、价值观和人才建设':'工作任务和综合素质')+'须一起评完；加减分建议选填。':'本次可填写的部分提交后立即生效。'}/>}
+  {canEdit&&<ReviewSaveBar dirty={dirty} savedDraft={savedDraft} saving={saving} disabled={locked||stale} onDraft={rateEdit?saveDraft:null} onSubmit={()=>save()} submitLabel={a.selfScoring&&rateEdit?'确认分数，交HRBP':undefined} hint={rateEdit?(quarter?'工作任务、价值观和人才建设':'工作任务和综合素质')+'须一起评完；加减分建议选填。':'本次可填写的部分提交后立即生效。'}/>}
  </div></ScoreCheck>;
 }

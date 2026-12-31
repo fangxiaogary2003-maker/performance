@@ -31,6 +31,6 @@ export function ReviewNotices({draftStale,stale,onReload}:Any){
  return <>{draftStale&&<p className="sheet-warning">原草稿对应的绩效内容已更新，当前显示最新记录，请重新核对。</p>}
   {stale&&<div className="sheet-warning" role="alert">这张考评表已有更新，当前填写仍保留。<button type="button" onClick={()=>{if(window.confirm('确定载入最新记录并放弃当前未保存的修改吗？'))onReload();}}>载入最新记录</button></div>}</>;
 }
-export function ReviewSaveBar({dirty,savedDraft,disabled,saving,onDraft,onSubmit,hint='填好的部分会一起保存，没填的部分可以以后再补。'}:Any){
- return <div className="sheet-save-bar"><div aria-live="polite"><b>{dirty?'有尚未保存的修改':savedDraft?'草稿已保存':'当前填写内容'}</b><small>{savedDraft?'草稿保存于 '+date(savedDraft.updatedAt)+'，尚未计入评分。':hint}</small></div><div>{onDraft&&<button type="button" disabled={disabled} onClick={onDraft}><Save size={16}/>保存草稿</button>}<button type="button" className="primary" disabled={disabled} onClick={onSubmit}><Send size={16}/>{saving?'处理中…':'提交绩效考评'}</button></div></div>;
+export function ReviewSaveBar({dirty,savedDraft,disabled,saving,onDraft,onSubmit,submitLabel='提交绩效考评',hint='填好的部分会一起保存，没填的部分可以以后再补。'}:Any){
+ return <div className="sheet-save-bar"><div aria-live="polite"><b>{dirty?'有尚未保存的修改':savedDraft?'草稿已保存':'当前填写内容'}</b><small>{savedDraft?'草稿保存于 '+date(savedDraft.updatedAt)+'，尚未计入评分。':hint}</small></div><div>{onDraft&&<button type="button" disabled={disabled} onClick={onDraft}><Save size={16}/>保存草稿</button>}<button type="button" className="primary" disabled={disabled} onClick={onSubmit}><Send size={16}/>{saving?'处理中…':submitLabel}</button></div></div>;
 }
