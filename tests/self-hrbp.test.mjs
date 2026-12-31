@@ -39,7 +39,7 @@ test('暂缓部门不生成本人考核，明确授权的本人HRBP正常入选�
  mutate(s,admin,'openCycle',{month:'2026-11'});assert.deepEqual(s.assessments.map(a=>a.employeeId).sort(),[staff.id,yang.id].sort());
  const cycle=s.cycles[0];mutate(s,admin,'enrollCycle',{cycleId:cycle.id});assert.equal(s.assessments.length,2);
  const old=s.assessments.map(a=>JSON.stringify(a));s.hrbpRules[0].allowSelfReview=false;applyHrbpRules(s);mutate(s,admin,'openCycle',{month:'2026-12'});
- assert.deepEqual(s.assessments.filter(a=>a.cycleId!==cycle.id).map(a=>a.employeeId),[staff.id]);assert.deepEqual(s.assessments.filter(a=>a.cycleId===cycle.id).map(a=>JSON.stringify(a)),old);
+ assert.deepEqual(s.assessments.filter(a=>a.cycleId!==cycle.id).map(a=>a.employeeId).sort(),[staff.id,yang.id].sort());const own=s.assessments.find(a=>a.cycleId!==cycle.id&&a.employeeId===yang.id);assert.equal(own.hrbpSelf,true);assert.equal(own.hrbpSelfReviewAuthorized,false);assert.deepEqual(s.assessments.filter(a=>a.cycleId===cycle.id).map(a=>JSON.stringify(a)),old);
 });
 
 test('总经办暂缓本人填报提醒，同时保留对直属员工的评分提醒',()=>{

@@ -27,7 +27,7 @@ export function RedLineList({rules,a}:Any){
 // 评分结果里的分项明细：价值观、人才建设逐项综合得分，公司利润。
 export function QuarterDetail({a}:Any){
  const p=a.calculationSnapshot||a.preview,q=a.qualityEvaluations||{},t=a.talentEvaluations||{};
- const table=(name:string,items:Any[],by:Any,self?:Any)=><table className="sheet-table sheet-score-records"><thead><tr><th>{name}</th>{self&&<th>员工自评（参考）</th>}<th>上级评分</th><th>HRBP评分</th><th>综合得分</th></tr></thead><tbody>{items.map((i:Any)=>{const m=by.manager?.values?.[i.key],h=by.hrbp?.values?.[i.key];return <tr key={i.key}><th scope="row">{i.name}<small>{weightText(i)}</small></th>{self&&<td>{show(self[i.key])}</td>}<td>{show(m)}</td><td>{show(h)}</td><td>{show(combinedItem(m,h,p?.weights))}</td></tr>;})}</tbody></table>;
+ const table=(name:string,items:Any[],by:Any,self?:Any)=><table className="sheet-table sheet-score-records"><thead><tr><th>{name}</th>{self&&<th>员工自评（参考）</th>}<th>上级评分</th>{!a.hrbpSelf&&<th>HRBP评分</th>}<th>综合得分</th></tr></thead><tbody>{items.map((i:Any)=>{const m=by.manager?.values?.[i.key],h=by.hrbp?.values?.[i.key];return <tr key={i.key}><th scope="row">{i.name}<small>{weightText(i)}</small></th>{self&&<td>{show(self[i.key])}</td>}<td>{show(m)}</td>{!a.hrbpSelf&&<td>{show(h)}</td>}<td>{show(combinedItem(m,h,p?.weights))}</td></tr>;})}</tbody></table>;
  return <>{table('价值观',qualityItems(a),q,a.qualitySelfEvaluation?.values||{})}{table('人才建设',TALENT_ITEMS,t)}<h4>公司利润</h4><ProfitTable p={p}/></>;
 }
 // 季度各板块标准（只读查看时）；员工本人在“考核维度”里看。

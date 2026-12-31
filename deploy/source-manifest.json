@@ -1,15 +1,15 @@
 {
- "application_version": "0.67.5",
+ "application_version": "0.67.6",
  "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
- "tests_passed": 929,
+ "tests_passed": 935,
  "frontend_sha256": {
-  "selfhost/public/app.css": "74bf19cc0813af2a007682022a6bdfab5d7be62c6bb7a2d915abc5dd616bd755",
-  "selfhost/public/app.js": "a1df8ec6284768524f7dcb529b320505996dc1c95627934999823fefcae78ba4",
+  "selfhost/public/app.css": "44b32267a5d537144efcb4be4e1c5b53124b5b821c3a6495ac8520482ced4517",
+  "selfhost/public/app.js": "3794fd9bad0f7f4ecc06ea8a53a05d3b9eac5d8fa1473c84caec1f4a7101e679",
   "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
  },
- "ui_revision": "2026-12-31-cycle-confirm",
- "change_scope": "confirm_cycle_and_hide_finished",
- "backup_source_commit": "d213090ad4715bd16ff1b7d3815be167dfd1e795",
+ "ui_revision": "2026-12-31-self-hrbp",
+ "change_scope": "hr_head_self_hrbp_and_merged_review_card",
+ "backup_source_commit": "25f213a9cc0b4fd9028be5a6f9cd8dcea21ff8f7",
  "preserved_production_patch": "20261126T083543Z-sso-entries",
- "backup_branch": "backup/before-cycle-confirm-20261231"
+ "backup_branch": "backup/before-self-hrbp-20261231"
 }

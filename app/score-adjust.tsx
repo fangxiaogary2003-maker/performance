@@ -26,9 +26,9 @@ export function AdjustList({items}:Any){
 }
 const outcome=(x:Any,items:Any[])=>{if(x.status==='pending')return '待HRBP审批';if(x.status==='withdrawn')return '已撤回';if(x.status==='rejected')return '未采纳：'+x.note;const used=(items||[]).find((i:Any)=>i.suggestionId===x.id);return !used?'已采纳，后由HRBP移除':used.points===x.points&&!used.zero===!x.zero?'已采纳':'已采纳，按“'+signed(used)+'”计入';};
 // 部门负责人看到的建议及处理结果；本人提出的、还没审核的可以撤回。
-export function SuggestionList({suggestions,items,userId,onWithdraw,busy}:Any){
+export function SuggestionList({suggestions,items,userId,onWithdraw,busy,direct=false}:Any){
  if(!suggestions?.length)return null;
- return <ul className="adjust-list">{suggestions.map((x:Any)=><li key={x.id} className={'is-'+x.kind+(x.status==='pending'?'':' is-closed')}><b>建议{LABEL[x.kind]} {signed(x)}</b><span>{x.reason}<small>{x.rule&&x.rule+' · '}{x.actorName} · {time(x.at)} · {outcome(x,items)}</small></span>{onWithdraw&&x.status==='pending'&&x.actorId===userId&&<button type="button" disabled={busy} onClick={()=>onWithdraw(x)}><Undo2 size={14}/>撤回</button>}</li>)}</ul>;
+ return <ul className="adjust-list">{suggestions.map((x:Any)=><li key={x.id} className={'is-'+x.kind+(x.status==='pending'?'':' is-closed')}><b>建议{LABEL[x.kind]} {signed(x)}</b><span>{x.reason}<small>{x.rule&&x.rule+' · '}{x.actorName} · {time(x.at)} · {direct&&x.status==='approved'?'已计入总分':outcome(x,items)}</small></span>{onWithdraw&&(x.status==='pending'||(direct&&x.status==='approved'))&&x.actorId===userId&&<button type="button" disabled={busy} onClick={()=>onWithdraw(x)}><Undo2 size={14}/>撤回</button>}</li>)}</ul>;
 }
 export function SuggestForm({onSubmit,busy,name,rules}:Any){
  const [item,I]=useState<Any>(()=>newRow('plus',rules)),[error,E]=useState('');
@@ -64,9 +64,9 @@ export function ScoreAdjustSection({data,a,onAction,busy}:Any){
  const access=a.scoreAdjustAccess,own=a.employeeId===data.user.id,published=a.status!=='active',x=a.scoreAdjust,p=published?a.calculationSnapshot:a.preview;
  if(published?!p?.adjust:!access||own)return null;
  const {plus,minus,zero}=adjustTotals(x?.items),total=published?a.finalScore:p?.finalScore,suggest=access?.canSuggest;
- return <section className="sheet-section adjust-section" id={'score-adjust-'+a.id}><div className="sheet-section-title"><div><h4>加分项与减分项</h4><p>{suggest?'你可以建议加分或减分，HRBP 审批同意后计入总分。':'在绩效总分基础上直接加减；部门负责人可以建议，由 HRBP 审批。'}</p></div><span>{zero?'判 0 分':plus||minus?[plus&&'+'+plus,minus&&'−'+minus].filter(Boolean).join(' / ')+' 分':'无'}</span></div>
+ return <section className="sheet-section adjust-section" id={'score-adjust-'+a.id}><div className="sheet-section-title"><div><h4>加分项与减分项</h4><p>{suggest?a.hrbpSelf?'你填写的加分或减分直接计入总分，不需HRBP审批。':'你可以建议加分或减分，HRBP 审批同意后计入总分。':'在绩效总分基础上直接加减；部门负责人可以建议，由 HRBP 审批。'}</p></div><span>{zero?'判 0 分':plus||minus?[plus&&'+'+plus,minus&&'−'+minus].filter(Boolean).join(' / ')+' 分':'无'}</span></div>
   <AdjustList items={x?.items}/>{total!=null&&p?.referenceTotal!=null&&(plus>0||minus>0||zero)&&<p className="adjust-total">加减前 {p.referenceTotal} 分，计入后 <b>{total} 分</b></p>}
-  {!own&&a.adjustSuggestions?.length>0&&<><h5>建议记录</h5><SuggestionList suggestions={a.adjustSuggestions} items={x?.items} userId={data.user.id} busy={busy} onWithdraw={published?null:(s:Any)=>onAction('withdrawScoreSuggestion',{id:a.id,suggestionId:s.id},false)}/></>}
+  {!own&&a.adjustSuggestions?.length>0&&<><h5>建议记录</h5><SuggestionList suggestions={a.adjustSuggestions} items={x?.items} userId={data.user.id} busy={busy} direct={a.hrbpSelf} onWithdraw={published?null:(s:Any)=>onAction('withdrawScoreSuggestion',{id:a.id,suggestionId:s.id},false)}/></>}
   {suggest&&<><h5>建议加减分</h5><SuggestForm rules={rulesFor(data.adjustRules.rules,a)} name={a.employeeName} busy={busy} onSubmit={(item:Any)=>onAction('suggestScoreAdjust',{id:a.id,item},false)}/></>}
  </section>;
 }
