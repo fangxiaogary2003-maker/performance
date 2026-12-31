@@ -1,15 +1,15 @@
 {
- "application_version": "0.67.0",
+ "application_version": "0.67.1",
  "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
- "tests_passed": 914,
+ "tests_passed": 916,
  "frontend_sha256": {
-  "selfhost/public/app.css": "53348f1384acd618587f97435a067038967871aaed206d48189a094e885bc5f9",
-  "selfhost/public/app.js": "108f3a200a90b9f43c76d1dd8bf202e9fdf011fd0190c248ca487e60d5f06dc3",
+  "selfhost/public/app.css": "ace6f3326c7bdba511d079d5291f6b9c6d2a7ee1db55d3191e131770382d051a",
+  "selfhost/public/app.js": "6bc60827e346377fb3500128da9e153627ef1e0c709a4ae3cd4969509e5451cd",
   "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
  },
- "ui_revision": "2026-12-31-manager-scoring-layout",
- "change_scope": "manager_scoring_layout_only",
- "backup_source_commit": "15164a609dc5a5aa01b3275fceeebb57bb04b5e7",
+ "ui_revision": "2026-12-31-confirm-scores",
+ "change_scope": "leader_confirm_scores_section",
+ "backup_source_commit": "4fd33c70422da97b645ad577eac96831cf9ab01f",
  "preserved_production_patch": "20261126T083543Z-sso-entries",
- "backup_branch": "backup/before-scoring-layout-20261231"
+ "backup_branch": "backup/before-confirm-scores-20261231"
 }

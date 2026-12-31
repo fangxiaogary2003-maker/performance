@@ -8,7 +8,7 @@ import {monthlyFormSource} from '../lib/monthly-form.mjs';
 import {FORM_TEMPLATE} from '../lib/form-engine.mjs';
 import {managerReviewSource} from '../lib/manager-review.mjs';
 import {workbench} from '../lib/workbench.mjs';
-import {isTopLeader,selfScoredRating,CONFIRM_COMMENT} from '../lib/self-scoring.mjs';
+import {isTopLeader,selfScoredRating,selfScoredSummary,CONFIRM_COMMENT} from '../lib/self-scoring.mjs';
 const Q=FORM_TEMPLATE.quality,vals=n=>Object.fromEntries(Q.map(i=>[i.key,n]));
 function fixture({position='CEO',grant=true}={}){
  const s=emptyState();s.people=structuredClone(demoState().people);const [e,m,h]=s.people.map(p=>p.id),P=id=>s.people.find(p=>p.id===id),act=(who,name,b)=>mutate(s,P(who),name,b);P(m).position=position;
@@ -55,4 +55,13 @@ test('CEO、品牌事业部总经理只查看下属的考评表，不能录入�
  const f=fixture({grant:false}),rows=[{title:'新任务',weight:100,standard:'按期交付',due:'12/20'}],put=()=>f.act(f.m,'saveWorkSheet',{id:f.a.id,kind:'manager',version:f.a.workSheet?.version||0,rows});
  delete f.a.formConfirm;assert.match(f.form(f.m).workSheetAccess.managerProblem,/由HRBP或下属本人维护/);assert(f.form(f.m).workSheet.rows.length);assert.throws(put,/由HRBP或下属本人维护/);
  f.P(f.m).position='部门经理';assert.doesNotMatch(f.form(f.m).workSheetAccess.managerProblem||'',/由HRBP或下属本人维护/);
+});
+test('确认评分列表：显示下属打分的合计，可以直接确认；有草稿的要打开核对',()=>{
+ const f=fixture();assert.equal(selfScoredSummary(f.form(f.m),f.m),null);f.submit();
+ const x=selfScoredSummary(f.form(f.m),f.m);assert.equal(x.work,89);assert.equal(x.quality,8);assert.equal(x.direct,true);
+ const g=fixture();g.submit();g.a.monthlyFormDrafts={manager:{actorId:g.m,kind:'manager',source:'',form:{}}};assert.equal(selfScoredSummary(g.form(g.m),g.m).direct,false);
+ f.send(x.rating);assert.equal(f.a.selfScoreConfirm.changed,0);assert.equal(f.bench().quality.state,'done');assert.equal(f.bench().task.score,89);assert.equal(selfScoredSummary(f.form(f.m),f.m),null);
+});
+test('季度考核不能直接确认，要先填人才建设',()=>{
+ const f=fixture();f.submit();f.a.kind='quarter';const x=selfScoredSummary(f.form(f.m),f.m);assert.equal(x.quarter,true);assert.equal(x.direct,false);
 });

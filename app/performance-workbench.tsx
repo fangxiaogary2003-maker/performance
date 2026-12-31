@@ -5,7 +5,7 @@ import {ClipboardCheck,Users,GitBranch,FileText,ArrowRight,PenLine,Eye,CheckCirc
 import {departmentLabel} from './department-groups';
 import {publishSummary} from './result-publishing';
 import {OkrImportButton} from './okr-import';
-import {SelfScoringPanel,SubordinateForms} from './self-scoring';
+import {SelfScoringPanel,ConfirmScores,SubordinateForms} from './self-scoring';
 import {workbench} from '../lib/workbench.mjs';
 import {tasksOnly} from '../lib/module-policy.mjs';
 import {KIND_LABELS,KIND_SCOPE,formKind} from '../lib/assess-kind.mjs';
@@ -61,6 +61,7 @@ export function PerformanceWorkbench({data,cycleId,access,onTeam,onGo,onMonthlyR
     <div className="publish-card-body"><span><b className="ok">{p.ready}</b>评分已齐，可发布</span><span><b className="warn">{p.blocked}</b>评分未齐</span><span><b>{p.published}</b>已发布</span><span><b>{p.mailed}</b>结果邮件已发送</span></div>
     </section>;})()}
   {data.selfScoring&&<SelfScoringPanel data={data} onAction={onAction} busy={busy}/>}
+  {hasSub&&data.selfScoring&&can('team')&&<ConfirmScores data={data} rows={w.subordinates} pending={w.managerPending} people={people} onOpen={onTeam} onAction={onAction} busy={busy}/>}
   {hasSub&&data.selfScoring&&can('team')&&<SubordinateForms key={cycleId} rows={w.subordinates} pending={w.managerPending} people={people} onOpen={onTeam}/>}
   {hasSub&&!data.selfScoring&&(()=>{const quarter=w.subordinates.some((r:any)=>formKind(r.a)==='quarter');return <section className="panel" id="wb-subordinates"><div className="panel-heading"><h3>下属考评表维护 <span>{w.subordinates.length} 人 · 工作任务、综合素质、加减分建议{quarter?'、人才建设（季度）':''}在一张表里填完</span></h3></div>
    <WorkTable people={data.people||[]} rows={w.subordinates} isPending={(r:any)=>w.managerPending.includes(r)} first="待你评分" empty="本期没有需要你评分的直属下属。" head={['员工','工作任务评分','综合素质评分（上级）','加减分','跨部门评分','操作']} cells={(r:any)=>[who(r.a),<Badge v={onlyTasks(r)?{...r.task,state:'pending'}:r.task}/>,<Badge v={onlyTasks(r)?NOT_RATED:r.quality}/>,<Badge v={r.adjust.state==='pending'?{...r.adjust,state:'waiting'}:r.adjust}/>,<Badge v={r.collaboration}/>,r.a.workSheetAccess?.managerProblem===null&&(!r.a.workSheet||r.a.setupGate)&&!w.managerPending.includes(r)&&can('team')?<button onClick={()=>onTeam(r.a.id)}><PenLine size={13}/>{r.a.workSheet?'修改任务':'录入任务'}</button>:action(r.a,w.managerPending.includes(r),r.a.selfScoring?'去确认':'去考评')]}/></section>;})()}
