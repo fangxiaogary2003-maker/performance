@@ -6,6 +6,7 @@ import {cycleLabel} from '../lib/assessment-period.mjs';
 import {PLANS,PLAN_NOTE} from '../lib/assess-kind.mjs';
 import {PERSON_TYPES,personType} from '../lib/employment-type.mjs';
 import {DepartmentGroups,departmentLabel} from './department-groups';
+import {ReviewerDialog,canEditReviewers} from './reviewer-dialog';
 const STATE:any={included:['accepted','参加考核'],excluded:['returned','本期不考核'],absent:['planned','未纳入'],unplanned:['planned','仅季度考核，本月不考核']};
 const KINDS:any={monthly:'月度考核',quarter:'季度考核',regular:'转正考核'};
 const STATUS:any={active:'进行中',published:'已发布',archived:'已归档'};
@@ -26,7 +27,8 @@ function RelationEditor({r,data,busy,onAction,onClose}:any){
  </div>;
 }
 // Per-cycle roster maintained by admins and each person's HRBP. Removal keeps the record on the server.
-export function CycleRosterPanel({data,cycleId,onAction,busy,canAssign,onAssign}:any){
+export function CycleRosterPanel({data,cycleId,onAction,busy}:any){
+ const [rating,RT]=useState(''),formOf=(r:any)=>data.assessments.find((x:any)=>x.id===r.assessmentId);
  const [picked,PK]=useState<string[]>([]),[bulkPlan,BP]=useState(''),[bulkType,BT]=useState(''),[kindOf,SK]=useState('');
  const [account,SA]=useState('active'),[dept,SD]=useState(''),[query,SQ]=useState(''),[state,SS]=useState(''),[editing,E]=useState<any>(null),[reason,R]=useState(''),[relating,RL]=useState<any>(null);
  const cycle=data.cycles.find((c:any)=>c.id===cycleId),name=(id:string)=>data.people.find((p:any)=>p.id===id)?.name||'—';
@@ -67,8 +69,9 @@ export function CycleRosterPanel({data,cycleId,onAction,busy,canAssign,onAssign}
    <td>{r.canSetEmploymentType&&r.active!==false?<select aria-label={r.name+'的员工类别'} disabled={busy} value={personType(r)} onChange={e=>setType([r.personId],e.target.value)}>{Object.entries(PERSON_TYPES).map(([k,l]:any)=><option key={k} value={k}>{l}</option>)}</select>:(PERSON_TYPES as any)[personType(r)]}</td><td>{r.managerName||name(r.managerId)}{r.managerSource==='manual'&&<em className="relation-tag">手动</em>}<small>HRBP {r.hrbpName||name(r.hrbpId)}{r.hrbpSource==='manual'&&r.hrbpId?' · 手动':''}</small>{r.active!==false&&r.canEditRelations&&relating!==r.personId&&<button className="link-button" disabled={busy} onClick={()=>RL(r.personId)}><UserCog size={12}/>调整</button>}</td>
    <td>{r.canSetPlan&&r.active!==false?<select aria-label={r.name+'的考核周期类别'} disabled={busy} value={r.plan} onChange={e=>setPlan([r.personId],e.target.value)}>{Object.entries(PLANS).map(([k,l]:any)=><option key={k} value={k}>{l}</option>)}</select>:(PLANS as any)[r.plan]}</td>
    <td>{r.active!==false&&r.canSetKind&&r.state!=='excluded'?<select aria-label={r.name+'的本期考核'} disabled={busy||(r.state==='absent'&&!!r.issue)} value={r.state==='included'?r.kind:''} onChange={e=>setKind(r,e.target.value)}>{r.state!=='included'&&<option value="">{r.state==='unplanned'?'本月不考核':'未纳入'}</option>}<option value="monthly">月度考核</option>{r.quarterMonth&&<option value="quarter">季度考核</option>}<option value="none">本次不考核</option></select>:<span className={'badge '+(r.active===false?'planned':tone)}><i/>{r.active===false?'账号已停用':r.state==='included'&&r.kind!=='monthly'?KINDS[r.kind]:label}</span>}{r.state==='excluded'&&<small>{r.reason}<br/>{r.actorName} · {r.at?.slice(0,10)}{r.keptRecord?' · 已保留原记录':''}</small>}{r.state==='absent'&&r.issue&&<small>{r.issue}</small>}{r.active===false&&<small>原名单：{label}</small>}{r.state==='included'&&r.assessmentStatus!=='active'&&<small>{STATUS[r.assessmentStatus]}</small>}</td>
-   <td>{r.state!=='included'?'—':r.noCross?<span className="subtle">不配置</span>:<>{r.reviewerNames?.length?r.reviewerNames.join('、'):<span className="warn-text">待指定</span>}{canAssign&&r.assessmentStatus==='active'&&r.canManage&&<button className="link-button" onClick={onAssign}>{r.reviewerNames?.length?'更换':'去指定'}</button>}</>}</td>
+   <td>{r.state!=='included'?'—':r.noCross?<span className="subtle">不配置</span>:<>{r.reviewerNames?.length?r.reviewerNames.join('、'):<span className="warn-text">待指定</span>}{canEditReviewers(data.user,formOf(r))&&<button className="link-button" disabled={busy} aria-label={(r.reviewerNames?.length?'修改':'指定')+r.name+'的跨部门评分人'} onClick={()=>RT(r.assessmentId)}>{r.reviewerNames?.length?'修改':'指定'}</button>}</>}</td>
    <td>{!r.canManage?<small>无维护权限</small>:editing===r.personId?<div className="roster-reason"><input autoFocus maxLength={500} placeholder="本期不考核的原因" value={reason} onChange={e=>R(e.target.value)}/><button className="primary" disabled={busy||!reason.trim()} onClick={()=>save(r,false)}>确认移出</button><button disabled={busy} onClick={()=>{E(null);R('');}}>取消</button></div>:r.state==='included'?<button disabled={busy||r.assessmentStatus!=='active'} onClick={()=>{E(r.personId);R('');}}><UserMinus size={13}/>本期不考核</button>:<button disabled={busy||r.active===false||(r.state==='absent'&&!!r.issue)} title={r.active===false?'请先在人员管理中恢复账号，再纳入本期考核':r.state==='absent'&&r.issue?r.issue:''} onClick={()=>save(r,true)}><UserPlus size={13}/>纳入本期</button>}</td>
   </tr>{relating===r.personId&&<tr className="relation-row"><td colSpan={7}><RelationEditor r={r} data={data} busy={busy} onAction={onAction} onClose={()=>RL(null)}/></td></tr>}</>;}}/>
+  {rating&&canEditReviewers(data.user,formOf({assessmentId:rating}))&&<ReviewerDialog key={rating} data={data} subjects={[formOf({assessmentId:rating})]} onAction={onAction} busy={busy} onClose={()=>RT('')}/>}
  </section>;
 }

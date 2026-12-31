@@ -1470,3 +1470,6 @@ button.view-switch{background:var(--ui-accent);border-color:var(--ui-accent);col
 .fold-todo{padding:3px 10px;border-radius:999px;background:#e08a00;color:#fff;font-size:13px;font-style:normal;font-weight:600;white-space:nowrap}
 .self-scoring .fold-body>.subtle{margin:0;padding:16px 20px}
 @media(max-width:720px){.fold-panel>.panel-heading{flex-wrap:wrap;padding:0;gap:0}.fold-panel>.panel-heading h3{flex-basis:100%}.fold-toggle{flex-wrap:wrap;gap:8px;padding:12px 16px}.fold-toggle small{order:3;flex-basis:100%}.fold-panel>.panel-heading .button-row,.fold-panel>.panel-heading>button{margin:0 16px 14px}}
+.rater-line{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:4px}.rater-line small{margin:0!important}.rater-line .link-button{white-space:nowrap;margin:0;font-size:12px}
+@media(min-width:761px){.forms-table .rater-line .link-button{min-height:26px;padding:1px 8px}}
+@media(max-width:760px){.rater-line{justify-content:flex-end}}

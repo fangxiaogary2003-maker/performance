@@ -1,15 +1,15 @@
 {
- "application_version": "0.67.3",
+ "application_version": "0.67.4",
  "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
- "tests_passed": 918,
+ "tests_passed": 924,
  "frontend_sha256": {
-  "selfhost/public/app.css": "f80227c7e73db1b714a65ca4b782a77b030ff25eb7fe694a120a4020d3810ba5",
-  "selfhost/public/app.js": "db43933115d13c3e46d34a56939be55d82a7f3c96193c998912c3973f338edc3",
+  "selfhost/public/app.css": "c382499aa8ba2c5f5dbb2ac7a3e7fbc7b02836b9d465a3eab3f61f9e0488606c",
+  "selfhost/public/app.js": "34e9dca897e3136ed60a5f74305c1bd7ff09168865b1216c56874484b6255e2f",
   "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
  },
- "ui_revision": "2026-12-31-manager-fold-panels",
- "change_scope": "manager_workbench_fold_layout_only",
- "backup_source_commit": "f643b749ac5b53917512cdd4de5e0b2f288465fb",
+ "ui_revision": "2026-12-31-carry-reviewers",
+ "change_scope": "carry_and_edit_cross_reviewers",
+ "backup_source_commit": "f840018b50b13191d38f2f423e703f96b5614e83",
  "preserved_production_patch": "20261126T083543Z-sso-entries",
- "backup_branch": "backup/before-fold-panels-20261231"
+ "backup_branch": "backup/before-carry-reviewers-20261231"
 }
