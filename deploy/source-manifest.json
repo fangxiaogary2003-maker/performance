@@ -1,15 +1,15 @@
 {
- "application_version": "0.66.1",
+ "application_version": "0.66.2",
  "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
- "tests_passed": 913,
+ "tests_passed": 914,
  "frontend_sha256": {
-  "selfhost/public/app.css": "dc3bfd2c9f34668430e58ae195a04cbf1c1d3376434f09ec65b9fc27c7a1c3f2",
-  "selfhost/public/app.js": "47cdf65918caa907c9038f2a6e7e5bae11b56846fd318c942b071c152d160c57",
+  "selfhost/public/app.css": "49467828164333db2238a545dc29abd2e17ce1659e4b5d24977b9f5a18dc8671",
+  "selfhost/public/app.js": "9c45159e3a1e72b4bc18a7342a7289fb131688f92dee9ab13b4375cbb6f19c8c",
   "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
  },
- "ui_revision": "2026-12-30-cycle-selector-by-title",
- "change_scope": "cycle_selector_beside_title_no_past_tabs",
- "backup_source_commit": "6390bb8b54c61525cd9d635ceb2cb03e3470f8c6",
+ "ui_revision": "2026-12-31-top-leader-view-only-forms",
+ "change_scope": "top_leaders_view_subordinate_forms_only",
+ "backup_source_commit": "1cb84a658f44122f7cf5b301616663df8a712976",
  "preserved_production_patch": "20261126T083543Z-sso-entries",
- "backup_branch": "backup/before-cycle-selector-20261230"
+ "backup_branch": "backup/before-leader-view-only-20261231"
 }

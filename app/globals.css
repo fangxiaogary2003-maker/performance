@@ -1430,3 +1430,4 @@ button.view-switch{background:var(--ui-accent);border-color:var(--ui-accent);col
 .self-scoring-list label{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;cursor:pointer}.self-scoring-list input{width:auto;min-height:0;margin:0}
 .self-scored{margin:12px 0;padding:12px 16px;border:1px solid var(--ui-accent-border);border-radius:8px;background:var(--ui-accent-soft)}.self-scored p{margin:4px 0 0}
 .page-title-row .month-select{flex:0 1 auto}.heading-actions:empty{display:none}
+.self-scoring-list li>div .badge{justify-self:start;margin-top:5px;max-width:100%;white-space:normal}.self-scoring-list li>button{flex-shrink:0;white-space:nowrap}

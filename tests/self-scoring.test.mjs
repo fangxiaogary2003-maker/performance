@@ -51,3 +51,8 @@ test('换了直属上级或上级不再任职，授权自动失效；退回重�
  f.send(selfScoredRating(f.form(f.m)));f.act(f.m,'returnAssessment',{id:f.a.id,reason:'请补充'});assert.equal(f.form(f.h).selfScoreConfirm,undefined);
  f.a.managerId=f.h;assert.equal(f.form(f.h).selfScoring,undefined);
 });
+test('CEO、品牌事业部总经理只查看下属的考评表，不能录入或修改任务；其他上级不受影响',()=>{
+ const f=fixture({grant:false}),rows=[{title:'新任务',weight:100,standard:'按期交付',due:'12/20'}],put=()=>f.act(f.m,'saveWorkSheet',{id:f.a.id,kind:'manager',version:f.a.workSheet?.version||0,rows});
+ delete f.a.formConfirm;assert.match(f.form(f.m).workSheetAccess.managerProblem,/由HRBP或下属本人维护/);assert(f.form(f.m).workSheet.rows.length);assert.throws(put,/由HRBP或下属本人维护/);
+ f.P(f.m).position='部门经理';assert.doesNotMatch(f.form(f.m).workSheetAccess.managerProblem||'',/由HRBP或下属本人维护/);
+});
