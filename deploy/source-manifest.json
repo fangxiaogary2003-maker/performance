@@ -1,15 +1,15 @@
 {
- "application_version": "0.67.2",
+ "application_version": "0.67.3",
  "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
  "tests_passed": 918,
  "frontend_sha256": {
-  "selfhost/public/app.css": "ace6f3326c7bdba511d079d5291f6b9c6d2a7ee1db55d3191e131770382d051a",
-  "selfhost/public/app.js": "bd615cfe02f45837d8e960be610643db3658e47dc8d6b445f3a372107c3dd282",
+  "selfhost/public/app.css": "f80227c7e73db1b714a65ca4b782a77b030ff25eb7fe694a120a4020d3810ba5",
+  "selfhost/public/app.js": "db43933115d13c3e46d34a56939be55d82a7f3c96193c998912c3973f338edc3",
   "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
  },
- "ui_revision": "2026-12-31-dashboard-import",
- "change_scope": "distinguish_dashboard_links_from_manual_task_import",
- "backup_source_commit": "ff879fee023dff00bb458cd0b738301dff8b42d0",
+ "ui_revision": "2026-12-31-manager-fold-panels",
+ "change_scope": "manager_workbench_fold_layout_only",
+ "backup_source_commit": "f643b749ac5b53917512cdd4de5e0b2f288465fb",
  "preserved_production_patch": "20261126T083543Z-sso-entries",
- "backup_branch": "backup/before-dashboard-import-20261231"
+ "backup_branch": "backup/before-fold-panels-20261231"
 }
