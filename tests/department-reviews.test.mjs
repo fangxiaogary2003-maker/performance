@@ -48,31 +48,24 @@ test('62%权重与自评缺失不会误报总分，真正的零分可显示',()=
  record.tasks[0].weight=100;record.tasks[0].time=null;
  assert.equal(summarizeReview(record).total,0);assert.equal(summarizeReview(record).self,null);
 });
-test('正式登录与每个部门的权限均在服务端检查，菜单和接口不会暴露其他部门',async t=>{
- const {month,request,s,commit,read,env}=fixture(t);
- const path='department-reviews?month='+month;
- assert.equal((await request(null,path)).status,401);
- for(const actor of ['reader','lin','he','xu']){
-   assert.equal((await request(actor,path)).status,403);
-   assert(!(await (await request(actor,'state')).json()).workspace.pages.includes('departmentOkr'));
- }
- const state=await (await request('zhou','state')).json();
- assert(state.workspace.pages.includes('departmentOkr')); assert(!JSON.stringify(state).includes('父级任务'));
+test('评分数据按部门检查权限，不会暴露其他部门',t=>{
+ const {month,s,commit,read,save,service}=fixture(t),who=id=>s.people.find(p=>p.id===id);
+ for(const actor of ['reader','lin','he','xu'])assert.throws(()=>service.list(s,who(actor),month),e=>e.status===403);
  assert.equal(read('chen').length,2);assert.deepEqual(read().map(x=>x.id),['d0']);
+ assert.deepEqual(read('otherBoss').map(x=>x.id),['d1']);assert.deepEqual(service.list(s,who('zhou'),month).candidates,[]);
+ const body={action:'rate',ratings:[{id:'a',time:10,quality:9}]};
+ assert.throws(()=>save({...body,id:'d1'}),e=>e.status===403);
+ assert.equal(save(body).version,2);
+ who('lin').managerId='otherBoss';commit();
+ assert.throws(()=>read(),e=>e.status===403);assert.throws(()=>save({...body,version:2}),e=>e.status===403);
  assert.deepEqual(read('otherBoss').map(x=>x.id),['d1']);
- const allowed=await request('zhou',path);assert.match(allowed.headers.get('cache-control'),/no-store/);
- assert.deepEqual((await allowed.json()).candidates,[]);
- assert.equal((await api(new Request('https://example.test/api/'+path),env,{key:'company',userId:'chen',demo:true})).status,403);
- const body={action:'rate',id:'d1',month,version:1,ratings:[{id:'a',time:10,quality:9}]};
- assert.equal((await request('zhou','department-reviews',body)).status,403);
- body.id='d0';
- assert.equal((await request('zhou','department-reviews',body,'https://other.test')).status,403);
- assert.equal((await request('zhou','department-reviews',body)).status,200);
- s.people.find(p=>p.id==='lin').managerId='otherBoss';commit();
- assert.equal((await request('zhou',path)).status,403);
- assert.equal((await request('zhou','department-reviews',{...body,version:2})).status,403);
- assert.deepEqual(read('otherBoss').map(x=>x.id),['d1']);
- assert(safeReturnTo('/performance/?page=departmentOkr&month='+month,'https://example.test','/performance').includes('page=departmentOkr'));
+});
+test('部门负责人 OKR 页面已取消：菜单、旧链接和接口都不再提供',async t=>{
+ const {month,request}=fixture(t);
+ for(const actor of ['chen','zhou','lin'])assert(!(await (await request(actor,'state')).json()).workspace.pages.includes('departmentOkr'));
+ assert.equal((await request('chen','department-reviews?month='+month)).status,404);
+ assert.equal((await request('chen','department-reviews',{action:'rate',id:'d0',month,version:1,ratings:[{id:'a',time:10,quality:9}],revision:1})).status,404);
+ assert(!safeReturnTo('/performance/?page=departmentOkr&month='+month,'https://example.test','/performance').includes('departmentOkr'));
 });
 test('只允许修改对应的未发布、在名单内且启用OKR的月单',t=>{
  const {save,s,read,commit}=fixture(t);
@@ -154,8 +147,8 @@ test('管理员批量添加整批校验，拒绝自建部门、重复项、越�
  assert.throws(()=>save(add,'chen'),e=>e.status===403);
  p.active=true;commit();
  assert.equal(sql.prepare('SELECT COUNT(*) n FROM department_review_groups').get().n,0);
- assert.equal((await request('zhou','department-reviews',{...add,month})).status,403);
- assert.equal((await request('chen','department-reviews',{...add,month})).status,200);
+ assert.throws(()=>save(add),e=>e.status===403);
+ save(add,'chen');
  assert.deepEqual(read('chen').map(d=>d.group),['品质中台部','品质中台部']);
  assert.deepEqual(read().map(d=>d.id),['d0']);
 });

@@ -279,13 +279,6 @@ export function departmentReviews(sql,{connected=false}={}) {
     ensure(ownerOf(s,d).feishuOpenId===owner&&intent.actor&&eligible(s,d,intent.month,intent.actor),'评分权限或本月状态已变化，暂停写回',409);
     ensure(entry(key,intent.month)?.version===intent.version,'评分已变化，等待重新核对',409);
   }
-  function beforeConfirm(s,a){
-    const month=s.cycles.find(c=>c.id===a.cycleId)?.month;
-    for(const d of catalog().filter(d=>d.owner_id===a.employeeId&&linked(d.id,month))){
-      const row=entry(d.id,month);
-      ensure(!row||!JSON.parse(row.payload).tasks.some(t=>t.pending),'部门负责人评分仍有草稿或待处理差异，请先核对同步',409);
-    }
-  }
   async function readFormal({source,request,clock,renewLock,board}){
     const key=source.leadKey,owner=target(key)?.owner;
     ensure(owner,'尚未配置部门负责人',409);
@@ -296,7 +289,7 @@ export function departmentReviews(sql,{connected=false}={}) {
     ensure(target(key)?.owner===owner,'负责人已变更',409);
     return leadSnapshot(sheet,owner,source.sourceId,clock().toISOString());
   }
-  return {available,list,save,seed,target,reconcile,authorize,readFormal,beforeConfirm,
+  return {available,list,save,seed,target,reconcile,authorize,readFormal,
     onRating(fn){schedule=fn;},setStatus(key,info){states.set(key,info);}};
 
 }

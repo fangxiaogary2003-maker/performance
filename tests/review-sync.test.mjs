@@ -139,10 +139,9 @@ test('已写回但丢失响应时通过下一次读取恢复，不重复写入',
  await tick();rate(9,8);base.timeout=true;assert.ok((await tick()).failed);
  assert.equal(formal().score,null);await tick();assert.equal(formal().score,85);assert.equal(base.writes.length,1);
 });
-test('写入被拒或读回不一致均保留队列，恢复后核对，未完成时阻止确认',async t=>{
+test('写入被拒或读回不一致均保留队列，恢复后核对',async t=>{
  const {tick,base,rate,formal,reviews,s,a,get}=prepare(t);
  await tick();rate(10,10);base.denied=true;await tick();assert.ok(get().sync.error);
- assert.throws(()=>reviews.beforeConfirm(s,a),/草稿/);
  base.denied=false;base.stale=true;await tick();assert.ok(get().record.tasks[0].pending);assert.equal(formal().score,null);
  base.stale=false;await tick();assert.equal(formal().score,100);assert.equal(get().sync.error,undefined);
 });

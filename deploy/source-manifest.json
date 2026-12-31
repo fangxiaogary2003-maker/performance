@@ -1,14 +1,15 @@
 {
- "application_version": "0.64.3",
+ "application_version": "0.65.0",
  "repository_source_reference": "The repository commit containing this manifest; exact deployed commit is recorded by the runtime deployment manifest.",
- "tests_passed": 907,
+ "tests_passed": 908,
  "frontend_sha256": {
   "selfhost/public/app.css": "9f5693d1375bc21205f61f3f209235639c6329fabddf3dbf8a7345465b937a7b",
-  "selfhost/public/app.js": "0c2b0142f2ea3c1cb0f38ad1b9f37910bc939113ce42d36a56e745593a9a878c",
+  "selfhost/public/app.js": "292a7c2ada9a57dcdd736e58dca375f502a990c3970bf93b4a2f35915c67d764",
   "selfhost/public/index.html": "9e26a6e500067c78012a02498c1fe822da21ee6c9d63f83cf895dc280214024e"
  },
- "ui_revision": "2026-12-30-okr-dashboard-members",
- "change_scope": "expand_recurring_dashboard_totals_to_verified_members",
- "backup_source_commit": "1859c0a9195c303dd4e96e5a6f693ccd94c544f6",
- "preserved_production_patch": "20261126T083543Z-sso-entries"
+ "ui_revision": "2026-12-30-remove-department-okr-page",
+ "change_scope": "remove_department_lead_okr_page_keep_sync",
+ "backup_source_commit": "ef199779487db414437322601402240d8a66dbb4",
+ "preserved_production_patch": "20261126T083543Z-sso-entries",
+ "backup_branch": "backup/before-remove-department-okr-20261230"
 }
