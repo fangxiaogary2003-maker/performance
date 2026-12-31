@@ -9,12 +9,16 @@ export const scoreMissing=(value:string,number:boolean,min='0',max='10')=>!value
 const isMissing=(el:Any)=>scoreMissing(el.value,el.type==='number',el.min,el.max)||!!el.validity?.badInput;
 const reveal=(el:Any)=>{for(let p=el.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;el.scrollIntoView({block:'center'});el.focus({preventScroll:true});};
 export function useScoreCheck(){
- const ref=useRef<HTMLDivElement>(null),[flagged,F]=useState(false),[open,O]=useState(false),[missing,M]=useState<Any[]>([]);
+ const ref=useRef<HTMLDivElement>(null),[left,L]=useState(0),[flagged,F]=useState(false),[open,O]=useState(false),[missing,M]=useState<Any[]>([]);
  const marked=()=>[...(ref.current?.querySelectorAll('[data-missing]')||[])];
  const scan=()=>[...(ref.current?.querySelectorAll(inZone)||[])].filter((el:Any)=>{const bad=isMissing(el);if(bad)el.setAttribute('data-missing','');else el.removeAttribute('data-missing');return bad;}).map((el:Any)=>({group:el.closest('[data-score]').getAttribute('data-score'),label:el.getAttribute('aria-label')||'未填写项',text:el.type!=='number'}));
+ // 还差几项没填，随填随减。
+ const empty=()=>[...(ref.current?.querySelectorAll(inZone)||[])].filter(isMissing) as Any[];
+ useEffect(()=>{const n=empty().length;L(x=>x===n?x:n);});
  // 标记后每次填写都重新核对，补完一项就少一项。
  useEffect(()=>{if(!flagged)return;const next=scan();M(now=>JSON.stringify(now)===JSON.stringify(next)?now:next);});
- return {ref,open,flagged,missing,
+ return {ref,open,flagged,missing,left,
+  next(){const el=empty()[0];if(!el)return;reveal(el);if(el.classList.contains('score-input'))requestAnimationFrame(()=>el.click());},
   run(){const list=scan();if(!list.length)return true;M(list);F(true);O(true);requestAnimationFrame(()=>{const el=marked()[0];if(el)reveal(el);});return false;},
   go(i:number){const el=marked()[i];if(el)reveal(el);},
   close(){O(false);},

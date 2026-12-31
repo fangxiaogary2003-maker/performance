@@ -1,4 +1,5 @@
 'use client';
+import {ReviewSaveBar} from './review-parts';
 import React,{useEffect,useState} from 'react';
 import {Upload,Download,Plus,Trash2,Save,ClipboardPaste,PenLine} from 'lucide-react';
 import {tasksOnly} from '../lib/module-policy.mjs';
@@ -42,11 +43,12 @@ export function WorkSheetScoring({sheet,work,setRow,disabled,goal}:Any){
 export const WorkSheetScoringSection=({a,no='',...rest}:Any)=><section className="sheet-section" id={'work-sheet-'+a.id}><div className="sheet-section-title"><div><h4>{no}工作任务 · 逐项评分</h4><p>{rowsType(a.workSheet.rows)==='production'?'填写每个考核项目的目标完成情况说明并打分，加权得分自动计算。':(rowsType(a.workSheet.rows)==='kpi'?'对照每项指标的评分标准和目标完成情况打分。':'对照交付标准和员工总结，给每项任务的时效和质量打分。')+WORK_SHEET_RULE}</p></div><span>{typeName(rowsType(a.workSheet.rows))} · {a.workSheet.rows.length} 项</span></div><WorkSheetScoring goal={goalLabel(a)} sheet={a.workSheet} {...rest}/></section>;
 
 // 综合素质已关闭、只评工作任务时使用的单独评分表。
-export function WorkSheetScoreForm({a,onAction,busy,canEdit}:Any){
+export function WorkSheetScoreForm({a,onAction,busy,canEdit,next}:Any){
  const initial=()=>sheetWorkValues(a.workSheet);
  const [work,W]=useState<Any[]>(initial),[dirty,D]=useState(false),key=a.workSheet.version+':'+(a.workSheet.scoredAt||''),check=useScoreCheck();
  useEffect(()=>{W(initial());D(false);},[key]);useDirty(dirty);
- return <ScoreCheck check={check} title={a.employeeName+' · 工作任务评分'}><form className="monthly-sheet-form" noValidate onSubmit={async e=>{e.preventDefault();if(!check.run())return;if(await onAction('scoreWorkSheet',{id:a.id,version:a.workSheet.version,rows:work},false)){D(false);check.done();}}}><WorkSheetScoringSection a={a} work={work} disabled={!canEdit||busy||!sheetFilled(a.workSheet)} setRow={(id:string,k:string,v:Any)=>{W(work.map(r=>r.id===id?{...r,[k]:v}:r));D(true);}}/>{canEdit&&(sheetFilled(a.workSheet)?<button className="primary" disabled={busy}><Save size={16}/>提交工作任务评分</button>:<p className="notice-inline">员工还没有填完完成情况和自评分，填完后即可评分。</p>)}</form></ScoreCheck>;
+ async function submit(){if(!check.run())return;if(await onAction('scoreWorkSheet',{id:a.id,version:a.workSheet.version,rows:work},false)){D(false);check.done();}}
+ return <ScoreCheck check={check} title={a.employeeName+' · 工作任务评分'}><form className="monthly-sheet-form" noValidate onSubmit={e=>{e.preventDefault();submit();}}><WorkSheetScoringSection a={a} work={work} disabled={!canEdit||busy||!sheetFilled(a.workSheet)} setRow={(id:string,k:string,v:Any)=>{W(work.map(r=>r.id===id?{...r,[k]:v}:r));D(true);}}/>{canEdit&&(sheetFilled(a.workSheet)?<ReviewSaveBar finished={next&&!check.open&&!dirty&&workSheetScore(a.workSheet)!==null?next:null} left={check.left} onNext={check.next} dirty={dirty} disabled={busy} onSubmit={submit} submitLabel="提交工作任务评分" hint="全部项目评完后提交。"/>:<p className="notice-inline">员工还没有填完完成情况和自评分，填完后即可评分。</p>)}</form></ScoreCheck>;
 }
 export function useDirty(dirty:boolean,on=true){
  useEffect(()=>{if(!on)return;(window as Any).__performanceSheetDirty=dirty;const warn=(e:BeforeUnloadEvent)=>{if(dirty){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>{(window as Any).__performanceSheetDirty=false;window.removeEventListener('beforeunload',warn);};},[dirty,on]);

@@ -19,7 +19,7 @@ import {QualityScores,ReviewNotices,ReviewSaveBar,ReviewSteps,filledQuality,qual
 type Any=any;
 const suggested=(rows:Any[],label:string,rules:Any)=>{try{return normalizeAdjust(rows,rules);}catch(e:Any){throw Error(label+e.message);}};
 // 下属绩效考评：一个下属的工作任务、综合素质、加减分建议在一张表里填写，一次提交；季度考核再加人才建设。
-export function ManagerReviewSheet({data,a,onAction,busy}:Any){
+export function ManagerReviewSheet({data,a,onAction,busy,next}:Any){
  const source=monthlyFormSource(data,a,'manager'),editSource=monthlyFormEditSource(data,a,'manager',data.user.id),draft=a.monthlyFormDrafts?.manager?.actorId===data.user.id?a.monthlyFormDrafts.manager:null,savedDraft=draft?.source===source?draft:null,quarter=isQuarter(a);
  const rules=rulesFor(data.adjustRules?.rules||[],a),talentSaved=()=>({values:a.talentEvaluations?.manager?.values||{},comment:a.talentEvaluations?.manager?.comment||''});
  const saved=()=>{const v=monthlyFormValues(data,a,'manager') as Any;return {rating:{values:v.values,comment:v.comment,...(v.work?{work:v.work}:{})},suggestions:[] as Any[],talent:talentSaved()};};
@@ -47,9 +47,12 @@ export function ManagerReviewSheet({data,a,onAction,busy}:Any){
  const partial=()=>{try{return Object.keys(parts()).length>0;}catch{return false;}};
  async function save(part=false){if(!canEdit||locked||stale)return;if(!part&&!check.run())return;let body;try{body=parts();if(!Object.keys(body).length)throw Error('内容没有变化');}catch(e:Any){E(e.message);return;}S(true);try{if(await onAction('submitManagerReview',{id:a.id,source:base,...body},false)){D(false);check.done();}}finally{S(false);}}
  async function saveDraft(){if(locked||stale)return;S(true);try{if(await onAction('saveMonthlyFormDraft',{id:a.id,kind:'manager',source:base,editSource:editBase,form:{tasks:[],...form.rating,review:{suggestions:form.suggestions,...(quarter?{talent:form.talent}:{})}}},false))D(false);}finally{S(false);}}
- const steps:Any[]=[['work-task-'+a.id,'工作任务 · '+(sheet?(sheetDone?okr+' 分':submitted?'待评分':(a.setupGate?'待HRBP确认考评表':'待员工提交自评')):unfilled?'待员工填写':okr===null?(canPlan?'可录入任务':'由HRBP录入'):okr+' 分'),sheet?sheetDone:okr!==null],['quality-score-'+a.id,qualityName(a)+' · '+(qualityDone?'已评分':submitted?'待评分':(a.setupGate?'待HRBP确认考评表':'待员工提交自评')),qualityDone]];
- if(adjustVisible)steps.push(['score-adjust-'+a.id,'加减分建议 · '+(waiting?waiting+' 条待HRBP审批':a.adjustSuggestions?.length?'已处理':'选填'),true]);
- if(quarter)steps.splice(2,0,['quarter-score-'+a.id,'人才建设 · '+(talentDone(a)?'已评分':submitted?'待评分':(a.setupGate?'待HRBP确认考评表':'待员工提交自评')),talentDone(a)]);
+ const taskCount=form.rating.work?form.rating.work.filter((r:Any)=>workValueScores(r).every((v:Any)=>typeof v==='number')).length+'/'+form.rating.work.length:'',talentCount=Object.values(form.talent.values||{}).filter((v:Any)=>typeof v==='number').length;
+ const finished=canEdit&&rateEdit&&qualityDone&&(!sheet||sheetDone)&&(!quarter||talentDone(a))&&!dirty&&!savedDraft&&!form.suggestions.length&&next?next:null;
+ const full=(text:string)=>{const [x,y]=text.split('/');return x===y;},filling=(text:string)=>full(text)?'已填满，待提交':'已填 '+text+' 项',qualityCount=filledQuality(form.rating.values)+'/6';
+ const steps:Any[]=[['work-task-'+a.id,'工作任务 · '+(sheet?(sheetDone?okr+' 分':submitted?filling(taskCount):(a.setupGate?'待HRBP确认考评表':'待员工提交自评')):unfilled?'待员工填写':okr===null?(canPlan?'可录入任务':'由HRBP录入'):okr+' 分'),sheet?sheetDone:okr!==null,sheet&&rateEdit&&!full(taskCount)],['quality-score-'+a.id,qualityName(a)+' · '+(qualityDone?'已评分':submitted?filling(qualityCount):(a.setupGate?'待HRBP确认考评表':'待员工提交自评')),qualityDone,rateEdit&&!full(qualityCount)]];
+ if(adjustVisible)steps.push(['score-adjust-'+a.id,'加减分建议 · '+(waiting?waiting+' 条待HRBP审批':a.adjustSuggestions?.length?'已处理':'选填'),!!a.adjustSuggestions?.length&&!waiting]);
+ if(quarter)steps.splice(2,0,['quarter-score-'+a.id,'人才建设 · '+(talentDone(a)?'已评分':submitted?filling(talentCount+'/3'):(a.setupGate?'待HRBP确认考评表':'待员工提交自评')),talentDone(a),rateEdit&&talentCount<3]);
  return <ScoreCheck check={check} title={a.employeeName+' · 绩效考评表'} onPartial={check.open&&partial()?()=>save(true):null}><div className="monthly-sheet-form hrbp-review">
   <ReviewSteps steps={steps}/>
   <ReviewNotices draftStale={draft&&!savedDraft&&live} stale={dirty&&stale} onReload={reset}/>
@@ -62,6 +65,6 @@ export function ManagerReviewSheet({data,a,onAction,busy}:Any){
    {a.adjustSuggestions?.length>0&&<><h5>建议记录</h5><SuggestionList suggestions={a.adjustSuggestions} items={a.scoreAdjust?.items} userId={data.user.id} busy={locked} onWithdraw={live?(s:Any)=>onAction('withdrawScoreSuggestion',{id:a.id,suggestionId:s.id},false):null}/></>}
    {suggestEdit?<SuggestFields rules={rules} rows={form.suggestions} disabled={locked} name={a.employeeName} onChange={(suggestions:Any)=>update(()=>({suggestions}))}/>:live&&isHrbpOf(data.user,a)&&<p className="subtle">你同时是该员工的HRBP，请在“HRBP考评”中直接填写加减分。</p>}</section>}
   {error&&<p className="notice-inline is-error" role="alert">{error}</p>}
-  {canEdit&&<ReviewSaveBar dirty={dirty} savedDraft={savedDraft} saving={saving} disabled={locked||stale} onDraft={rateEdit?saveDraft:null} onSubmit={()=>save()} submitLabel={a.selfScoring&&rateEdit?'确认分数，交HRBP':undefined} hint={rateEdit?(quarter?'工作任务、价值观和人才建设':'工作任务和综合素质')+'须一起评完；加减分建议选填。':'本次可填写的部分提交后立即生效。'}/>}
+  {canEdit&&<ReviewSaveBar finished={check.open?null:finished} left={rateEdit?check.left:0} onNext={check.next} dirty={dirty} savedDraft={savedDraft} saving={saving} disabled={locked||stale} onDraft={rateEdit?saveDraft:null} onSubmit={()=>save()} submitLabel={a.selfScoring&&rateEdit?'确认分数，交HRBP':undefined} hint={rateEdit?(quarter?'工作任务、价值观和人才建设':'工作任务和综合素质')+'须一起评完；加减分建议选填。':'本次可填写的部分提交后立即生效。'}/>}
  </div></ScoreCheck>;
 }
